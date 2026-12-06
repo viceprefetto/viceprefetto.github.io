@@ -3,10 +3,15 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="manifest" href="/manifest.webmanifest">
+<link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#06264a">
-<link rel="icon" href="/icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/icon.svg">
+<meta name="description" content="Generatore di rapporti giornalieri per vice prefetti">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Vice Prefetto">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="icon" href="/icon.svg?v=7" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon.svg?v=7">
 <title>Vice Prefetto — Rapporto Giornaliero</title>
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icon.svg">
@@ -767,11 +772,29 @@ function applicaLingua(l) {
 
 try { applicaLingua(localStorage.getItem('vicePrefetto.lingua') || 'it'); } catch (e) { applicaLingua('it'); }
 </script>
-<script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));}</script>\n
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', async () => {
+    try {
+      const registrations = await navigator.serviceWorker.getRegistrations();
+      for (const registration of registrations) {
+        if (registration.scope === location.origin + '/' &&
+            registration.active && registration.active.scriptURL.endsWith('/sw.js')) {
+          await registration.unregister();
+        }
+      }
+      await navigator.serviceWorker.register('/generatore/sw.js', { scope: '/generatore/' });
+    } catch (error) {
+      console.warn('Registrazione PWA non riuscita:', error);
+    }
+  });
+}
+</script>
+
 
 <script>
 (function(){
-  const VERSIONE_LOCALE = 6;
+  const VERSIONE_LOCALE = 7;
   const VERSION_URL = '/version.json';
   const URL_AGGIORNAMENTO = 'https://viceprefetto.github.io/generatore/';
   let controlloInCorso = false;
