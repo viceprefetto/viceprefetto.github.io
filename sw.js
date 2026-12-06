@@ -1,4 +1,4 @@
-const CACHE_NAME = 'vice-prefetto-pwa-v4';
+const CACHE_NAME = 'vice-prefetto-pwa-v5';
 const APP_SHELL = ['/generatore/','/manifest.webmanifest','/icon.svg','/version.json'];
 self.addEventListener('install', event => { event.waitUntil((async()=>{const c=await caches.open(CACHE_NAME); await c.addAll(APP_SHELL); await self.skipWaiting();})()); });
 self.addEventListener('activate', event => { event.waitUntil((async()=>{const keys=await caches.keys(); await Promise.all(keys.filter(k=>k.startsWith('vice-prefetto-pwa-')&&k!==CACHE_NAME).map(k=>caches.delete(k))); await self.clients.claim();})()); });
