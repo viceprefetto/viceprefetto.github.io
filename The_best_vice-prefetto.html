@@ -3,6 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="/generatore/manifest.webmanifest">
+<meta name="theme-color" content="#06264a">
+<meta name="description" content="Generatore di rapporti giornalieri per vice prefetti">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Vice Prefetto">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>Vice Prefetto — Rapporto Giornaliero</title>
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icon.svg">
@@ -73,8 +80,6 @@
   @keyframes fadeDown{from{opacity:0;transform:translateY(-16px)}to{opacity:1;transform:translateY(0)}}
   @keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
 </style>
-<link rel="icon" href="/icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/icon.svg">
 </head>
 <body>
 <div class="container">
@@ -651,7 +656,7 @@ function genera() {
 // ─── REGISTRO COMUNE (ricerca presenze tra le città) ─────────────────────────
 
 // versione di questo generatore: quando ne esce una nuova, le copie superate si bloccano da sole
-const VERSIONE_GENERATORE = 2;
+const VERSIONE_GENERATORE = 8;
 const PAGINA_DOWNLOAD = 'https://viceprefetto.github.io/';
 const REGISTRO_URL = 'https://blkvaapvnxdkrnvuveeo.supabase.co';
 const REGISTRO_KEY = 'sb_publishable_LqJsGDg0OwI-P9lKYgl2mw_Q-_tY591';
@@ -765,13 +770,31 @@ function applicaLingua(l) {
 
 try { applicaLingua(localStorage.getItem('vicePrefetto.lingua') || 'it'); } catch (e) { applicaLingua('it'); }
 </script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', async () => {
+    try {
+      const registrations = await navigator.serviceWorker.getRegistrations();
+      for (const registration of registrations) {
+        if (registration.scope === location.origin + '/' &&
+            registration.active && registration.active.scriptURL.endsWith('/sw.js')) {
+          await registration.unregister();
+        }
+      }
+      await navigator.serviceWorker.register('/generatore/sw.js', { scope: '/generatore/' });
+    } catch (error) {
+      console.warn('Registrazione PWA non riuscita:', error);
+    }
+  });
+}
+</script>
 
 
 <script>
 (function(){
-  const VERSIONE_LOCALE = 6;
+  const VERSIONE_LOCALE = VERSIONE_GENERATORE;
   const VERSION_URL = '/version.json';
-  const URL_AGGIORNAMENTO = 'https://viceprefetto.github.io/generatore/';
+  const URL_AGGIORNAMENTO = PAGINA_DOWNLOAD;
   let controlloInCorso = false;
   async function verificaVersioneRemota(){
     if(controlloInCorso) return;
@@ -811,13 +834,25 @@ try { applicaLingua(localStorage.getItem('vicePrefetto.lingua') || 'it'); } catc
   if(fileInput) fileInput.addEventListener('change',async()=>{
     const f=fileInput.files && fileInput.files[0]; if(!f) return;
     try {
-      const dati=JSON.parse(await f.text());
-      if(!dati || dati.formato!=='vicePrefetto-backup' || !dati.campi || typeof dati.campi!=='object') throw new Error('file non valido');
+      const backup=JSON.parse(await f.text());
+      let campi=null, lingua='it';
+      if(backup && backup.formato==='vicePrefetto-backup' && backup.campi && typeof backup.campi==='object'){
+        campi=backup.campi;
+        if(typeof backup.lingua==='string') lingua=backup.lingua;
+      } else if(backup && backup.formato==='vicePrefetto-backup-recupero' && backup.localStorage && typeof backup.localStorage==='object'){
+        const datiSalvati=backup.localStorage['vicePrefetto.dati.v1'];
+        if(typeof datiSalvati!=='string') throw new Error('dati locali mancanti');
+        campi=JSON.parse(datiSalvati);
+        lingua=backup.localStorage['vicePrefetto.lingua']||'it';
+      } else {
+        throw new Error('formato backup non riconosciuto');
+      }
+      if(!campi || typeof campi!=='object' || Array.isArray(campi)) throw new Error('contenuto backup non valido');
       CAMPI_SALVATI.forEach(id=>{
-        if(typeof dati.campi[id]==='string') document.getElementById(id).value=dati.campi[id];
+        if(typeof campi[id]==='string') document.getElementById(id).value=campi[id];
       });
       salvaDati(); aggiornaStemma();
-      if(typeof dati.lingua==='string' && ['it','en','es','fr','de'].includes(dati.lingua)) applicaLingua(dati.lingua);
+      if(typeof lingua==='string' && ['it','en','es','fr','de'].includes(lingua)) applicaLingua(lingua);
       esito.textContent='Backup importato. I dati precedenti sono stati aggiornati.';
     } catch(e){esito.textContent='File non valido o danneggiato. Nessun dato importato.';}
     fileInput.value='';

@@ -3,15 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="manifest" href="/generatore/manifest.webmanifest">
 <meta name="theme-color" content="#06264a">
 <meta name="description" content="Generatore di rapporti giornalieri per vice prefetti">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Vice Prefetto">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="icon" href="/icon.svg?v=7" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/icon.svg?v=7">
 <title>Vice Prefetto — Rapporto Giornaliero</title>
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icon.svg">
@@ -658,8 +656,8 @@ function genera() {
 // ─── REGISTRO COMUNE (ricerca presenze tra le città) ─────────────────────────
 
 // versione di questo generatore: quando ne esce una nuova, le copie superate si bloccano da sole
-const VERSIONE_GENERATORE = 3;
-const PAGINA_DOWNLOAD = 'https://viceprefetto.github.io/generatore/';
+const VERSIONE_GENERATORE = 8;
+const PAGINA_DOWNLOAD = 'https://viceprefetto.github.io/';
 const REGISTRO_URL = 'https://blkvaapvnxdkrnvuveeo.supabase.co';
 const REGISTRO_KEY = 'sb_publishable_LqJsGDg0OwI-P9lKYgl2mw_Q-_tY591';
 
@@ -794,9 +792,9 @@ if ('serviceWorker' in navigator) {
 
 <script>
 (function(){
-  const VERSIONE_LOCALE = 7;
+  const VERSIONE_LOCALE = VERSIONE_GENERATORE;
   const VERSION_URL = '/version.json';
-  const URL_AGGIORNAMENTO = 'https://viceprefetto.github.io/generatore/';
+  const URL_AGGIORNAMENTO = PAGINA_DOWNLOAD;
   let controlloInCorso = false;
   async function verificaVersioneRemota(){
     if(controlloInCorso) return;

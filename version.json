@@ -1,6 +1,6 @@
 {
-  "version": 7,
+  "version": 8,
   "release_date": "2026-12-06",
-  "message": "PWA multipiattaforma del generatore.",
-  "url": "https://viceprefetto.github.io/generatore/"
+  "message": "Generatore unificato.",
+  "url": "https://viceprefetto.github.io/"
 }
