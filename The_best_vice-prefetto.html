@@ -752,5 +752,70 @@ function applicaLingua(l) {
 
 try { applicaLingua(localStorage.getItem('vicePrefetto.lingua') || 'it'); } catch (e) { applicaLingua('it'); }
 </script>
-</body>
+
+<div id="backup-tools" style="max-width:900px;margin:1.2rem auto;padding:1rem;border:1px solid #b89a5a;border-radius:8px;background:rgba(255,255,255,.82);color:#302514;text-align:center">
+  <strong>Backup dei dati</strong>
+  <p style="margin:.45rem 0">Esporta una copia dei dati salvati oppure ripristina un backup precedente.</p>
+  <button type="button" id="esporta-backup" style="padding:.65rem 1rem;margin:.25rem;border-radius:5px;cursor:pointer">Esporta backup</button>
+  <button type="button" id="importa-backup" style="padding:.65rem 1rem;margin:.25rem;border-radius:5px;cursor:pointer">Importa backup</button>
+  <input type="file" id="file-backup" accept="application/json,.json" style="display:none">
+  <small id="backup-esito" style="display:block;margin-top:.4rem"></small>
+</div>\n
+<script>
+(function(){
+  const VERSIONE_LOCALE = 2;
+  const VERSION_URL = '/version.json';
+  const URL_AGGIORNAMENTO = 'https://viceprefetto.github.io/generatore/';
+  let controlloInCorso = false;
+  async function verificaVersioneRemota(){
+    if(controlloInCorso) return;
+    controlloInCorso = true;
+    try {
+      const r = await fetch(VERSION_URL + '?t=' + Date.now(), {cache:'no-store'});
+      if(!r.ok) throw new Error('versione non disponibile');
+      const dati = await r.json();
+      const remota = Number(dati.version);
+      if(Number.isFinite(remota) && remota > VERSIONE_LOCALE) mostraBloccoVersione();
+    } catch(e) {
+      // Se manca la connessione, non cancelliamo né blocchiamo i dati locali.
+    } finally { controlloInCorso = false; }
+  }
+  window.addEventListener('online', verificaVersioneRemota);
+  document.addEventListener('visibilitychange', () => { if(!document.hidden) verificaVersioneRemota(); });
+  setInterval(verificaVersioneRemota, 5 * 60 * 1000);
+  verificaVersioneRemota();
+
+  const exportBtn=document.getElementById('esporta-backup');
+  const importBtn=document.getElementById('importa-backup');
+  const fileInput=document.getElementById('file-backup');
+  const esito=document.getElementById('backup-esito');
+  if(exportBtn) exportBtn.addEventListener('click',()=>{
+    try {
+      const dati={formato:'vicePrefetto-backup',versione:1,creato_il:new Date().toISOString(),campi:{}};
+      CAMPI_SALVATI.forEach(id=>{dati.campi[id]=document.getElementById(id).value;});
+      dati.lingua=localStorage.getItem('vicePrefetto.lingua')||'it';
+      const blob=new Blob([JSON.stringify(dati,null,2)],{type:'application/json'});
+      const url=URL.createObjectURL(blob), a=document.createElement('a');
+      a.href=url; a.download='backup-vice-prefetto-'+new Date().toISOString().slice(0,10)+'.json';
+      document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+      esito.textContent='Backup esportato.';
+    } catch(e){esito.textContent='Esportazione non riuscita.';}
+  });
+  if(importBtn) importBtn.addEventListener('click',()=>fileInput.click());
+  if(fileInput) fileInput.addEventListener('change',async()=>{
+    const f=fileInput.files && fileInput.files[0]; if(!f) return;
+    try {
+      const dati=JSON.parse(await f.text());
+      if(!dati || dati.formato!=='vicePrefetto-backup' || !dati.campi || typeof dati.campi!=='object') throw new Error('file non valido');
+      CAMPI_SALVATI.forEach(id=>{
+        if(typeof dati.campi[id]==='string') document.getElementById(id).value=dati.campi[id];
+      });
+      salvaDati(); aggiornaStemma();
+      if(typeof dati.lingua==='string' && ['it','en','es','fr','de'].includes(dati.lingua)) applicaLingua(dati.lingua);
+      esito.textContent='Backup importato. I dati precedenti sono stati aggiornati.';
+    } catch(e){esito.textContent='File non valido o danneggiato. Nessun dato importato.';}
+    fileInput.value='';
+  });
+})();
+</script>\n</body>
 </html>

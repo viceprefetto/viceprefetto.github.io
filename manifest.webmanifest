@@ -1,0 +1,18 @@
+{
+  "name": "Vice Prefetto - Generatore",
+  "short_name": "Vice Prefetto",
+  "start_url": "/generatore/",
+  "scope": "/generatore/",
+  "display": "standalone",
+  "background_color": "#f3ead5",
+  "theme_color": "#302514",
+  "description": "Generatore di rapporti per vice prefetti",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}\n
