@@ -1,0 +1,17 @@
+{
+  "id": "/amministrazione.html",
+  "name": "Vice Prefetto - Amministrazione",
+  "short_name": "Amministrazione",
+  "start_url": "/amministrazione.html",
+  "scope": "/amministrazione.html",
+  "display": "standalone",
+  "background_color": "#150f04",
+  "theme_color": "#5a1010",
+  "description": "Registro delle Presenze, area riservata",
+  "lang": "it",
+  "icons": [
+    { "src": "/icona-amministrazione-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icona-amministrazione-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icona-amministrazione.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

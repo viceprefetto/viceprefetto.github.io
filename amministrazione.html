@@ -4,8 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Amministrazione — Area riservata</title>
-<link rel="icon" href="/icon.svg?v=6" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/icon.svg?v=6">
+<link rel="icon" href="/icona-amministrazione.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icona-amministrazione-192.png">
+<link rel="manifest" href="/amministrazione.webmanifest">
+<meta name="theme-color" content="#5a1010">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Amministrazione">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -1113,6 +1119,14 @@ let timer;
 document.getElementById('q').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(cerca, 350); });
 document.getElementById('q').addEventListener('keydown', e => { if (e.key === 'Enter') { clearTimeout(timer); cerca(); } });
 document.getElementById('tipo').addEventListener('change', cerca);
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/amministrazione-sw.js', { scope: '/amministrazione.html' })
+      .catch(e => console.warn('App installabile non attivata:', e));
+  });
+}
 </script>
 </body>
 </html>
