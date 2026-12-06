@@ -1,0 +1,1118 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Amministrazione — Area riservata</title>
+<link rel="icon" href="/icon.svg?v=6" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon.svg?v=6">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root { --bg:#150f04; --parchment:#f4e8cc; --parchment2:#e8d8ae; --ink:#2c1a06; --red:#8b1a1a; --gold:#c9973a; --gold2:#e8bf6a; --border:#7a5c28; --shadow:rgba(0,0,0,0.55); }
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  body{background-color:var(--bg);background-image:radial-gradient(ellipse at 15% 10%,#2e1e08 0%,transparent 55%),radial-gradient(ellipse at 85% 90%,#1e1404 0%,transparent 55%);min-height:100vh;font-family:'IM Fell English',serif;color:var(--ink);padding:2rem 1rem 4rem}
+  .container{max-width:760px;margin:0 auto}
+  header{text-align:center;margin-bottom:2rem;animation:fadeDown .7s ease}
+  header h1{font-family:'Cinzel',serif;font-size:clamp(1.5rem,5vw,2.3rem);color:var(--gold2);letter-spacing:.12em;text-shadow:0 2px 14px rgba(200,150,50,.4)}
+  header p{color:#c8a96e;font-style:italic;margin-top:.3rem;font-size:.95rem}
+  .presenta{font-family:'Cinzel',serif;color:#c8a96e;font-size:1rem;letter-spacing:.08em;margin-bottom:.35rem}
+  .divider{display:flex;align-items:center;gap:.8rem;margin:.8rem auto;max-width:400px}
+  .divider::before,.divider::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent)}
+  .divider span{color:var(--gold)}
+  .utente{color:#c8a96e;font-size:.9rem;margin-top:.5rem;display:flex;align-items:center;justify-content:center;gap:.5rem}
+  .utente img{width:26px;height:26px;border-radius:50%;border:1px solid var(--gold)}
+  .utente button{background:none;border:none;color:var(--gold2);text-decoration:underline;cursor:pointer;font:inherit}
+
+  .sezione{background:linear-gradient(155deg,var(--parchment) 0%,var(--parchment2) 100%);border:1px solid var(--border);border-radius:4px;padding:1.3rem 1.5rem;margin-bottom:1.2rem;box-shadow:0 4px 20px var(--shadow);position:relative;animation:fadeUp .6s ease both}
+  .sezione::before{content:'✦';position:absolute;top:6px;left:8px;color:var(--border);font-size:.6rem;opacity:.5}
+  .sezione::after{content:'✦';position:absolute;bottom:6px;right:8px;color:var(--border);font-size:.6rem;opacity:.5}
+  .sezione-title{font-family:'Cinzel',serif;font-size:.88rem;font-weight:700;color:var(--red);letter-spacing:.07em;text-transform:uppercase;margin-bottom:.7rem;display:flex;align-items:center;gap:.5rem}
+  .sezione-title::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--red),transparent);opacity:.3}
+  .hint{font-style:italic;font-size:.83rem;color:#7a5c28;margin-bottom:.6rem}
+  .centro{text-align:center}
+  .nascosto{display:none}
+
+  .barra{display:flex;gap:.6rem;flex-wrap:wrap}
+  .barra input,.barra select{background:rgba(255,255,255,.44);border:1px solid var(--border);border-radius:3px;padding:.6rem .7rem;font-family:'Courier New',monospace;font-size:.95rem;color:var(--ink);outline:none}
+  .barra input{flex:1;min-width:180px}
+  .barra input:focus,.barra select:focus{border-color:var(--gold);box-shadow:0 0 0 2px rgba(200,150,50,.2)}
+  .btn{padding:.6rem 1.1rem;background:linear-gradient(155deg,var(--red) 0%,#6b1212 100%);color:var(--parchment);border:1px solid #a82020;border-radius:3px;font-family:'Cinzel',serif;font-size:.8rem;font-weight:700;letter-spacing:.1em;cursor:pointer}
+  .btn:hover{filter:brightness(1.15)}
+  .btn.piccolo{padding:.25rem .55rem;font-size:.65rem;letter-spacing:.04em}
+  .btn.verde{background:linear-gradient(155deg,#3a7a3a,#2d5c2d);border-color:#3a7a3a}
+  .btn.grigio{background:linear-gradient(155deg,#8a7650,#6b5a3a);border-color:#8a7650}
+  .btn-discord{display:inline-flex;align-items:center;gap:.6rem;padding:.85rem 1.6rem;background:#5865F2;color:#fff;border:none;border-radius:4px;font-family:'Cinzel',serif;font-weight:700;letter-spacing:.08em;font-size:.95rem;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+  .btn-discord:hover{filter:brightness(1.1)}
+
+  .stato{font-style:italic;font-size:.85rem;color:#7a5c28;margin:.7rem 0 .2rem}
+  .risultato{border-top:1px dashed rgba(122,92,40,.45);padding:.65rem 0;display:flex;gap:.7rem;align-items:flex-start}
+  .risultato:first-child{border-top:none}
+  .icona{font-size:1.35rem;line-height:1.2}
+  .nome{font-family:'Cinzel',serif;font-weight:700;font-size:1rem}
+  .dove{font-size:1rem;margin-top:.1rem}
+  .dove b{color:var(--red);font-family:'Cinzel',serif}
+  .meta{font-size:.8rem;color:#7a5c28;font-style:italic;margin-top:.15rem}
+  .etichetta{display:inline-block;font-family:'Cinzel',serif;font-size:.62rem;letter-spacing:.05em;background:var(--red);color:var(--parchment);border-radius:2px;padding:.05rem .35rem;margin-left:.4rem;vertical-align:middle}
+  .etichetta.vecchio{background:#9a7a40}
+  .etichetta.attesa{background:#c9973a;color:var(--ink)}
+  .etichetta.ok{background:#3a7a3a}
+
+  table{width:100%;border-collapse:collapse;font-size:.88rem}
+  th{font-family:'Cinzel',serif;font-size:.68rem;text-transform:uppercase;color:var(--red);text-align:left;padding:.3rem;border-bottom:1px solid var(--border)}
+  td{padding:.35rem .3rem;border-bottom:1px dashed rgba(122,92,40,.35);vertical-align:middle}
+  td.num{text-align:center}
+  td a{color:var(--red);cursor:pointer;text-decoration:underline}
+  td .btn{margin:.1rem}
+  .scorri{max-height:320px;overflow-y:auto}
+
+  .rapporto{background:rgba(255,255,255,.5);border:1px solid var(--border);border-radius:3px;padding:1rem 1.2rem;max-height:650px;overflow-y:auto;line-height:1.5;font-size:.95rem;word-break:break-word}
+  .rapporto .pg{font-weight:700;color:#5a3d12}
+  .rapporto img{max-width:160px;max-height:160px}
+  .riga-rapporto{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;margin-bottom:.8rem}
+  .riga-rapporto select{background:rgba(255,255,255,.44);border:1px solid var(--border);border-radius:3px;padding:.45rem .6rem;font-family:'Courier New',monospace;font-size:.85rem;color:var(--ink)}
+  .scarica{display:flex;align-items:center;justify-content:space-between;gap:.8rem;flex-wrap:wrap;padding:.8rem 1.2rem}
+  .scarica p{font-size:.9rem;margin:0}
+  .scarica a.btn{text-decoration:none;display:inline-block}
+  footer{text-align:center;margin-top:2.5rem;color:#7a6030;font-size:calc(.78rem + 3pt);font-style:italic}
+  @keyframes fadeDown{from{opacity:0;transform:translateY(-16px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+  .lingue{display:flex;justify-content:flex-end;gap:.4rem;margin-bottom:.8rem}
+  .bandiera{width:34px;height:22px;padding:0;border:1px solid var(--border);border-radius:2px;cursor:pointer;opacity:.5;background:none;overflow:hidden;transition:opacity .2s,box-shadow .2s}
+  .bandiera:hover{opacity:.85}
+  .bandiera.attiva{opacity:1;box-shadow:0 0 0 2px var(--gold)}
+  .bandiera svg{display:block;width:100%;height:100%}
+</style>
+</head>
+<body class="pagina-registro">
+<style>
+  .pagina-pubblica .solo-registro, .pagina-registro .solo-pubblica { display: none !important; }
+  .entra{display:flex;align-items:center;justify-content:space-between;gap:.8rem;flex-wrap:wrap}
+  .entra a.btn-discord{text-decoration:none}
+  .campo-import textarea{width:100%;background:rgba(255,255,255,.44);border:1px solid var(--border);border-radius:3px;padding:.6rem .7rem;font-family:'Courier New',monospace;font-size:.85rem;color:var(--ink);resize:vertical}
+  .scelta-import{margin-top:.35rem;transform:scale(1.2)}
+</style>
+<div class="container">
+
+  <div class="lingue"><button type="button" class="bandiera" data-l="it" title="Italiano" onclick="applicaLingua('it')"><svg viewBox="0 0 3 2" preserveAspectRatio="none"><rect width="1" height="2" fill="#009246"/><rect x="1" width="1" height="2" fill="#fff"/><rect x="2" width="1" height="2" fill="#ce2b37"/></svg></button><button type="button" class="bandiera" data-l="en" title="English" onclick="applicaLingua('en')"><svg viewBox="0 0 60 30" preserveAspectRatio="none"><clipPath id="cl-gb"><path d="M30,15 h30 v15 z v15 h-30 z h-30 v-15 z v-15 h30 z"/></clipPath><path d="M0,0 v30 h60 v-30 z" fill="#012169"/><path d="M0,0 L60,30 M60,0 L0,30" stroke="#fff" stroke-width="6"/><path d="M0,0 L60,30 M60,0 L0,30" clip-path="url(#cl-gb)" stroke="#C8102E" stroke-width="4"/><path d="M30,0 v30 M0,15 h60" stroke="#fff" stroke-width="10"/><path d="M30,0 v30 M0,15 h60" stroke="#C8102E" stroke-width="6"/></svg></button><button type="button" class="bandiera" data-l="es" title="Español" onclick="applicaLingua('es')"><svg viewBox="0 0 3 2" preserveAspectRatio="none"><rect width="3" height="2" fill="#c60b1e"/><rect y=".5" width="3" height="1" fill="#ffc400"/></svg></button><button type="button" class="bandiera" data-l="fr" title="Français" onclick="applicaLingua('fr')"><svg viewBox="0 0 3 2" preserveAspectRatio="none"><rect width="1" height="2" fill="#0055A4"/><rect x="1" width="1" height="2" fill="#fff"/><rect x="2" width="1" height="2" fill="#EF4135"/></svg></button><button type="button" class="bandiera" data-l="de" title="Deutsch" onclick="applicaLingua('de')"><svg viewBox="0 0 5 3" preserveAspectRatio="none"><rect width="5" height="1" fill="#000"/><rect y="1" width="5" height="1" fill="#DD0000"/><rect y="2" width="5" height="1" fill="#FFCE00"/></svg></button></div>
+
+  <header>
+    <div class="presenta"><i>Horresco referens.</i><br><span style="font-size:.78rem;opacity:.85">Virgilio, Eneide II, 204</span></div>
+    <h1>Amministrazione</h1>
+    <p>Chi si trova dove, secondo i rapporti dei vice prefetti</p>
+    <div class="divider"><span>✦</span></div>
+    <div class="utente nascosto" id="box-utente"><img id="avatar" alt=""><span id="nome-utente"></span>·<button onclick="esci()">Esci</button></div>
+  </header>
+
+  <!-- ── SCARICA IL GENERATORE (sempre visibile) ── -->
+  <div class="sezione scarica solo-pubblica">
+    <p>⚔️ <b>Generatore di rapporti per vice prefetti</b> · <span class="etichetta ok">Versione del 6 dicembre 2026</span><br>
+      <span class="hint" style="margin:0">Scarica sempre da qui l'ultima versione e aprila dal tuo computer.</span><br>
+      <span class="meta">Compila il resoconto giornaliero della città pronto da incollare sul forum (BBCode): municipio, lista cittadini con arrivi, partenze e nuovi nati, rapporto della milizia, porto, gruppi ed eserciti. Disponibile in italiano, inglese, spagnolo, francese e tedesco.</span></p>
+    <a class="btn" href="The_best_vice-prefetto.html" download="The_best_vice-prefetto.html">⬇️ Scarica il generatore aggiornato</a>
+  </div>
+
+  <!-- ── IMPORTA VECCHI RESOCONTI (sempre visibile, senza accesso) ── -->
+  <div class="sezione solo-pubblica">
+    <div class="sezione-title">📥 Importa vecchi resoconti</div>
+    <p class="hint">Incolla uno o più vecchi resoconti: va bene sia il codice BBCode del generatore sia il testo copiato direttamente dal forum (anche da topic chiusi). Ogni resoconto viene archiviato con la sua data e non viene mai duplicato. Non serve accedere.</p>
+    <p class="meta">Come fare: <b>1)</b> sul forum seleziona il resoconto, oppure un'intera pagina del topic con tutti i messaggi, e copialo; se puoi, puoi anche incollare il codice BBCode (da "cita" o "modifica"). <b>2)</b> Incollalo qui sotto e premi <b>Leggi</b>: vedrai l'elenco dei resoconti trovati, con città, data e numero di presenze. <b>3)</b> Togli la spunta a quelli che non vuoi e premi <b>Importa</b>. Le righe che non fanno parte dei resoconti (firme, nomi degli autori, orari dei messaggi) vengono ignorate.</p>
+    <div class="campo-import"><textarea id="testo-import" rows="8" placeholder="Incolla qui i vecchi resoconti…"></textarea></div>
+    <div class="riga-rapporto" style="margin-top:.6rem">
+      <button class="btn" onclick="leggiIncollati()">🔍 Leggi</button>
+      <button class="btn verde nascosto" id="btn-importa" onclick="importaScelti()">📥 Importa i resoconti selezionati</button>
+    </div>
+    <div class="stato" id="stato-import"></div>
+    <div id="anteprima-import"></div>
+  </div>
+
+  <!-- ── RAPPORTO DELLA MILIZIA (sempre visibile, senza accesso) ── -->
+  <div class="sezione solo-pubblica">
+    <div class="sezione-title">👁 Inserisci un rapporto della milizia</div>
+    <p class="hint">Per inviare solo gli avvistamenti della milizia di una città, senza il resoconto completo. Scrivi la città e incolla il testo come appare nel gioco, con le righe "Il giorno …". Non serve accedere.</p>
+    <div class="barra" style="margin-bottom:.6rem"><input type="text" id="citta-milizia" placeholder="Città della milizia (es. Konstanz)" autocomplete="off"></div>
+    <div class="campo-import"><textarea id="testo-milizia" rows="7" placeholder="Il giorno 02 Febbraio 1474&#10;Avvistamenti&#10;Oggi, per strada, avete incontrato …"></textarea></div>
+    <div class="riga-rapporto" style="margin-top:.6rem">
+      <button class="btn" onclick="leggiMiliziaIncollata()">🔍 Leggi</button>
+      <button class="btn verde nascosto" id="btn-milizia" onclick="inviaMilizia()">📨 Invia il rapporto della milizia</button>
+    </div>
+    <div class="stato" id="stato-milizia"></div>
+    <div id="anteprima-milizia"></div>
+  </div>
+
+  <!-- ── RITORNO ALLA PAGINA PUBBLICA (pagina registro) ── -->
+  <p class="nota-pubblica solo-registro" style="text-align:center;margin:-.6rem 0 1.2rem"><a href="./" style="color:var(--gold2)">← Pagina pubblica</a> <span style="color:#c8a96e;font-style:italic">· scarica il generatore, invia vecchi resoconti e rapporti della milizia</span></p>
+
+  <!-- ── CARICAMENTO / ERRORI ── -->
+  <div class="solo-registro sezione centro" id="vista-caricamento">
+    <p class="stato" id="msg-caricamento" data-k="Apertura del registro…">Apertura del registro…</p>
+  </div>
+
+  <!-- ── LOGIN ── -->
+  <div class="solo-registro sezione centro nascosto" id="vista-login">
+    <div class="sezione-title">🔐 Accesso riservato</div>
+    <p style="margin-bottom:.7rem">Il <b>Registro delle Presenze</b> raccoglie i resoconti dei vice prefetti di tutte le città e permette di sapere chi si trova dove.</p>
+    <p class="meta" style="margin-bottom:.9rem;text-align:left">Dopo l'accesso potrai: <b>cercare</b> personaggi, eserciti, gruppi e navi e vedere in quale città si trovano; seguirne la <b>🧭 traccia</b>, cioè le città in cui sono passati, quando, se erano da soli, in gruppo o in esercito, e gli avvistamenti della milizia; leggere i <b>📜 rapporti completi</b> di ogni città.</p>
+    <p class="hint" style="margin-bottom:1rem">Il registro è consultabile solo dalle persone autorizzate. Accedi con il tuo account Discord: la prima volta la tua richiesta verrà esaminata.</p>
+    <button class="btn-discord" onclick="accedi()">
+      <svg width="22" height="17" viewBox="0 0 71 55" fill="#fff" aria-hidden="true"><path d="M60.1 4.9A58.5 58.5 0 0 0 45.6.4a40 40 0 0 0-1.8 3.7 54 54 0 0 0-16.2 0A39 39 0 0 0 25.8.4 58.4 58.4 0 0 0 11.3 4.9C2.1 18.6-.4 32 .8 45.2a58.9 58.9 0 0 0 18 9.1 43.6 43.6 0 0 0 3.8-6.3 38.3 38.3 0 0 1-6-2.9l1.5-1.1a42 42 0 0 0 36 0l1.5 1.1a38 38 0 0 1-6 2.9 43 43 0 0 0 3.8 6.3 58.7 58.7 0 0 0 18-9.1C72.9 30 69.1 16.7 60.1 4.9ZM23.7 37.1c-3.5 0-6.4-3.2-6.4-7.2s2.8-7.2 6.4-7.2 6.5 3.3 6.4 7.2c0 4-2.8 7.2-6.4 7.2Zm23.6 0c-3.5 0-6.4-3.2-6.4-7.2s2.8-7.2 6.4-7.2 6.5 3.3 6.4 7.2c0 4-2.8 7.2-6.4 7.2Z"/></svg>
+      <span>Accedi con Discord</span>
+    </button>
+  </div>
+
+  <!-- ── IN ATTESA / RIFIUTATO ── -->
+  <div class="solo-registro sezione centro nascosto" id="vista-attesa">
+    <div class="sezione-title">⏳ Richiesta in esame</div>
+    <p id="msg-attesa" data-k="La tua richiesta di accesso è stata inviata. Appena verrà approvata potrai consultare il registro: ricarica questa pagina più tardi.">La tua richiesta di accesso è stata inviata. Appena verrà approvata potrai consultare il registro: ricarica questa pagina più tardi.</p>
+  </div>
+
+  <!-- ── REGISTRO (approvati) ── -->
+  <div id="vista-registro" class="solo-registro nascosto">
+    <div class="sezione">
+      <div class="sezione-title">🔎 Cerca</div>
+      <p class="hint">Scrivi almeno 2 lettere del nome: persona, esercito, gruppo o nave</p>
+      <p class="hint">Premi 🧭 Traccia su un risultato per vedere in quali città è passato, quando, se era da solo o insieme ad altri e dove l'ha avvistato la milizia.</p>
+      <div class="barra">
+        <input type="search" id="q" placeholder="Scrivi il nome del personaggio da cercare" autocomplete="off">
+        <select id="tipo">
+          <option value="">Tutti</option>
+          <option value="cittadino">👤 Persone</option>
+          <option value="esercito">⚔️ Eserciti</option>
+          <option value="gruppo">🏴 Gruppi</option>
+          <option value="nave">⚓ Navi</option>
+        </select>
+        <button class="btn" onclick="cerca()">Cerca</button>
+      </div>
+      <div class="stato" id="stato"></div>
+      <div id="risultati"></div>
+      <div id="box-traccia" class="nascosto">
+        <div class="riga-rapporto" style="margin-top:1rem">
+          <div class="sezione-title" id="titolo-traccia" data-k="🧭 Traccia" style="margin:0;flex:1">🧭 Traccia</div>
+          <button class="btn piccolo grigio" onclick="chiudiTraccia()">✕ Chiudi</button>
+        </div>
+        <div class="meta" id="riepilogo-traccia"></div>
+        <div id="tappe"></div>
+      </div>
+    </div>
+
+    <div class="sezione">
+      <div class="sezione-title">🏙️ Città nel registro</div>
+      <p class="hint">Clicca il nome di una città per leggere il rapporto completo.</p>
+      <div id="citta"><div class="stato">Caricamento…</div></div>
+    </div>
+
+    <div class="sezione nascosto" id="box-rapporto">
+      <div class="sezione-title" id="titolo-rapporto" data-k="📜 Rapporto">📜 Rapporto</div>
+      <div class="riga-rapporto">
+        <select id="scelta-rapporto" onchange="mostraRapporto()"></select>
+        <button class="btn piccolo" id="btn-copia-bb" onclick="copiaBB()" data-k="📋 Copia BBCode">📋 Copia BBCode</button>
+        <button class="btn piccolo grigio" onclick="presenzeDelRapporto()">👥 Elenco presenze</button>
+        <button class="btn piccolo grigio" onclick="chiudiRapporto()">✕ Chiudi</button>
+      </div>
+      <div class="rapporto" id="testo-rapporto"></div>
+    </div>
+
+    <div class="sezione">
+      <div class="sezione-title">📨 Rapporti inviati</div>
+      <p class="hint">Ogni Genera Rapporto con la città e quando è arrivato.</p>
+      <p class="hint solo-admin nascosto">Clicca su un dispositivo per dargli un nome (es. "Mario – Siena"): da lì in poi lo riconosci sempre. Dispositivi, nomi dei dispositivi, browser, indirizzi IP e connessioni in comune li vedi solo tu.</p>
+      <div id="admin-invii" class="scorri"><div class="stato">Caricamento…</div></div>
+    </div>
+
+  </div>
+
+  <!-- ── SEZIONI RISERVATE (amministratore + autorizzati 👁; le modifiche solo all'amministratore) ── -->
+  <div id="vista-gestione" class="solo-registro nascosto">
+    <div class="sezione">
+      <div class="sezione-title">👑 Richieste e utenti</div>
+      <p class="hint solo-admin nascosto">Approva o rifiuta le richieste. Con 👁 decidi chi, oltre a te, può vedere queste sezioni riservate (utenti, ricerche, canale delle notifiche). Ogni decisione viene annunciata nel canale Discord.</p>
+      <p class="hint solo-vista nascosto">Chi ha chiesto l'accesso e chi può consultare il registro.</p>
+      <div id="admin-utenti" class="scorri"><div class="stato">Caricamento…</div></div>
+    </div>
+
+    <div class="sezione">
+      <div class="sezione-title">📖 Ultime ricerche</div>
+      <div id="admin-ricerche" class="scorri"><div class="stato">Caricamento…</div></div>
+    </div>
+
+    <div class="sezione">
+      <div class="sezione-title">📣 Canale delle notifiche</div>
+      <p class="hint" id="stato-webhook" data-k="Controllo…">Controllo…</p>
+      <div class="barra solo-admin nascosto">
+        <input type="url" id="webhook" placeholder="https://discord.com/api/webhooks/…" autocomplete="off">
+        <button class="btn" onclick="salvaWebhook()">Salva</button>
+      </div>
+      <p class="stato" id="esito-webhook"></p>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const REGISTRO_URL = 'https://blkvaapvnxdkrnvuveeo.supabase.co';
+const REGISTRO_KEY = 'sb_publishable_LqJsGDg0OwI-P9lKYgl2mw_Q-_tY591';
+const ICONE = { cittadino:'👤', esercito:'⚔️', gruppo:'🏴', nave:'⚓' };
+
+// ─── LINGUA ──────────────────────────────────────────────────────────────────
+// I testi sono scritti in italiano e tradotti al volo; i rapporti BBCode restano come sono.
+var TRADUZIONI = {"en": {"Registro delle Presenze": "Register of Presences", "Chi si trova dove, secondo i rapporti dei vice prefetti": "Who is where, according to the vice prefects' reports", "Esci": "Log out", "Generatore di rapporti per vice prefetti": "Report generator for vice prefects", "Scarica sempre da qui l'ultima versione e aprila dal tuo computer.": "Always download the latest version from here and open it on your computer.", "⬇️ Scarica il generatore aggiornato": "⬇️ Download the latest generator", "Apertura del registro…": "Opening the register…", "🔐 Accesso riservato": "🔐 Restricted access", "Il registro è consultabile solo dalle persone autorizzate. Accedi con il tuo account Discord: la prima volta la tua richiesta verrà esaminata.": "The register can only be consulted by authorised people. Log in with your Discord account: the first time, your request will be reviewed.", "Accedi con Discord": "Log in with Discord", "⏳ Richiesta in esame": "⏳ Request under review", "La tua richiesta di accesso è stata inviata. Appena verrà approvata potrai consultare il registro: ricarica questa pagina più tardi.": "Your access request has been sent. As soon as it is approved you can consult the register: reload this page later.", "🔎 Cerca": "🔎 Search", "Scrivi almeno 2 lettere del nome: persona, esercito, gruppo o nave": "Type at least 2 letters of the name: person, army, group or ship", "Scrivi il nome del personaggio da cercare": "Type the name of the character to search for", "Tutti": "All", "👤 Persone": "👤 People", "⚔️ Eserciti": "⚔️ Armies", "🏴 Gruppi": "🏴 Groups", "⚓ Navi": "⚓ Ships", "Cerca": "Search", "🏙️ Città nel registro": "🏙️ Towns in the register", "Clicca il nome di una città per leggere il rapporto completo.": "Click a town's name to read the full report.", "Caricamento…": "Loading…", "📜 Rapporto": "📜 Report", "📋 Copia BBCode": "📋 Copy BBCode", "👥 Elenco presenze": "👥 List of presences", "✕ Chiudi": "✕ Close", "👑 Richieste e utenti": "👑 Requests and users", "Chi ha chiesto l'accesso e chi può consultare il registro.": "Who has requested access and who can consult the register.", "Approva o rifiuta le richieste. Con 👁 decidi chi, oltre a te, può vedere queste sezioni riservate (utenti, ricerche, canale delle notifiche). Ogni decisione viene annunciata nel canale Discord.": "Approve or refuse requests. With 👁 you decide who, besides you, can see these restricted sections (users, searches, notification channel). Every decision is announced in the Discord channel.", "📨 Rapporti inviati": "📨 Sent reports", "Ogni Genera Rapporto con la città e quando è arrivato.": "Every Generate Report with its town and when it arrived.", "Clicca su un dispositivo per dargli un nome (es. \"Mario – Siena\"): da lì in poi lo riconosci sempre. Dispositivi, nomi dei dispositivi, browser, indirizzi IP e connessioni in comune li vedi solo tu.": "Click a device to give it a name (e.g. \"Mario – Siena\"): from then on you will always recognise it. Only you can see devices, device names, browsers, IP addresses and shared connections.", "📖 Ultime ricerche": "📖 Latest searches", "📣 Canale delle notifiche": "📣 Notification channel", "Controllo…": "Checking…", "Salva": "Save", "utente": "user", "Registro non raggiungibile. Riprova tra poco.": "The register cannot be reached. Try again shortly.", "Il tuo account non è autorizzato a consultare il registro.": "Your account is not authorised to consult the register.", "Accesso con Discord non riuscito: {e}": "Discord login failed: {e}", "Accesso non riuscito: {e}": "Login failed: {e}", "Impossibile caricare il sistema di accesso. Controlla la connessione e ricarica la pagina.": "The login system could not be loaded. Check your connection and reload the page.", "Questo pannello va aperto dal suo indirizzo internet (il link condiviso su Discord), non come file dal computer.": "This panel must be opened from its web address (the link shared on Discord), not as a file on your computer.", "{n} risultato": "{n} result", "{n} risultati": "{n} results", "ultimo avvistamento": "last sighting", "rapporto precedente": "earlier report", "si trova a": "is in", "rapporto del {d} · inviato {q}": "report of {d} · sent {q}", "Ricerca in corso…": "Searching…", "⚠️ Ricerca non riuscita. Riprova tra poco.": "⚠️ Search failed. Try again shortly.", "Nessuno trovato con \"{q}\".": "Nobody found matching \"{q}\".", "Caricamento di {c}…": "Loading {c}…", "⚠️ Registro non raggiungibile.": "⚠️ The register cannot be reached.", "Nessuna presenza registrata a {c}.": "No presences recorded in {c}.", "⚠️ Registro non raggiungibile. Riprova tra poco.": "⚠️ The register cannot be reached. Try again shortly.", "Ancora nessun rapporto inviato.": "No report sent yet.", "Città": "Town", "Rapporto": "Report", "📜 Rapporto di {c}": "📜 Report of {c}", "⚠️ Rapporto non disponibile. Riprova tra poco.": "⚠️ Report not available. Try again shortly.", "Il rapporto completo di {c} non è ancora disponibile: arriverà con il prossimo invio fatto con la versione aggiornata del generatore. Intanto puoi vedere l'elenco delle presenze.": "The full report of {c} is not available yet: it will arrive with the next submission made with the updated generator. Meanwhile you can view the list of presences.", "Ultimo: {d} — inviato {w}": "Latest: {d} — sent {w}", "{d} — inviato {w}": "{d} — sent {w}", "✅ Copiato!": "✅ Copied!", "in attesa": "pending", "approvato": "approved", "rifiutato": "refused", "Utente": "User", "Stato": "Status", "Ultimo accesso": "Last login", "Approva": "Approve", "Revoca": "Revoke", "Rifiuta": "Refuse", "👁 sì": "👁 yes", "👁 no": "👁 no", "Può vedere le sezioni riservate (utenti, ricerche, canale)? Clicca per cambiare": "Can see the restricted sections (users, searches, channel)? Click to change", "Operazione non riuscita: {e}": "Operation failed: {e}", "⚠️ Elenco non disponibile.": "⚠️ List not available.", "Nessuna ricerca ancora.": "No searches yet.", "Chi": "Who", "Cosa ha cercato": "What they searched", "Quando": "When", "Nessun rapporto inviato ancora.": "No reports sent yet.", "Chi / dispositivo": "Who / device", "Connessione": "Connection", "{d} · {n} presenze": "{d} · {n} presences", "dispositivo {id}": "device {id}", "Clicca per dare un nome a questo dispositivo": "Click to name this device", "versione vecchia del generatore": "old version of the generator", "stessa connessione di: {n}": "same connection as: {n}", "Nome per questo dispositivo (lascia vuoto per toglierlo):": "Name for this device (leave empty to remove it):", "Non riuscito: {e}": "Failed: {e}", "✅ Il canale è collegato. Per cambiarlo incolla qui sotto un nuovo indirizzo webhook.": "✅ The channel is connected. To change it, paste a new webhook address below.", "Nessun canale collegato: incolla l'indirizzo del webhook Discord del canale dove vuoi ricevere i messaggi di accesso.": "No channel connected: paste the Discord webhook address of the channel where you want to receive the login messages.", "⚠️ Indirizzo non valido: deve iniziare con https://discord.com/api/webhooks/": "⚠️ Invalid address: it must start with https://discord.com/api/webhooks/", "⚠️ Salvataggio non riuscito.": "⚠️ Saving failed.", "✅ Salvato: nel canale dovrebbe essere appena arrivato un messaggio di prova.": "✅ Saved: a test message should have just arrived in the channel.", "✅ Il canale delle notifiche è collegato: gli accessi e le richieste vengono annunciati su Discord.": "✅ The notification channel is connected: logins and requests are announced on Discord.", "Nessun canale delle notifiche collegato.": "No notification channel connected.", "🧭 Traccia": "🧭 Trail", "🧭 Traccia di {n}": "🧭 Trail of {n}", "Vedi in quali città è passato, quando, e se era da solo o insieme ad altri": "See which towns they passed through, when, and whether they were alone or with others", "Premi 🧭 Traccia su un risultato per vedere in quali città è passato, quando, se era da solo o insieme ad altri e dove l'ha avvistato la milizia.": "Press 🧭 Trail on a result to see which towns they passed through, when, whether they were alone or with others, and where the militia sighted them.", "⚠️ Traccia non disponibile. Riprova tra poco.": "⚠️ Trail not available. Try again shortly.", "Nessuna traccia per {n}.": "No trail for {n}.", "{c} città · {r} rapporti · {m} avvistamenti della milizia": "{c} towns · {r} reports · {m} militia sightings", "avvistato dalla milizia": "sighted by the militia", "ancora presente": "still there", "poi partito": "then left", "il {a}": "on {a}", "dal {a} al {b}": "from {a} to {b}", "arrivato insieme a: {n}": "arrived together with: {n}", "arrivato da solo": "arrived alone", "già presente": "already there", "arrivo non noto (primo rapporto della città)": "arrival unknown (first report of the town)", "cittadini: da {a} a {b}": "citizens: from {a} to {b}", "🏴 arrivato con un gruppo armato: «{n}»": "🏴 arrived with an armed group: «{n}»", "⚔️ arrivato da solo oppure con l'esercito {n}: senza avvistamenti della milizia non si può sapere": "⚔️ arrived alone or with the army {n}: without militia sightings it cannot be known", "👥 visto in gruppo con: {n}": "👥 seen in a group with: {n}", "🚶 visto da solo": "🚶 seen alone", "⚔️ visto al comando dell'esercito: {n}": "⚔️ seen commanding the army: {n}", "⚔️ esercito visto, comandato da: {n}": "⚔️ army seen, commanded by: {n}", "⚔️ esercito visto": "⚔️ army seen", "🧭 Traccia di «{q}» (anche solo avvistamenti della milizia)": "🧭 Trail of «{q}» (including militia sightings only)", "➡️ in arrivo": "➡️ arriving", "⬅️ in uscita": "⬅️ leaving", "↔️ di passaggio": "↔️ passing through", "🚶 arrivato da solo (confermato dalla milizia il {d})": "🚶 arrived alone (confirmed by the militia on {d})", "👥 arrivato in gruppo con: {n} (confermato dalla milizia il {d})": "👥 arrived in a group with: {n} (confirmed by the militia on {d})", "⚔️ arrivato al comando dell'esercito {n} (confermato dalla milizia il {d})": "⚔️ arrived commanding the army {n} (confirmed by the militia on {d})", "⚔️ arrivato come esercito (confermato dalla milizia il {d})": "⚔️ arrived as an army (confirmed by the militia on {d})", "Dispositivo": "Device", "Browser": "Browser", "📥 Importa vecchi resoconti": "📥 Import old reports", "Incolla uno o più vecchi resoconti: va bene sia il codice BBCode del generatore sia il testo copiato direttamente dal forum (anche da topic chiusi). Ogni resoconto viene archiviato con la sua data e non viene mai duplicato. Non serve accedere.": "Paste one or more old reports: both the generator's BBCode and text copied straight from the forum work (even from locked topics). Each report is stored with its own date and is never duplicated. No login needed.", "Incolla qui i vecchi resoconti…": "Paste the old reports here…", "🔍 Leggi": "🔍 Read", "📥 Importa i resoconti selezionati": "📥 Import the selected reports", "Nessun resoconto trovato: controlla che ci sia la riga \"Resoconto del giorno …\".": "No report found: check that the line \"Resoconto del giorno …\" is there.", "1 resoconto trovato: controlla e premi Importa.": "1 report found: check it and press Import.", "{n} resoconti trovati: controlla e premi Importa.": "{n} reports found: check them and press Import.", "👤 {c} · ⚔️ {e} · 🏴 {g} · ⚓ {n} · milizia: {m}": "👤 {c} · ⚔️ {e} · 🏴 {g} · ⚓ {n} · militia: {m}", "sì": "yes", "no": "no", "⚠️ città o data non riconosciute: questo resoconto non può essere importato": "⚠️ town or date not recognised: this report cannot be imported", "Importazione…": "Importing…", "⚠️ non importato: {e}": "⚠️ not imported: {e}", "⏭️ già presente nel registro": "⏭️ already in the register", "✅ importato: {n} voci": "✅ imported: {n} entries", "{a} importati · {b} già presenti · {c} errori": "{a} imported · {b} already there · {c} errors", "📥 importato": "📥 imported", "Versione del 6 dicembre 2026": "Version of 6 December 2026", "Compila il resoconto giornaliero della città pronto da incollare sul forum (BBCode): municipio, lista cittadini con arrivi, partenze e nuovi nati, rapporto della milizia, porto, gruppi ed eserciti. Disponibile in italiano, inglese, spagnolo, francese e tedesco.": "Builds the town's daily report ready to paste on the forum (BBCode): town hall, citizen list with arrivals, departures and newborns, militia report, port, groups and armies. Available in Italian, English, Spanish, French and German.", "Come fare:": "How to do it:", "sul forum seleziona il resoconto, oppure un'intera pagina del topic con tutti i messaggi, e copialo; se puoi, puoi anche incollare il codice BBCode (da \"cita\" o \"modifica\").": "on the forum select the report, or a whole page of the topic with all its posts, and copy it; if you can, you may also paste the BBCode (from \"quote\" or \"edit\").", "Incollalo qui sotto e premi": "Paste it below and press", "Leggi": "Read", ": vedrai l'elenco dei resoconti trovati, con città, data e numero di presenze.": ": you will see the list of reports found, with town, date and number of presences.", "Togli la spunta a quelli che non vuoi e premi": "Untick the ones you don't want and press", "Importa": "Import", ". Le righe che non fanno parte dei resoconti (firme, nomi degli autori, orari dei messaggi) vengono ignorate.": ". Lines that are not part of the reports (signatures, author names, post times) are ignored.", "Il": "The", "raccoglie i resoconti dei vice prefetti di tutte le città e permette di sapere chi si trova dove.": "gathers the vice prefects' reports from every town and lets you know who is where.", "Dopo l'accesso potrai:": "After logging in you can:", "cercare": "search for", "personaggi, eserciti, gruppi e navi e vedere in quale città si trovano; seguirne la": "characters, armies, groups and ships and see which town they are in; follow their", "🧭 traccia": "🧭 trail", ", cioè le città in cui sono passati, quando, se erano da soli, in gruppo o in esercito, e gli avvistamenti della milizia; leggere i": ", that is the towns they passed through, when, whether alone, in a group or in an army, and the militia sightings; read the", "📜 rapporti completi": "📜 full reports", "di ogni città.": "of every town.", "📥 importare": "📥 import", "vecchi resoconti per arricchire il registro.": "old reports to enrich the register.", "👁 Inserisci un rapporto della milizia": "👁 Submit a militia report", "Per inviare solo gli avvistamenti della milizia di una città, senza il resoconto completo. Scrivi la città e incolla il testo come appare nel gioco, con le righe \"Il giorno …\". Non serve accedere.": "To send only a town's militia sightings, without the full report. Write the town and paste the text as it appears in the game, with the \"Il giorno …\" lines. No login needed.", "Città della milizia (es. Konstanz)": "Militia's town (e.g. Konstanz)", "📨 Invia il rapporto della milizia": "📨 Send the militia report", "⚠️ Scrivi la città della milizia.": "⚠️ Write the militia's town.", "Nessun avvistamento trovato: controlla che ci siano le righe \"Il giorno …\" e \"Oggi, per strada, avete incontrato …\".": "No sightings found: check that the lines \"Il giorno …\" and \"Oggi, per strada, avete incontrato …\" are there.", "{n} giorni di avvistamenti trovati a {c}: controlla e premi Invia.": "{n} days of sightings found in {c}: check and press Send.", "Invio in corso…": "Sending…", "⚠️ non inviato: {e}": "⚠️ not sent: {e}", "⏭️ Questo rapporto della milizia era già stato inviato.": "⏭️ This militia report had already been sent.", "✅ Rapporto della milizia di {c} inviato: grazie!": "✅ Militia report of {c} sent: thank you!", "👁 solo milizia": "👁 militia only", "🔐 Area riservata": "🔐 Restricted area", "Area riservata": "Restricted area", "Ricerca dei personaggi, tracce, città e rapporti completi sono riservati alle persone autorizzate.": "Character search, trails, towns and full reports are reserved for authorised people.", "Entra con Discord →": "Log in with Discord →", "← Pagina pubblica": "← Public page", "· scarica il generatore, invia vecchi resoconti e rapporti della milizia": "· download the generator, send old reports and militia reports", "mai": "never", "proprio ora": "just now", "{n} min fa": "{n} min ago", "{n} ora fa": "{n} hour ago", "{n} ore fa": "{n} hours ago", "{n} giorno fa": "{n} day ago", "{n} giorni fa": "{n} days ago"}, "es": {"Registro delle Presenze": "Registro de Presencias", "Chi si trova dove, secondo i rapporti dei vice prefetti": "Quién está dónde, según los informes de los vice prefectos", "Esci": "Salir", "Generatore di rapporti per vice prefetti": "Generador de informes para vice prefectos", "Scarica sempre da qui l'ultima versione e aprila dal tuo computer.": "Descarga siempre desde aquí la última versión y ábrela en tu ordenador.", "⬇️ Scarica il generatore aggiornato": "⬇️ Descargar el generador actualizado", "Apertura del registro…": "Abriendo el registro…", "🔐 Accesso riservato": "🔐 Acceso reservado", "Il registro è consultabile solo dalle persone autorizzate. Accedi con il tuo account Discord: la prima volta la tua richiesta verrà esaminata.": "El registro solo pueden consultarlo las personas autorizadas. Accede con tu cuenta de Discord: la primera vez se revisará tu solicitud.", "Accedi con Discord": "Acceder con Discord", "⏳ Richiesta in esame": "⏳ Solicitud en revisión", "La tua richiesta di accesso è stata inviata. Appena verrà approvata potrai consultare il registro: ricarica questa pagina più tardi.": "Tu solicitud de acceso ha sido enviada. En cuanto sea aprobada podrás consultar el registro: recarga esta página más tarde.", "🔎 Cerca": "🔎 Buscar", "Scrivi almeno 2 lettere del nome: persona, esercito, gruppo o nave": "Escribe al menos 2 letras del nombre: persona, ejército, grupo o barco", "Scrivi il nome del personaggio da cercare": "Escribe el nombre del personaje a buscar", "Tutti": "Todos", "👤 Persone": "👤 Personas", "⚔️ Eserciti": "⚔️ Ejércitos", "🏴 Gruppi": "🏴 Grupos", "⚓ Navi": "⚓ Barcos", "Cerca": "Buscar", "🏙️ Città nel registro": "🏙️ Ciudades en el registro", "Clicca il nome di una città per leggere il rapporto completo.": "Haz clic en el nombre de una ciudad para leer el informe completo.", "Caricamento…": "Cargando…", "📜 Rapporto": "📜 Informe", "📋 Copia BBCode": "📋 Copiar BBCode", "👥 Elenco presenze": "👥 Lista de presencias", "✕ Chiudi": "✕ Cerrar", "👑 Richieste e utenti": "👑 Solicitudes y usuarios", "Chi ha chiesto l'accesso e chi può consultare il registro.": "Quién ha solicitado acceso y quién puede consultar el registro.", "Approva o rifiuta le richieste. Con 👁 decidi chi, oltre a te, può vedere queste sezioni riservate (utenti, ricerche, canale delle notifiche). Ogni decisione viene annunciata nel canale Discord.": "Aprueba o rechaza las solicitudes. Con 👁 decides quién, además de ti, puede ver estas secciones reservadas (usuarios, búsquedas, canal de notificaciones). Cada decisión se anuncia en el canal de Discord.", "📨 Rapporti inviati": "📨 Informes enviados", "Ogni Genera Rapporto con la città e quando è arrivato.": "Cada Generar informe con la ciudad y cuándo llegó.", "Clicca su un dispositivo per dargli un nome (es. \"Mario – Siena\"): da lì in poi lo riconosci sempre. Dispositivi, nomi dei dispositivi, browser, indirizzi IP e connessioni in comune li vedi solo tu.": "Haz clic en un dispositivo para darle un nombre (p. ej. \"Mario – Siena\"): a partir de entonces lo reconocerás siempre. Solo tú ves los dispositivos, sus nombres, los navegadores, las direcciones IP y las conexiones compartidas.", "📖 Ultime ricerche": "📖 Últimas búsquedas", "📣 Canale delle notifiche": "📣 Canal de notificaciones", "Controllo…": "Comprobando…", "Salva": "Guardar", "utente": "usuario", "Registro non raggiungibile. Riprova tra poco.": "No se puede acceder al registro. Inténtalo de nuevo en breve.", "Il tuo account non è autorizzato a consultare il registro.": "Tu cuenta no está autorizada a consultar el registro.", "Accesso con Discord non riuscito: {e}": "No se pudo acceder con Discord: {e}", "Accesso non riuscito: {e}": "Acceso fallido: {e}", "Impossibile caricare il sistema di accesso. Controlla la connessione e ricarica la pagina.": "No se pudo cargar el sistema de acceso. Comprueba la conexión y recarga la página.", "Questo pannello va aperto dal suo indirizzo internet (il link condiviso su Discord), non come file dal computer.": "Este panel debe abrirse desde su dirección web (el enlace compartido en Discord), no como archivo del ordenador.", "{n} risultato": "{n} resultado", "{n} risultati": "{n} resultados", "ultimo avvistamento": "último avistamiento", "rapporto precedente": "informe anterior", "si trova a": "está en", "rapporto del {d} · inviato {q}": "informe del {d} · enviado {q}", "Ricerca in corso…": "Buscando…", "⚠️ Ricerca non riuscita. Riprova tra poco.": "⚠️ La búsqueda falló. Inténtalo de nuevo en breve.", "Nessuno trovato con \"{q}\".": "No se encontró a nadie con \"{q}\".", "Caricamento di {c}…": "Cargando {c}…", "⚠️ Registro non raggiungibile.": "⚠️ No se puede acceder al registro.", "Nessuna presenza registrata a {c}.": "No hay presencias registradas en {c}.", "⚠️ Registro non raggiungibile. Riprova tra poco.": "⚠️ No se puede acceder al registro. Inténtalo de nuevo en breve.", "Ancora nessun rapporto inviato.": "Todavía no se ha enviado ningún informe.", "Città": "Ciudad", "Rapporto": "Informe", "📜 Rapporto di {c}": "📜 Informe de {c}", "⚠️ Rapporto non disponibile. Riprova tra poco.": "⚠️ Informe no disponible. Inténtalo de nuevo en breve.", "Il rapporto completo di {c} non è ancora disponibile: arriverà con il prossimo invio fatto con la versione aggiornata del generatore. Intanto puoi vedere l'elenco delle presenze.": "El informe completo de {c} aún no está disponible: llegará con el próximo envío hecho con la versión actualizada del generador. Mientras tanto puedes ver la lista de presencias.", "Ultimo: {d} — inviato {w}": "Último: {d} — enviado {w}", "{d} — inviato {w}": "{d} — enviado {w}", "✅ Copiato!": "✅ ¡Copiado!", "in attesa": "pendiente", "approvato": "aprobado", "rifiutato": "rechazado", "Utente": "Usuario", "Stato": "Estado", "Ultimo accesso": "Último acceso", "Approva": "Aprobar", "Revoca": "Revocar", "Rifiuta": "Rechazar", "👁 sì": "👁 sí", "👁 no": "👁 no", "Può vedere le sezioni riservate (utenti, ricerche, canale)? Clicca per cambiare": "¿Puede ver las secciones reservadas (usuarios, búsquedas, canal)? Haz clic para cambiar", "Operazione non riuscita: {e}": "La operación falló: {e}", "⚠️ Elenco non disponibile.": "⚠️ Lista no disponible.", "Nessuna ricerca ancora.": "Todavía no hay búsquedas.", "Chi": "Quién", "Cosa ha cercato": "Qué buscó", "Quando": "Cuándo", "Nessun rapporto inviato ancora.": "Todavía no se ha enviado ningún informe.", "Chi / dispositivo": "Quién / dispositivo", "Connessione": "Conexión", "{d} · {n} presenze": "{d} · {n} presencias", "dispositivo {id}": "dispositivo {id}", "Clicca per dare un nome a questo dispositivo": "Haz clic para dar un nombre a este dispositivo", "versione vecchia del generatore": "versión antigua del generador", "stessa connessione di: {n}": "misma conexión que: {n}", "Nome per questo dispositivo (lascia vuoto per toglierlo):": "Nombre para este dispositivo (déjalo vacío para quitarlo):", "Non riuscito: {e}": "Falló: {e}", "✅ Il canale è collegato. Per cambiarlo incolla qui sotto un nuovo indirizzo webhook.": "✅ El canal está conectado. Para cambiarlo, pega abajo una nueva dirección de webhook.", "Nessun canale collegato: incolla l'indirizzo del webhook Discord del canale dove vuoi ricevere i messaggi di accesso.": "Ningún canal conectado: pega la dirección del webhook de Discord del canal donde quieres recibir los mensajes de acceso.", "⚠️ Indirizzo non valido: deve iniziare con https://discord.com/api/webhooks/": "⚠️ Dirección no válida: debe empezar por https://discord.com/api/webhooks/", "⚠️ Salvataggio non riuscito.": "⚠️ No se pudo guardar.", "✅ Salvato: nel canale dovrebbe essere appena arrivato un messaggio di prova.": "✅ Guardado: debería haber llegado un mensaje de prueba al canal.", "✅ Il canale delle notifiche è collegato: gli accessi e le richieste vengono annunciati su Discord.": "✅ El canal de notificaciones está conectado: los accesos y las solicitudes se anuncian en Discord.", "Nessun canale delle notifiche collegato.": "Ningún canal de notificaciones conectado.", "🧭 Traccia": "🧭 Rastro", "🧭 Traccia di {n}": "🧭 Rastro de {n}", "Vedi in quali città è passato, quando, e se era da solo o insieme ad altri": "Mira por qué ciudades ha pasado, cuándo, y si iba solo o con otros", "Premi 🧭 Traccia su un risultato per vedere in quali città è passato, quando, se era da solo o insieme ad altri e dove l'ha avvistato la milizia.": "Pulsa 🧭 Rastro en un resultado para ver por qué ciudades ha pasado, cuándo, si iba solo o con otros y dónde lo avistó la milicia.", "⚠️ Traccia non disponibile. Riprova tra poco.": "⚠️ Rastro no disponible. Inténtalo de nuevo en breve.", "Nessuna traccia per {n}.": "No hay rastro de {n}.", "{c} città · {r} rapporti · {m} avvistamenti della milizia": "{c} ciudades · {r} informes · {m} avistamientos de la milicia", "avvistato dalla milizia": "avistado por la milicia", "ancora presente": "todavía presente", "poi partito": "luego se fue", "il {a}": "el {a}", "dal {a} al {b}": "del {a} al {b}", "arrivato insieme a: {n}": "llegó junto con: {n}", "arrivato da solo": "llegó solo", "già presente": "ya presente", "arrivo non noto (primo rapporto della città)": "llegada desconocida (primer informe de la ciudad)", "cittadini: da {a} a {b}": "ciudadanos: de {a} a {b}", "🏴 arrivato con un gruppo armato: «{n}»": "🏴 llegó con un grupo armado: «{n}»", "⚔️ arrivato da solo oppure con l'esercito {n}: senza avvistamenti della milizia non si può sapere": "⚔️ llegó solo o con el ejército {n}: sin avistamientos de la milicia no se puede saber", "👥 visto in gruppo con: {n}": "👥 visto en grupo con: {n}", "🚶 visto da solo": "🚶 visto solo", "⚔️ visto al comando dell'esercito: {n}": "⚔️ visto al mando del ejército: {n}", "⚔️ esercito visto, comandato da: {n}": "⚔️ ejército visto, al mando de: {n}", "⚔️ esercito visto": "⚔️ ejército visto", "🧭 Traccia di «{q}» (anche solo avvistamenti della milizia)": "🧭 Rastro de «{q}» (también solo avistamientos de la milicia)", "➡️ in arrivo": "➡️ llegando", "⬅️ in uscita": "⬅️ saliendo", "↔️ di passaggio": "↔️ de paso", "🚶 arrivato da solo (confermato dalla milizia il {d})": "🚶 llegó solo (confirmado por la milicia el {d})", "👥 arrivato in gruppo con: {n} (confermato dalla milizia il {d})": "👥 llegó en grupo con: {n} (confirmado por la milicia el {d})", "⚔️ arrivato al comando dell'esercito {n} (confermato dalla milizia il {d})": "⚔️ llegó al mando del ejército {n} (confirmado por la milicia el {d})", "⚔️ arrivato come esercito (confermato dalla milizia il {d})": "⚔️ llegó como ejército (confirmado por la milicia el {d})", "Dispositivo": "Dispositivo", "Browser": "Navegador", "📥 Importa vecchi resoconti": "📥 Importar informes antiguos", "Incolla uno o più vecchi resoconti: va bene sia il codice BBCode del generatore sia il testo copiato direttamente dal forum (anche da topic chiusi). Ogni resoconto viene archiviato con la sua data e non viene mai duplicato. Non serve accedere.": "Pega uno o más informes antiguos: sirve tanto el código BBCode del generador como el texto copiado directamente del foro (también de temas cerrados). Cada informe se guarda con su fecha y nunca se duplica. No hace falta acceder.", "Incolla qui i vecchi resoconti…": "Pega aquí los informes antiguos…", "🔍 Leggi": "🔍 Leer", "📥 Importa i resoconti selezionati": "📥 Importar los informes seleccionados", "Nessun resoconto trovato: controlla che ci sia la riga \"Resoconto del giorno …\".": "No se encontró ningún informe: comprueba que esté la línea \"Resoconto del giorno …\".", "1 resoconto trovato: controlla e premi Importa.": "1 informe encontrado: revísalo y pulsa Importar.", "{n} resoconti trovati: controlla e premi Importa.": "{n} informes encontrados: revísalos y pulsa Importar.", "👤 {c} · ⚔️ {e} · 🏴 {g} · ⚓ {n} · milizia: {m}": "👤 {c} · ⚔️ {e} · 🏴 {g} · ⚓ {n} · milicia: {m}", "sì": "sí", "no": "no", "⚠️ città o data non riconosciute: questo resoconto non può essere importato": "⚠️ ciudad o fecha no reconocidas: este informe no se puede importar", "Importazione…": "Importando…", "⚠️ non importato: {e}": "⚠️ no importado: {e}", "⏭️ già presente nel registro": "⏭️ ya está en el registro", "✅ importato: {n} voci": "✅ importado: {n} entradas", "{a} importati · {b} già presenti · {c} errori": "{a} importados · {b} ya presentes · {c} errores", "📥 importato": "📥 importado", "Versione del 6 dicembre 2026": "Versión del 6 de diciembre de 2026", "Compila il resoconto giornaliero della città pronto da incollare sul forum (BBCode): municipio, lista cittadini con arrivi, partenze e nuovi nati, rapporto della milizia, porto, gruppi ed eserciti. Disponibile in italiano, inglese, spagnolo, francese e tedesco.": "Prepara el informe diario de la ciudad listo para pegar en el foro (BBCode): ayuntamiento, lista de ciudadanos con llegadas, salidas y recién nacidos, informe de la milicia, puerto, grupos y ejércitos. Disponible en italiano, inglés, español, francés y alemán.", "Come fare:": "Cómo hacerlo:", "sul forum seleziona il resoconto, oppure un'intera pagina del topic con tutti i messaggi, e copialo; se puoi, puoi anche incollare il codice BBCode (da \"cita\" o \"modifica\").": "en el foro selecciona el informe, o una página entera del tema con todos los mensajes, y cópialo; si puedes, también puedes pegar el código BBCode (desde \"citar\" o \"editar\").", "Incollalo qui sotto e premi": "Pégalo abajo y pulsa", "Leggi": "Leer", ": vedrai l'elenco dei resoconti trovati, con città, data e numero di presenze.": ": verás la lista de informes encontrados, con ciudad, fecha y número de presencias.", "Togli la spunta a quelli che non vuoi e premi": "Desmarca los que no quieras y pulsa", "Importa": "Importar", ". Le righe che non fanno parte dei resoconti (firme, nomi degli autori, orari dei messaggi) vengono ignorate.": ". Las líneas que no forman parte de los informes (firmas, nombres de autores, horas de los mensajes) se ignoran.", "Il": "El", "raccoglie i resoconti dei vice prefetti di tutte le città e permette di sapere chi si trova dove.": "reúne los informes de los vice prefectos de todas las ciudades y permite saber quién está dónde.", "Dopo l'accesso potrai:": "Después de acceder podrás:", "cercare": "buscar", "personaggi, eserciti, gruppi e navi e vedere in quale città si trovano; seguirne la": "personajes, ejércitos, grupos y barcos y ver en qué ciudad están; seguir su", "🧭 traccia": "🧭 rastro", ", cioè le città in cui sono passati, quando, se erano da soli, in gruppo o in esercito, e gli avvistamenti della milizia; leggere i": ", es decir, las ciudades por las que pasaron, cuándo, si iban solos, en grupo o en ejército, y los avistamientos de la milicia; leer los", "📜 rapporti completi": "📜 informes completos", "di ogni città.": "de cada ciudad.", "📥 importare": "📥 importar", "vecchi resoconti per arricchire il registro.": "informes antiguos para ampliar el registro.", "👁 Inserisci un rapporto della milizia": "👁 Enviar un informe de la milicia", "Per inviare solo gli avvistamenti della milizia di una città, senza il resoconto completo. Scrivi la città e incolla il testo come appare nel gioco, con le righe \"Il giorno …\". Non serve accedere.": "Para enviar solo los avistamientos de la milicia de una ciudad, sin el informe completo. Escribe la ciudad y pega el texto tal como aparece en el juego, con las líneas \"Il giorno …\". No hace falta acceder.", "Città della milizia (es. Konstanz)": "Ciudad de la milicia (p. ej. Konstanz)", "📨 Invia il rapporto della milizia": "📨 Enviar el informe de la milicia", "⚠️ Scrivi la città della milizia.": "⚠️ Escribe la ciudad de la milicia.", "Nessun avvistamento trovato: controlla che ci siano le righe \"Il giorno …\" e \"Oggi, per strada, avete incontrato …\".": "No se encontraron avistamientos: comprueba que estén las líneas \"Il giorno …\" y \"Oggi, per strada, avete incontrato …\".", "{n} giorni di avvistamenti trovati a {c}: controlla e premi Invia.": "{n} días de avistamientos encontrados en {c}: revisa y pulsa Enviar.", "Invio in corso…": "Enviando…", "⚠️ non inviato: {e}": "⚠️ no enviado: {e}", "⏭️ Questo rapporto della milizia era già stato inviato.": "⏭️ Este informe de la milicia ya se había enviado.", "✅ Rapporto della milizia di {c} inviato: grazie!": "✅ Informe de la milicia de {c} enviado: ¡gracias!", "👁 solo milizia": "👁 solo milicia", "🔐 Area riservata": "🔐 Área reservada", "Area riservata": "Área reservada", "Ricerca dei personaggi, tracce, città e rapporti completi sono riservati alle persone autorizzate.": "La búsqueda de personajes, los rastros, las ciudades y los informes completos están reservados a las personas autorizadas.", "Entra con Discord →": "Entrar con Discord →", "← Pagina pubblica": "← Página pública", "· scarica il generatore, invia vecchi resoconti e rapporti della milizia": "· descarga el generador, envía informes antiguos e informes de la milicia", "mai": "nunca", "proprio ora": "ahora mismo", "{n} min fa": "hace {n} min", "{n} ora fa": "hace {n} hora", "{n} ore fa": "hace {n} horas", "{n} giorno fa": "hace {n} día", "{n} giorni fa": "hace {n} días"}, "fr": {"Registro delle Presenze": "Registre des Présences", "Chi si trova dove, secondo i rapporti dei vice prefetti": "Qui se trouve où, d'après les rapports des vice-préfets", "Esci": "Se déconnecter", "Generatore di rapporti per vice prefetti": "Générateur de rapports pour vice-préfets", "Scarica sempre da qui l'ultima versione e aprila dal tuo computer.": "Téléchargez toujours ici la dernière version et ouvrez-la sur votre ordinateur.", "⬇️ Scarica il generatore aggiornato": "⬇️ Télécharger le générateur à jour", "Apertura del registro…": "Ouverture du registre…", "🔐 Accesso riservato": "🔐 Accès réservé", "Il registro è consultabile solo dalle persone autorizzate. Accedi con il tuo account Discord: la prima volta la tua richiesta verrà esaminata.": "Le registre n'est consultable que par les personnes autorisées. Connectez-vous avec votre compte Discord : la première fois, votre demande sera examinée.", "Accedi con Discord": "Se connecter avec Discord", "⏳ Richiesta in esame": "⏳ Demande en cours d'examen", "La tua richiesta di accesso è stata inviata. Appena verrà approvata potrai consultare il registro: ricarica questa pagina più tardi.": "Votre demande d'accès a été envoyée. Dès qu'elle sera approuvée, vous pourrez consulter le registre : rechargez cette page plus tard.", "🔎 Cerca": "🔎 Rechercher", "Scrivi almeno 2 lettere del nome: persona, esercito, gruppo o nave": "Tapez au moins 2 lettres du nom : personne, armée, groupe ou navire", "Scrivi il nome del personaggio da cercare": "Tapez le nom du personnage à rechercher", "Tutti": "Tous", "👤 Persone": "👤 Personnes", "⚔️ Eserciti": "⚔️ Armées", "🏴 Gruppi": "🏴 Groupes", "⚓ Navi": "⚓ Navires", "Cerca": "Rechercher", "🏙️ Città nel registro": "🏙️ Villes dans le registre", "Clicca il nome di una città per leggere il rapporto completo.": "Cliquez sur le nom d'une ville pour lire le rapport complet.", "Caricamento…": "Chargement…", "📜 Rapporto": "📜 Rapport", "📋 Copia BBCode": "📋 Copier le BBCode", "👥 Elenco presenze": "👥 Liste des présences", "✕ Chiudi": "✕ Fermer", "👑 Richieste e utenti": "👑 Demandes et utilisateurs", "Chi ha chiesto l'accesso e chi può consultare il registro.": "Qui a demandé l'accès et qui peut consulter le registre.", "Approva o rifiuta le richieste. Con 👁 decidi chi, oltre a te, può vedere queste sezioni riservate (utenti, ricerche, canale delle notifiche). Ogni decisione viene annunciata nel canale Discord.": "Approuvez ou refusez les demandes. Avec 👁 vous choisissez qui, en plus de vous, peut voir ces sections réservées (utilisateurs, recherches, salon des notifications). Chaque décision est annoncée sur le salon Discord.", "📨 Rapporti inviati": "📨 Rapports envoyés", "Ogni Genera Rapporto con la città e quando è arrivato.": "Chaque Générer le rapport avec la ville et quand il est arrivé.", "Clicca su un dispositivo per dargli un nome (es. \"Mario – Siena\"): da lì in poi lo riconosci sempre. Dispositivi, nomi dei dispositivi, browser, indirizzi IP e connessioni in comune li vedi solo tu.": "Cliquez sur un appareil pour lui donner un nom (ex. \"Mario – Siena\") : vous le reconnaîtrez ensuite toujours. Vous seul voyez les appareils, leurs noms, les navigateurs, les adresses IP et les connexions communes.", "📖 Ultime ricerche": "📖 Dernières recherches", "📣 Canale delle notifiche": "📣 Salon des notifications", "Controllo…": "Vérification…", "Salva": "Enregistrer", "utente": "utilisateur", "Registro non raggiungibile. Riprova tra poco.": "Le registre est injoignable. Réessayez dans un instant.", "Il tuo account non è autorizzato a consultare il registro.": "Votre compte n'est pas autorisé à consulter le registre.", "Accesso con Discord non riuscito: {e}": "Échec de la connexion Discord : {e}", "Accesso non riuscito: {e}": "Échec de la connexion : {e}", "Impossibile caricare il sistema di accesso. Controlla la connessione e ricarica la pagina.": "Impossible de charger le système de connexion. Vérifiez votre connexion et rechargez la page.", "Questo pannello va aperto dal suo indirizzo internet (il link condiviso su Discord), non come file dal computer.": "Ce panneau doit être ouvert depuis son adresse web (le lien partagé sur Discord), pas comme fichier sur l'ordinateur.", "{n} risultato": "{n} résultat", "{n} risultati": "{n} résultats", "ultimo avvistamento": "dernière observation", "rapporto precedente": "rapport précédent", "si trova a": "se trouve à", "rapporto del {d} · inviato {q}": "rapport du {d} · envoyé {q}", "Ricerca in corso…": "Recherche en cours…", "⚠️ Ricerca non riuscita. Riprova tra poco.": "⚠️ La recherche a échoué. Réessayez dans un instant.", "Nessuno trovato con \"{q}\".": "Personne trouvé pour \"{q}\".", "Caricamento di {c}…": "Chargement de {c}…", "⚠️ Registro non raggiungibile.": "⚠️ Le registre est injoignable.", "Nessuna presenza registrata a {c}.": "Aucune présence enregistrée à {c}.", "⚠️ Registro non raggiungibile. Riprova tra poco.": "⚠️ Le registre est injoignable. Réessayez dans un instant.", "Ancora nessun rapporto inviato.": "Aucun rapport envoyé pour l'instant.", "Città": "Ville", "Rapporto": "Rapport", "📜 Rapporto di {c}": "📜 Rapport de {c}", "⚠️ Rapporto non disponibile. Riprova tra poco.": "⚠️ Rapport indisponible. Réessayez dans un instant.", "Il rapporto completo di {c} non è ancora disponibile: arriverà con il prossimo invio fatto con la versione aggiornata del generatore. Intanto puoi vedere l'elenco delle presenze.": "Le rapport complet de {c} n'est pas encore disponible : il arrivera avec le prochain envoi fait avec la version à jour du générateur. En attendant, vous pouvez voir la liste des présences.", "Ultimo: {d} — inviato {w}": "Dernier : {d} — envoyé {w}", "{d} — inviato {w}": "{d} — envoyé {w}", "✅ Copiato!": "✅ Copié !", "in attesa": "en attente", "approvato": "approuvé", "rifiutato": "refusé", "Utente": "Utilisateur", "Stato": "Statut", "Ultimo accesso": "Dernière connexion", "Approva": "Approuver", "Revoca": "Révoquer", "Rifiuta": "Refuser", "👁 sì": "👁 oui", "👁 no": "👁 non", "Può vedere le sezioni riservate (utenti, ricerche, canale)? Clicca per cambiare": "Peut voir les sections réservées (utilisateurs, recherches, salon) ? Cliquez pour changer", "Operazione non riuscita: {e}": "L'opération a échoué : {e}", "⚠️ Elenco non disponibile.": "⚠️ Liste indisponible.", "Nessuna ricerca ancora.": "Aucune recherche pour l'instant.", "Chi": "Qui", "Cosa ha cercato": "Ce qu'il a cherché", "Quando": "Quand", "Nessun rapporto inviato ancora.": "Aucun rapport envoyé pour l'instant.", "Chi / dispositivo": "Qui / appareil", "Connessione": "Connexion", "{d} · {n} presenze": "{d} · {n} présences", "dispositivo {id}": "appareil {id}", "Clicca per dare un nome a questo dispositivo": "Cliquez pour nommer cet appareil", "versione vecchia del generatore": "ancienne version du générateur", "stessa connessione di: {n}": "même connexion que : {n}", "Nome per questo dispositivo (lascia vuoto per toglierlo):": "Nom de cet appareil (laisser vide pour le retirer) :", "Non riuscito: {e}": "Échec : {e}", "✅ Il canale è collegato. Per cambiarlo incolla qui sotto un nuovo indirizzo webhook.": "✅ Le salon est connecté. Pour le changer, collez ci-dessous une nouvelle adresse de webhook.", "Nessun canale collegato: incolla l'indirizzo del webhook Discord del canale dove vuoi ricevere i messaggi di accesso.": "Aucun salon connecté : collez l'adresse du webhook Discord du salon où vous voulez recevoir les messages de connexion.", "⚠️ Indirizzo non valido: deve iniziare con https://discord.com/api/webhooks/": "⚠️ Adresse non valide : elle doit commencer par https://discord.com/api/webhooks/", "⚠️ Salvataggio non riuscito.": "⚠️ L'enregistrement a échoué.", "✅ Salvato: nel canale dovrebbe essere appena arrivato un messaggio di prova.": "✅ Enregistré : un message de test devrait venir d'arriver dans le salon.", "✅ Il canale delle notifiche è collegato: gli accessi e le richieste vengono annunciati su Discord.": "✅ Le salon des notifications est connecté : les connexions et les demandes sont annoncées sur Discord.", "Nessun canale delle notifiche collegato.": "Aucun salon des notifications connecté.", "🧭 Traccia": "🧭 Parcours", "🧭 Traccia di {n}": "🧭 Parcours de {n}", "Vedi in quali città è passato, quando, e se era da solo o insieme ad altri": "Voir par quelles villes il est passé, quand, et s'il était seul ou avec d'autres", "Premi 🧭 Traccia su un risultato per vedere in quali città è passato, quando, se era da solo o insieme ad altri e dove l'ha avvistato la milizia.": "Appuyez sur 🧭 Parcours sur un résultat pour voir par quelles villes il est passé, quand, s'il était seul ou avec d'autres et où la milice l'a aperçu.", "⚠️ Traccia non disponibile. Riprova tra poco.": "⚠️ Parcours indisponible. Réessayez dans un instant.", "Nessuna traccia per {n}.": "Aucun parcours pour {n}.", "{c} città · {r} rapporti · {m} avvistamenti della milizia": "{c} villes · {r} rapports · {m} observations de la milice", "avvistato dalla milizia": "aperçu par la milice", "ancora presente": "toujours présent", "poi partito": "puis parti", "il {a}": "le {a}", "dal {a} al {b}": "du {a} au {b}", "arrivato insieme a: {n}": "arrivé avec : {n}", "arrivato da solo": "arrivé seul", "già presente": "déjà présent", "arrivo non noto (primo rapporto della città)": "arrivée inconnue (premier rapport de la ville)", "cittadini: da {a} a {b}": "habitants : de {a} à {b}", "🏴 arrivato con un gruppo armato: «{n}»": "🏴 arrivé avec un groupe armé : «{n}»", "⚔️ arrivato da solo oppure con l'esercito {n}: senza avvistamenti della milizia non si può sapere": "⚔️ arrivé seul ou avec l'armée {n} : sans observations de la milice, impossible de le savoir", "👥 visto in gruppo con: {n}": "👥 vu en groupe avec : {n}", "🚶 visto da solo": "🚶 vu seul", "⚔️ visto al comando dell'esercito: {n}": "⚔️ vu à la tête de l'armée : {n}", "⚔️ esercito visto, comandato da: {n}": "⚔️ armée vue, commandée par : {n}", "⚔️ esercito visto": "⚔️ armée vue", "🧭 Traccia di «{q}» (anche solo avvistamenti della milizia)": "🧭 Parcours de «{q}» (y compris les seules observations de la milice)", "➡️ in arrivo": "➡️ en arrivée", "⬅️ in uscita": "⬅️ en sortie", "↔️ di passaggio": "↔️ de passage", "🚶 arrivato da solo (confermato dalla milizia il {d})": "🚶 arrivé seul (confirmé par la milice le {d})", "👥 arrivato in gruppo con: {n} (confermato dalla milizia il {d})": "👥 arrivé en groupe avec : {n} (confirmé par la milice le {d})", "⚔️ arrivato al comando dell'esercito {n} (confermato dalla milizia il {d})": "⚔️ arrivé à la tête de l'armée {n} (confirmé par la milice le {d})", "⚔️ arrivato come esercito (confermato dalla milizia il {d})": "⚔️ arrivée de l'armée (confirmée par la milice le {d})", "Dispositivo": "Appareil", "Browser": "Navigateur", "📥 Importa vecchi resoconti": "📥 Importer d'anciens rapports", "Incolla uno o più vecchi resoconti: va bene sia il codice BBCode del generatore sia il testo copiato direttamente dal forum (anche da topic chiusi). Ogni resoconto viene archiviato con la sua data e non viene mai duplicato. Non serve accedere.": "Collez un ou plusieurs anciens rapports : le code BBCode du générateur comme le texte copié directement du forum conviennent (même depuis des sujets verrouillés). Chaque rapport est enregistré avec sa date et n'est jamais dupliqué. Pas besoin de se connecter.", "Incolla qui i vecchi resoconti…": "Collez ici les anciens rapports…", "🔍 Leggi": "🔍 Lire", "📥 Importa i resoconti selezionati": "📥 Importer les rapports sélectionnés", "Nessun resoconto trovato: controlla che ci sia la riga \"Resoconto del giorno …\".": "Aucun rapport trouvé : vérifiez que la ligne \"Resoconto del giorno …\" est présente.", "1 resoconto trovato: controlla e premi Importa.": "1 rapport trouvé : vérifiez-le et appuyez sur Importer.", "{n} resoconti trovati: controlla e premi Importa.": "{n} rapports trouvés : vérifiez-les et appuyez sur Importer.", "👤 {c} · ⚔️ {e} · 🏴 {g} · ⚓ {n} · milizia: {m}": "👤 {c} · ⚔️ {e} · 🏴 {g} · ⚓ {n} · milice : {m}", "sì": "oui", "no": "non", "⚠️ città o data non riconosciute: questo resoconto non può essere importato": "⚠️ ville ou date non reconnues : ce rapport ne peut pas être importé", "Importazione…": "Importation…", "⚠️ non importato: {e}": "⚠️ non importé : {e}", "⏭️ già presente nel registro": "⏭️ déjà dans le registre", "✅ importato: {n} voci": "✅ importé : {n} entrées", "{a} importati · {b} già presenti · {c} errori": "{a} importés · {b} déjà présents · {c} erreurs", "📥 importato": "📥 importé", "Versione del 6 dicembre 2026": "Version du 6 décembre 2026", "Compila il resoconto giornaliero della città pronto da incollare sul forum (BBCode): municipio, lista cittadini con arrivi, partenze e nuovi nati, rapporto della milizia, porto, gruppi ed eserciti. Disponibile in italiano, inglese, spagnolo, francese e tedesco.": "Prépare le rapport quotidien de la ville prêt à coller sur le forum (BBCode) : mairie, liste des habitants avec arrivées, départs et nouveau-nés, rapport de la milice, port, groupes et armées. Disponible en italien, anglais, espagnol, français et allemand.", "Come fare:": "Comment faire :", "sul forum seleziona il resoconto, oppure un'intera pagina del topic con tutti i messaggi, e copialo; se puoi, puoi anche incollare il codice BBCode (da \"cita\" o \"modifica\").": "sur le forum, sélectionnez le rapport, ou une page entière du sujet avec tous les messages, et copiez-le ; si vous le pouvez, vous pouvez aussi coller le code BBCode (depuis \"citer\" ou \"modifier\").", "Incollalo qui sotto e premi": "Collez-le ci-dessous et appuyez sur", "Leggi": "Lire", ": vedrai l'elenco dei resoconti trovati, con città, data e numero di presenze.": " : vous verrez la liste des rapports trouvés, avec la ville, la date et le nombre de présences.", "Togli la spunta a quelli che non vuoi e premi": "Décochez ceux que vous ne voulez pas et appuyez sur", "Importa": "Importer", ". Le righe che non fanno parte dei resoconti (firme, nomi degli autori, orari dei messaggi) vengono ignorate.": ". Les lignes qui ne font pas partie des rapports (signatures, noms des auteurs, heures des messages) sont ignorées.", "Il": "Le", "raccoglie i resoconti dei vice prefetti di tutte le città e permette di sapere chi si trova dove.": "rassemble les rapports des vice-préfets de toutes les villes et permet de savoir qui se trouve où.", "Dopo l'accesso potrai:": "Après la connexion, vous pourrez :", "cercare": "rechercher", "personaggi, eserciti, gruppi e navi e vedere in quale città si trovano; seguirne la": "personnages, armées, groupes et navires et voir dans quelle ville ils se trouvent ; suivre leur", "🧭 traccia": "🧭 parcours", ", cioè le città in cui sono passati, quando, se erano da soli, in gruppo o in esercito, e gli avvistamenti della milizia; leggere i": ", c'est-à-dire les villes par lesquelles ils sont passés, quand, seuls, en groupe ou dans une armée, et les observations de la milice ; lire les", "📜 rapporti completi": "📜 rapports complets", "di ogni città.": "de chaque ville.", "📥 importare": "📥 importer", "vecchi resoconti per arricchire il registro.": "d'anciens rapports pour enrichir le registre.", "👁 Inserisci un rapporto della milizia": "👁 Envoyer un rapport de la milice", "Per inviare solo gli avvistamenti della milizia di una città, senza il resoconto completo. Scrivi la città e incolla il testo come appare nel gioco, con le righe \"Il giorno …\". Non serve accedere.": "Pour envoyer seulement les observations de la milice d'une ville, sans le rapport complet. Écrivez la ville et collez le texte tel qu'il apparaît dans le jeu, avec les lignes \"Il giorno …\". Pas besoin de se connecter.", "Città della milizia (es. Konstanz)": "Ville de la milice (ex. Konstanz)", "📨 Invia il rapporto della milizia": "📨 Envoyer le rapport de la milice", "⚠️ Scrivi la città della milizia.": "⚠️ Écrivez la ville de la milice.", "Nessun avvistamento trovato: controlla che ci siano le righe \"Il giorno …\" e \"Oggi, per strada, avete incontrato …\".": "Aucune observation trouvée : vérifiez que les lignes \"Il giorno …\" et \"Oggi, per strada, avete incontrato …\" sont présentes.", "{n} giorni di avvistamenti trovati a {c}: controlla e premi Invia.": "{n} jours d'observations trouvés à {c} : vérifiez et appuyez sur Envoyer.", "Invio in corso…": "Envoi en cours…", "⚠️ non inviato: {e}": "⚠️ non envoyé : {e}", "⏭️ Questo rapporto della milizia era già stato inviato.": "⏭️ Ce rapport de la milice avait déjà été envoyé.", "✅ Rapporto della milizia di {c} inviato: grazie!": "✅ Rapport de la milice de {c} envoyé : merci !", "👁 solo milizia": "👁 milice seule", "🔐 Area riservata": "🔐 Espace réservé", "Area riservata": "Espace réservé", "Ricerca dei personaggi, tracce, città e rapporti completi sono riservati alle persone autorizzate.": "La recherche des personnages, les parcours, les villes et les rapports complets sont réservés aux personnes autorisées.", "Entra con Discord →": "Entrer avec Discord →", "← Pagina pubblica": "← Page publique", "· scarica il generatore, invia vecchi resoconti e rapporti della milizia": "· téléchargez le générateur, envoyez d'anciens rapports et des rapports de la milice", "mai": "jamais", "proprio ora": "à l'instant", "{n} min fa": "il y a {n} min", "{n} ora fa": "il y a {n} heure", "{n} ore fa": "il y a {n} heures", "{n} giorno fa": "il y a {n} jour", "{n} giorni fa": "il y a {n} jours"}, "de": {"Registro delle Presenze": "Anwesenheitsregister", "Chi si trova dove, secondo i rapporti dei vice prefetti": "Wer ist wo, laut den Berichten der Vizepräfekten", "Esci": "Abmelden", "Generatore di rapporti per vice prefetti": "Berichtsgenerator für Vizepräfekten", "Scarica sempre da qui l'ultima versione e aprila dal tuo computer.": "Lade hier immer die neueste Version herunter und öffne sie auf deinem Computer.", "⬇️ Scarica il generatore aggiornato": "⬇️ Aktuellen Generator herunterladen", "Apertura del registro…": "Register wird geöffnet…", "🔐 Accesso riservato": "🔐 Eingeschränkter Zugang", "Il registro è consultabile solo dalle persone autorizzate. Accedi con il tuo account Discord: la prima volta la tua richiesta verrà esaminata.": "Das Register ist nur für berechtigte Personen einsehbar. Melde dich mit deinem Discord-Konto an: Beim ersten Mal wird deine Anfrage geprüft.", "Accedi con Discord": "Mit Discord anmelden", "⏳ Richiesta in esame": "⏳ Anfrage wird geprüft", "La tua richiesta di accesso è stata inviata. Appena verrà approvata potrai consultare il registro: ricarica questa pagina più tardi.": "Deine Zugangsanfrage wurde gesendet. Sobald sie genehmigt ist, kannst du das Register einsehen: Lade diese Seite später neu.", "🔎 Cerca": "🔎 Suchen", "Scrivi almeno 2 lettere del nome: persona, esercito, gruppo o nave": "Gib mindestens 2 Buchstaben des Namens ein: Person, Armee, Gruppe oder Schiff", "Scrivi il nome del personaggio da cercare": "Gib den Namen der gesuchten Figur ein", "Tutti": "Alle", "👤 Persone": "👤 Personen", "⚔️ Eserciti": "⚔️ Armeen", "🏴 Gruppi": "🏴 Gruppen", "⚓ Navi": "⚓ Schiffe", "Cerca": "Suchen", "🏙️ Città nel registro": "🏙️ Städte im Register", "Clicca il nome di una città per leggere il rapporto completo.": "Klicke auf den Namen einer Stadt, um den vollständigen Bericht zu lesen.", "Caricamento…": "Wird geladen…", "📜 Rapporto": "📜 Bericht", "📋 Copia BBCode": "📋 BBCode kopieren", "👥 Elenco presenze": "👥 Anwesenheitsliste", "✕ Chiudi": "✕ Schließen", "👑 Richieste e utenti": "👑 Anfragen und Benutzer", "Chi ha chiesto l'accesso e chi può consultare il registro.": "Wer Zugang beantragt hat und wer das Register einsehen darf.", "Approva o rifiuta le richieste. Con 👁 decidi chi, oltre a te, può vedere queste sezioni riservate (utenti, ricerche, canale delle notifiche). Ogni decisione viene annunciata nel canale Discord.": "Genehmige oder lehne Anfragen ab. Mit 👁 bestimmst du, wer außer dir diese geschützten Bereiche sehen darf (Benutzer, Suchen, Benachrichtigungskanal). Jede Entscheidung wird im Discord-Kanal angekündigt.", "📨 Rapporti inviati": "📨 Gesendete Berichte", "Ogni Genera Rapporto con la città e quando è arrivato.": "Jedes Bericht erstellen mit der Stadt und wann es ankam.", "Clicca su un dispositivo per dargli un nome (es. \"Mario – Siena\"): da lì in poi lo riconosci sempre. Dispositivi, nomi dei dispositivi, browser, indirizzi IP e connessioni in comune li vedi solo tu.": "Klicke auf ein Gerät, um ihm einen Namen zu geben (z. B. \"Mario – Siena\"): Ab dann erkennst du es immer. Nur du siehst Geräte, Gerätenamen, Browser, IP-Adressen und gemeinsame Verbindungen.", "📖 Ultime ricerche": "📖 Letzte Suchen", "📣 Canale delle notifiche": "📣 Benachrichtigungskanal", "Controllo…": "Wird geprüft…", "Salva": "Speichern", "utente": "Benutzer", "Registro non raggiungibile. Riprova tra poco.": "Das Register ist nicht erreichbar. Versuche es gleich noch einmal.", "Il tuo account non è autorizzato a consultare il registro.": "Dein Konto ist nicht berechtigt, das Register einzusehen.", "Accesso con Discord non riuscito: {e}": "Discord-Anmeldung fehlgeschlagen: {e}", "Accesso non riuscito: {e}": "Anmeldung fehlgeschlagen: {e}", "Impossibile caricare il sistema di accesso. Controlla la connessione e ricarica la pagina.": "Das Anmeldesystem konnte nicht geladen werden. Prüfe deine Verbindung und lade die Seite neu.", "Questo pannello va aperto dal suo indirizzo internet (il link condiviso su Discord), non come file dal computer.": "Dieses Panel muss über seine Webadresse geöffnet werden (den auf Discord geteilten Link), nicht als Datei auf dem Computer.", "{n} risultato": "{n} Ergebnis", "{n} risultati": "{n} Ergebnisse", "ultimo avvistamento": "zuletzt gesehen", "rapporto precedente": "früherer Bericht", "si trova a": "ist in", "rapporto del {d} · inviato {q}": "Bericht vom {d} · gesendet {q}", "Ricerca in corso…": "Suche läuft…", "⚠️ Ricerca non riuscita. Riprova tra poco.": "⚠️ Suche fehlgeschlagen. Versuche es gleich noch einmal.", "Nessuno trovato con \"{q}\".": "Niemand gefunden für \"{q}\".", "Caricamento di {c}…": "{c} wird geladen…", "⚠️ Registro non raggiungibile.": "⚠️ Das Register ist nicht erreichbar.", "Nessuna presenza registrata a {c}.": "Keine Anwesenheiten in {c} verzeichnet.", "⚠️ Registro non raggiungibile. Riprova tra poco.": "⚠️ Das Register ist nicht erreichbar. Versuche es gleich noch einmal.", "Ancora nessun rapporto inviato.": "Noch kein Bericht gesendet.", "Città": "Stadt", "Rapporto": "Bericht", "📜 Rapporto di {c}": "📜 Bericht von {c}", "⚠️ Rapporto non disponibile. Riprova tra poco.": "⚠️ Bericht nicht verfügbar. Versuche es gleich noch einmal.", "Il rapporto completo di {c} non è ancora disponibile: arriverà con il prossimo invio fatto con la versione aggiornata del generatore. Intanto puoi vedere l'elenco delle presenze.": "Der vollständige Bericht von {c} ist noch nicht verfügbar: Er kommt mit der nächsten Sendung aus der aktualisierten Generator-Version. Bis dahin kannst du die Anwesenheitsliste ansehen.", "Ultimo: {d} — inviato {w}": "Neuester: {d} — gesendet {w}", "{d} — inviato {w}": "{d} — gesendet {w}", "✅ Copiato!": "✅ Kopiert!", "in attesa": "ausstehend", "approvato": "genehmigt", "rifiutato": "abgelehnt", "Utente": "Benutzer", "Stato": "Status", "Ultimo accesso": "Letzte Anmeldung", "Approva": "Genehmigen", "Revoca": "Widerrufen", "Rifiuta": "Ablehnen", "👁 sì": "👁 ja", "👁 no": "👁 nein", "Può vedere le sezioni riservate (utenti, ricerche, canale)? Clicca per cambiare": "Darf die geschützten Bereiche sehen (Benutzer, Suchen, Kanal)? Zum Ändern klicken", "Operazione non riuscita: {e}": "Vorgang fehlgeschlagen: {e}", "⚠️ Elenco non disponibile.": "⚠️ Liste nicht verfügbar.", "Nessuna ricerca ancora.": "Noch keine Suchen.", "Chi": "Wer", "Cosa ha cercato": "Was gesucht wurde", "Quando": "Wann", "Nessun rapporto inviato ancora.": "Noch keine Berichte gesendet.", "Chi / dispositivo": "Wer / Gerät", "Connessione": "Verbindung", "{d} · {n} presenze": "{d} · {n} Anwesende", "dispositivo {id}": "Gerät {id}", "Clicca per dare un nome a questo dispositivo": "Klicke, um diesem Gerät einen Namen zu geben", "versione vecchia del generatore": "alte Version des Generators", "stessa connessione di: {n}": "gleiche Verbindung wie: {n}", "Nome per questo dispositivo (lascia vuoto per toglierlo):": "Name für dieses Gerät (leer lassen, um ihn zu entfernen):", "Non riuscito: {e}": "Fehlgeschlagen: {e}", "✅ Il canale è collegato. Per cambiarlo incolla qui sotto un nuovo indirizzo webhook.": "✅ Der Kanal ist verbunden. Um ihn zu ändern, füge unten eine neue Webhook-Adresse ein.", "Nessun canale collegato: incolla l'indirizzo del webhook Discord del canale dove vuoi ricevere i messaggi di accesso.": "Kein Kanal verbunden: Füge die Discord-Webhook-Adresse des Kanals ein, in dem du die Anmeldenachrichten erhalten möchtest.", "⚠️ Indirizzo non valido: deve iniziare con https://discord.com/api/webhooks/": "⚠️ Ungültige Adresse: Sie muss mit https://discord.com/api/webhooks/ beginnen", "⚠️ Salvataggio non riuscito.": "⚠️ Speichern fehlgeschlagen.", "✅ Salvato: nel canale dovrebbe essere appena arrivato un messaggio di prova.": "✅ Gespeichert: Im Kanal sollte gerade eine Testnachricht angekommen sein.", "✅ Il canale delle notifiche è collegato: gli accessi e le richieste vengono annunciati su Discord.": "✅ Der Benachrichtigungskanal ist verbunden: Anmeldungen und Anfragen werden auf Discord angekündigt.", "Nessun canale delle notifiche collegato.": "Kein Benachrichtigungskanal verbunden.", "🧭 Traccia": "🧭 Spur", "🧭 Traccia di {n}": "🧭 Spur von {n}", "Vedi in quali città è passato, quando, e se era da solo o insieme ad altri": "Sieh, durch welche Städte die Person kam, wann, und ob allein oder mit anderen", "Premi 🧭 Traccia su un risultato per vedere in quali città è passato, quando, se era da solo o insieme ad altri e dove l'ha avvistato la milizia.": "Drücke bei einem Ergebnis auf 🧭 Spur, um zu sehen, durch welche Städte die Person kam, wann, ob allein oder mit anderen und wo die Miliz sie gesichtet hat.", "⚠️ Traccia non disponibile. Riprova tra poco.": "⚠️ Spur nicht verfügbar. Versuche es gleich noch einmal.", "Nessuna traccia per {n}.": "Keine Spur für {n}.", "{c} città · {r} rapporti · {m} avvistamenti della milizia": "{c} Städte · {r} Berichte · {m} Sichtungen der Miliz", "avvistato dalla milizia": "von der Miliz gesichtet", "ancora presente": "noch anwesend", "poi partito": "danach abgereist", "il {a}": "am {a}", "dal {a} al {b}": "vom {a} bis {b}", "arrivato insieme a: {n}": "zusammen angekommen mit: {n}", "arrivato da solo": "allein angekommen", "già presente": "bereits anwesend", "arrivo non noto (primo rapporto della città)": "Ankunft unbekannt (erster Bericht der Stadt)", "cittadini: da {a} a {b}": "Bürger: von {a} auf {b}", "🏴 arrivato con un gruppo armato: «{n}»": "🏴 mit einer bewaffneten Gruppe angekommen: «{n}»", "⚔️ arrivato da solo oppure con l'esercito {n}: senza avvistamenti della milizia non si può sapere": "⚔️ allein oder mit der Armee {n} angekommen: ohne Sichtungen der Miliz lässt sich das nicht sagen", "👥 visto in gruppo con: {n}": "👥 in einer Gruppe gesehen mit: {n}", "🚶 visto da solo": "🚶 allein gesehen", "⚔️ visto al comando dell'esercito: {n}": "⚔️ als Befehlshaber der Armee gesehen: {n}", "⚔️ esercito visto, comandato da: {n}": "⚔️ Armee gesehen, befehligt von: {n}", "⚔️ esercito visto": "⚔️ Armee gesehen", "🧭 Traccia di «{q}» (anche solo avvistamenti della milizia)": "🧭 Spur von «{q}» (auch nur Sichtungen der Miliz)", "➡️ in arrivo": "➡️ ankommend", "⬅️ in uscita": "⬅️ abreisend", "↔️ di passaggio": "↔️ auf der Durchreise", "🚶 arrivato da solo (confermato dalla milizia il {d})": "🚶 allein angekommen (von der Miliz bestätigt am {d})", "👥 arrivato in gruppo con: {n} (confermato dalla milizia il {d})": "👥 in einer Gruppe angekommen mit: {n} (von der Miliz bestätigt am {d})", "⚔️ arrivato al comando dell'esercito {n} (confermato dalla milizia il {d})": "⚔️ als Befehlshaber der Armee {n} angekommen (von der Miliz bestätigt am {d})", "⚔️ arrivato come esercito (confermato dalla milizia il {d})": "⚔️ als Armee angekommen (von der Miliz bestätigt am {d})", "Dispositivo": "Gerät", "Browser": "Browser", "📥 Importa vecchi resoconti": "📥 Alte Berichte importieren", "Incolla uno o più vecchi resoconti: va bene sia il codice BBCode del generatore sia il testo copiato direttamente dal forum (anche da topic chiusi). Ogni resoconto viene archiviato con la sua data e non viene mai duplicato. Non serve accedere.": "Füge einen oder mehrere alte Berichte ein: Sowohl der BBCode des Generators als auch direkt aus dem Forum kopierter Text funktionieren (auch aus gesperrten Themen). Jeder Bericht wird mit seinem Datum gespeichert und nie doppelt. Keine Anmeldung nötig.", "Incolla qui i vecchi resoconti…": "Alte Berichte hier einfügen…", "🔍 Leggi": "🔍 Lesen", "📥 Importa i resoconti selezionati": "📥 Ausgewählte Berichte importieren", "Nessun resoconto trovato: controlla che ci sia la riga \"Resoconto del giorno …\".": "Kein Bericht gefunden: Prüfe, ob die Zeile \"Resoconto del giorno …\" vorhanden ist.", "1 resoconto trovato: controlla e premi Importa.": "1 Bericht gefunden: prüfe ihn und drücke Importieren.", "{n} resoconti trovati: controlla e premi Importa.": "{n} Berichte gefunden: prüfe sie und drücke Importieren.", "👤 {c} · ⚔️ {e} · 🏴 {g} · ⚓ {n} · milizia: {m}": "👤 {c} · ⚔️ {e} · 🏴 {g} · ⚓ {n} · Miliz: {m}", "sì": "ja", "no": "nein", "⚠️ città o data non riconosciute: questo resoconto non può essere importato": "⚠️ Stadt oder Datum nicht erkannt: Dieser Bericht kann nicht importiert werden", "Importazione…": "Wird importiert…", "⚠️ non importato: {e}": "⚠️ nicht importiert: {e}", "⏭️ già presente nel registro": "⏭️ bereits im Register", "✅ importato: {n} voci": "✅ importiert: {n} Einträge", "{a} importati · {b} già presenti · {c} errori": "{a} importiert · {b} bereits vorhanden · {c} Fehler", "📥 importato": "📥 importiert", "Versione del 6 dicembre 2026": "Version vom 6. Dezember 2026", "Compila il resoconto giornaliero della città pronto da incollare sul forum (BBCode): municipio, lista cittadini con arrivi, partenze e nuovi nati, rapporto della milizia, porto, gruppi ed eserciti. Disponibile in italiano, inglese, spagnolo, francese e tedesco.": "Erstellt den täglichen Stadtbericht, fertig zum Einfügen im Forum (BBCode): Rathaus, Bürgerliste mit Ankünften, Abreisen und Neugeborenen, Milizbericht, Hafen, Gruppen und Armeen. Verfügbar auf Italienisch, Englisch, Spanisch, Französisch und Deutsch.", "Come fare:": "So geht's:", "sul forum seleziona il resoconto, oppure un'intera pagina del topic con tutti i messaggi, e copialo; se puoi, puoi anche incollare il codice BBCode (da \"cita\" o \"modifica\").": "markiere im Forum den Bericht oder eine ganze Seite des Themas mit allen Beiträgen und kopiere sie; wenn möglich kannst du auch den BBCode einfügen (über \"zitieren\" oder \"bearbeiten\").", "Incollalo qui sotto e premi": "Füge ihn unten ein und drücke", "Leggi": "Lesen", ": vedrai l'elenco dei resoconti trovati, con città, data e numero di presenze.": ": Du siehst die Liste der gefundenen Berichte mit Stadt, Datum und Anzahl der Anwesenden.", "Togli la spunta a quelli che non vuoi e premi": "Entferne das Häkchen bei denen, die du nicht willst, und drücke", "Importa": "Importieren", ". Le righe che non fanno parte dei resoconti (firme, nomi degli autori, orari dei messaggi) vengono ignorate.": ". Zeilen, die nicht zu den Berichten gehören (Signaturen, Autorennamen, Uhrzeiten der Beiträge), werden ignoriert.", "Il": "Das", "raccoglie i resoconti dei vice prefetti di tutte le città e permette di sapere chi si trova dove.": "sammelt die Berichte der Vizepräfekten aller Städte und zeigt, wer sich wo aufhält.", "Dopo l'accesso potrai:": "Nach der Anmeldung kannst du:", "cercare": "suchen", "personaggi, eserciti, gruppi e navi e vedere in quale città si trovano; seguirne la": "nach Figuren, Armeen, Gruppen und Schiffen und sehen, in welcher Stadt sie sind; ihrer", "🧭 traccia": "🧭 Spur", ", cioè le città in cui sono passati, quando, se erano da soli, in gruppo o in esercito, e gli avvistamenti della milizia; leggere i": " folgen, also den Städten, durch die sie kamen, wann, ob allein, in einer Gruppe oder in einer Armee, und den Sichtungen der Miliz; die", "📜 rapporti completi": "📜 vollständigen Berichte", "di ogni città.": "jeder Stadt lesen.", "📥 importare": "📥 alte Berichte", "vecchi resoconti per arricchire il registro.": "importieren, um das Register zu erweitern.", "👁 Inserisci un rapporto della milizia": "👁 Milizbericht einreichen", "Per inviare solo gli avvistamenti della milizia di una città, senza il resoconto completo. Scrivi la città e incolla il testo come appare nel gioco, con le righe \"Il giorno …\". Non serve accedere.": "Um nur die Sichtungen der Miliz einer Stadt ohne vollständigen Bericht zu senden. Gib die Stadt ein und füge den Text so ein, wie er im Spiel erscheint, mit den Zeilen \"Il giorno …\". Keine Anmeldung nötig.", "Città della milizia (es. Konstanz)": "Stadt der Miliz (z. B. Konstanz)", "📨 Invia il rapporto della milizia": "📨 Milizbericht senden", "⚠️ Scrivi la città della milizia.": "⚠️ Gib die Stadt der Miliz ein.", "Nessun avvistamento trovato: controlla che ci siano le righe \"Il giorno …\" e \"Oggi, per strada, avete incontrato …\".": "Keine Sichtungen gefunden: Prüfe, ob die Zeilen \"Il giorno …\" und \"Oggi, per strada, avete incontrato …\" vorhanden sind.", "{n} giorni di avvistamenti trovati a {c}: controlla e premi Invia.": "{n} Tage mit Sichtungen in {c} gefunden: prüfe sie und drücke Senden.", "Invio in corso…": "Wird gesendet…", "⚠️ non inviato: {e}": "⚠️ nicht gesendet: {e}", "⏭️ Questo rapporto della milizia era già stato inviato.": "⏭️ Dieser Milizbericht wurde bereits gesendet.", "✅ Rapporto della milizia di {c} inviato: grazie!": "✅ Milizbericht von {c} gesendet: danke!", "👁 solo milizia": "👁 nur Miliz", "🔐 Area riservata": "🔐 Geschützter Bereich", "Area riservata": "Geschützter Bereich", "Ricerca dei personaggi, tracce, città e rapporti completi sono riservati alle persone autorizzate.": "Figurensuche, Spuren, Städte und vollständige Berichte sind berechtigten Personen vorbehalten.", "Entra con Discord →": "Mit Discord anmelden →", "← Pagina pubblica": "← Öffentliche Seite", "· scarica il generatore, invia vecchi resoconti e rapporti della milizia": "· Generator herunterladen, alte Berichte und Milizberichte senden", "mai": "nie", "proprio ora": "gerade eben", "{n} min fa": "vor {n} Min.", "{n} ora fa": "vor {n} Stunde", "{n} ore fa": "vor {n} Stunden", "{n} giorno fa": "vor {n} Tag", "{n} giorni fa": "vor {n} Tagen"}};
+var lingua = 'it';
+const LOCALI = { it: 'it-IT', en: 'en-GB', es: 'es-ES', fr: 'fr-FR', de: 'de-DE' };
+
+function t(k, v) {
+  let s = (TRADUZIONI && TRADUZIONI[lingua] && TRADUZIONI[lingua][k]) || k;
+  if (v) s = s.replace(/\{(\w+)\}/g, (m, n) => (n in v ? risolvi(v[n]) : m));
+  return s;
+}
+function risolvi(x) {
+  if (x && typeof x === 'object') {
+    if ('quando' in x) return quandoFa(x.quando);
+    if ('data' in x) return new Date(x.data).toLocaleString(LOCALI[lingua] || 'it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    if ('k' in x) return t(x.k, x.v);
+  }
+  return x == null ? '' : String(x);
+}
+// scrive un testo traducibile e lo ricorda, così cambia anche quando si cambia lingua
+function scrivi(e, k, v) {
+  e.dataset.k = k;
+  if (v) e.dataset.v = JSON.stringify(v); else delete e.dataset.v;
+  e.textContent = t(k, v);
+  return e;
+}
+function titolo(e, k) { e.dataset.kt = k; e.title = t(k); return e; }
+
+const ORIGINALI = [];
+function raccogliTesti() {
+  const salta = n => n.closest('script,style,.presenta,.lingue,#nome-utente,[data-k],[data-kt]');
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  let n;
+  while ((n = w.nextNode())) {
+    const s = n.nodeValue.trim();
+    if (s && TRADUZIONI.en[s] && !salta(n.parentElement)) ORIGINALI.push({ nodo: n, testo: n.nodeValue });
+  }
+  document.querySelectorAll('[placeholder]').forEach(e => {
+    const v = e.getAttribute('placeholder');
+    if (TRADUZIONI.en[v]) ORIGINALI.push({ el: e, attr: 'placeholder', testo: v });
+  });
+}
+
+function applicaLingua(l) {
+  lingua = (l === 'it' || TRADUZIONI[l]) ? l : 'it';
+  try { localStorage.setItem('registroPresenze.lingua', lingua); } catch (e) {}
+  ORIGINALI.forEach(o => {
+    if (o.attr) o.el.setAttribute(o.attr, t(o.testo));
+    else o.nodo.nodeValue = o.testo.replace(o.testo.trim(), t(o.testo.trim()));
+  });
+  document.querySelectorAll('[data-k]').forEach(e => { e.textContent = t(e.dataset.k, e.dataset.v ? JSON.parse(e.dataset.v) : null); });
+  document.querySelectorAll('[data-kt]').forEach(e => { e.title = t(e.dataset.kt); });
+  document.documentElement.lang = lingua;
+  document.querySelectorAll('.bandiera').forEach(b => b.classList.toggle('attiva', b.dataset.l === lingua));
+}
+
+// ─── ACCESSO AL REGISTRO ─────────────────────────────────────────────────────
+
+let db = null;
+try {
+  db = supabase.createClient(REGISTRO_URL, REGISTRO_KEY, { auth: { persistSession: true, detectSessionInUrl: true, flowType: 'pkce' } });
+} catch (e) { /* gestito sotto */ }
+
+let ioAdmin = false, ioVede = false;
+
+// ─── VISTE ───────────────────────────────────────────────────────────────────
+
+function mostra(...id) {
+  ['vista-caricamento','vista-login','vista-attesa','vista-registro','vista-gestione'].forEach(v =>
+    document.getElementById(v).classList.toggle('nascosto', !id.includes(v)));
+}
+function errore(k, v) {
+  mostra('vista-caricamento');
+  scrivi(document.getElementById('msg-caricamento'), '⚠️ {m}', { m: { k, v } });
+}
+
+function el(tag, classe, testo) {
+  const e = document.createElement(tag);
+  if (classe) e.className = classe;
+  if (testo != null) e.textContent = testo;
+  return e;
+}
+function elT(tag, classe, k, v) { return scrivi(el(tag, classe), k, v); }
+
+function quandoFa(iso) {
+  if (!iso) return t('mai');
+  const min = Math.round((Date.now() - new Date(iso)) / 60000);
+  if (min < 1) return t('proprio ora');
+  if (min < 60) return t('{n} min fa', { n: min });
+  const ore = Math.round(min / 60);
+  if (ore < 24) return t(ore === 1 ? '{n} ora fa' : '{n} ore fa', { n: ore });
+  const gg = Math.round(ore / 24);
+  return t(gg === 1 ? '{n} giorno fa' : '{n} giorni fa', { n: gg });
+}
+
+function tabella(intestazioni) {
+  const tb = el('table'), h = el('tr');
+  intestazioni.forEach(x => h.appendChild(x ? elT('th', null, x) : el('th')));
+  tb.appendChild(h);
+  return tb;
+}
+
+// ─── ACCESSO ─────────────────────────────────────────────────────────────────
+
+function accedi() {
+  db.auth.signInWithOAuth({ provider: 'discord', options: { redirectTo: location.origin + location.pathname, scopes: 'identify' } })
+    .then(({ error }) => { if (error) errore('Accesso con Discord non riuscito: {e}', { e: error.message }); });
+}
+function esci() { db.auth.signOut().then(() => location.reload()); }
+
+let avviato = false;
+async function avvia(sessione) {
+  if (!sessione) { mostra('vista-login'); document.getElementById('box-utente').classList.add('nascosto'); return; }
+  if (avviato) return;
+  avviato = true;
+
+  const meta = sessione.user.user_metadata || {};
+  document.getElementById('box-utente').classList.remove('nascosto');
+  document.getElementById('nome-utente').textContent = (meta.custom_claims && meta.custom_claims.global_name) || meta.full_name || meta.name || t('utente');
+  if (meta.avatar_url) document.getElementById('avatar').src = meta.avatar_url; else document.getElementById('avatar').remove();
+
+  const { data, error } = await db.rpc('segnala_accesso');
+  if (error || !data || !data.length) { avviato = false; errore('Registro non raggiungibile. Riprova tra poco.'); return; }
+  const io = data[0];
+  document.getElementById('nome-utente').textContent = io.nome;
+
+  if (io.stato === 'in_attesa') { mostra('vista-attesa'); return; }
+  if (io.stato === 'rifiutato') {
+    scrivi(document.getElementById('msg-attesa'), 'Il tuo account non è autorizzato a consultare il registro.');
+    mostra('vista-attesa'); return;
+  }
+  ioAdmin = !!io.admin;
+  ioVede = !!(io.admin || io.vede_invii);
+  document.querySelectorAll('.solo-admin').forEach(e => e.classList.toggle('nascosto', !ioAdmin));
+  document.querySelectorAll('.solo-vista').forEach(e => e.classList.toggle('nascosto', ioAdmin));
+  mostra('vista-registro', ...(ioVede ? ['vista-gestione'] : []));
+  caricaCitta();
+  caricaInvii();
+  if (ioVede) { caricaUtenti(); caricaRicerche(); statoWebhook(); }
+}
+
+// ─── RICERCA ─────────────────────────────────────────────────────────────────
+
+function mostraRisultati(righe, kVuoto, vVuoto) {
+  const box = document.getElementById('risultati');
+  const stato = document.getElementById('stato');
+  box.innerHTML = '';
+  const tipo = document.getElementById('tipo').value;
+  if (tipo) righe = righe.filter(r => r.tipo === tipo);
+  if (!righe.length) { scrivi(stato, kVuoto, vVuoto); return; }
+  scrivi(stato, righe.length === 1 ? '{n} risultato' : '{n} risultati', { n: righe.length });
+  const visti = new Set();
+  righe.forEach(r => {
+    const chiave = r.tipo + '|' + r.nome.toLowerCase();
+    const primo = !visti.has(chiave); visti.add(chiave);
+    const riga = el('div', 'risultato');
+    riga.appendChild(el('div', 'icona', ICONE[r.tipo] || '•'));
+    const testo = el('div');
+    const nome = el('div', 'nome', r.nome);
+    nome.appendChild(elT('span', 'etichetta' + (primo ? '' : ' vecchio'), primo ? 'ultimo avvistamento' : 'rapporto precedente'));
+    testo.appendChild(nome);
+    const bt = elT('button', 'btn piccolo grigio', '🧭 Traccia');
+    bt.style.marginLeft = '.5rem';
+    titolo(bt, 'Vedi in quali città è passato, quando, e se era da solo o insieme ad altri');
+    bt.onclick = () => apriTraccia(r.nome, r.tipo);
+    nome.appendChild(bt);
+    const dove = el('div', 'dove');
+    dove.appendChild(elT('span', null, 'si trova a'));
+    dove.append(' ');
+    dove.appendChild(el('b', null, r.citta));
+    testo.appendChild(dove);
+    const meta = el('div', 'meta');
+    if (r.dettaglio) meta.append(r.dettaglio + ' · ');
+    meta.appendChild(elT('span', null, 'rapporto del {d} · inviato {q}', { d: r.data_rapporto || '?', q: { quando: r.aggiornato } }));
+    testo.appendChild(meta);
+    riga.appendChild(testo);
+    box.appendChild(riga);
+  });
+}
+
+let ultimaRicerca = 0;
+async function cerca() {
+  const q = document.getElementById('q').value.trim();
+  const stato = document.getElementById('stato');
+  if (q.length < 2) { document.getElementById('risultati').innerHTML = ''; stato.textContent = ''; delete stato.dataset.k; return; }
+  const mio = ++ultimaRicerca;
+  scrivi(stato, 'Ricerca in corso…');
+  const { data, error } = await db.rpc('cerca', { q });
+  if (mio !== ultimaRicerca) return;
+  if (error) { scrivi(stato, '⚠️ Ricerca non riuscita. Riprova tra poco.'); return; }
+  mostraRisultati(data, 'Nessuno trovato con "{q}".', { q });
+  // chi è solo transitato (visto dalla milizia ma mai in una lista cittadini) non compare nei risultati:
+  // si può comunque aprire la traccia del nome scritto
+  if (!data.some(r => r.nome.toLowerCase() === q.toLowerCase())) {
+    const riga = el('div', 'risultato');
+    const b = elT('button', 'btn piccolo grigio', '🧭 Traccia di «{q}» (anche solo avvistamenti della milizia)', { q });
+    b.onclick = () => apriTraccia(q, null);
+    riga.appendChild(b);
+    document.getElementById('risultati').appendChild(riga);
+  }
+}
+
+async function apriCitta(nome) {
+  ultimaRicerca++;
+  const stato = document.getElementById('stato');
+  document.getElementById('q').value = '';
+  scrivi(stato, 'Caricamento di {c}…', { c: nome });
+  document.getElementById('q').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  const { data, error } = await db.rpc('presenze_citta', { c: nome });
+  if (error) { scrivi(stato, '⚠️ Registro non raggiungibile.'); return; }
+  mostraRisultati(data, 'Nessuna presenza registrata a {c}.', { c: nome });
+}
+
+async function caricaCitta() {
+  const box = document.getElementById('citta');
+  const { data, error } = await db.rpc('elenco_citta');
+  box.innerHTML = '';
+  if (error) { box.appendChild(elT('div', 'stato', '⚠️ Registro non raggiungibile. Riprova tra poco.')); return; }
+  if (!data.length) { box.appendChild(elT('div', 'stato', 'Ancora nessun rapporto inviato.')); return; }
+  const tb = tabella(['Città', 'Rapporto', '👤', '⚔️', '🏴', '⚓']);
+  data.forEach(r => {
+    const tr = el('tr');
+    const td = el('td'); const a = el('a', null, r.citta); a.onclick = () => apriRapporto(r.citta); td.appendChild(a); tr.appendChild(td);
+    tr.appendChild(elT('td', null, '{d} ({q})', { d: r.data_rapporto || '?', q: { quando: r.aggiornato } }));
+    [r.cittadini, r.eserciti, r.gruppi, r.navi].forEach(n => tr.appendChild(el('td', 'num', n)));
+    tb.appendChild(tr);
+  });
+  box.appendChild(tb);
+}
+
+// ─── TRACCIA DI UN PERSONAGGIO ───────────────────────────────────────────────
+
+let tracciaAperta = '';
+async function apriTraccia(nome, tipo) {
+  tracciaAperta = nome;
+  const box = document.getElementById('box-traccia');
+  const tappe = document.getElementById('tappe');
+  const riep = document.getElementById('riepilogo-traccia');
+  scrivi(document.getElementById('titolo-traccia'), '🧭 Traccia di {n}', { n: nome });
+  riep.textContent = ''; delete riep.dataset.k;
+  tappe.innerHTML = ''; tappe.appendChild(elT('div', 'stato', 'Caricamento…'));
+  box.classList.remove('nascosto');
+  box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const { data, error } = await db.rpc('traccia', { p_nome: nome, p_tipo: tipo || null });
+  if (tracciaAperta !== nome) return;
+  tappe.innerHTML = '';
+  if (error) { tappe.appendChild(elT('div', 'stato', '⚠️ Traccia non disponibile. Riprova tra poco.')); return; }
+  if (!data || !data.length) { tappe.appendChild(elT('div', 'stato', 'Nessuna traccia per {n}.', { n: nome })); return; }
+
+  // dal più vecchio al più recente: le presenze consecutive nella stessa città diventano un'unica sosta,
+  // gli avvistamenti della milizia restano voci a sé
+  const righe = data.slice().sort((x, y) => new Date(x.quando) - new Date(y.quando));
+  const voci = [], visti = new Set();
+  let sosta = null, nAvv = 0;
+  righe.forEach(r => {
+    if (r.arrivo === 'avvistato') {
+      leggiMilizia(r.dettaglio).forEach(g => {
+        trovaInGiorno(g, nome).forEach(info => {
+          const chiave = r.citta.toLowerCase() + '|' + g.giorno.toLowerCase() + '|' + (info.verso || '');
+          if (visti.has(chiave)) return;
+          visti.add(chiave); nAvv++;
+          voci.push({ avvistamento: { citta: r.citta, giorno: g.giorno || r.data_rapporto, info }, quando: r.quando });
+        });
+      });
+      return;
+    }
+    if (sosta && sosta.citta.toLowerCase() === r.citta.toLowerCase()) { sosta.ultimo = r; return; }
+    sosta = { citta: r.citta, primo: r, ultimo: r, quando: r.quando };
+    voci.push(sosta);
+  });
+  // ordine cronologico: prima l'ora d'invio del rapporto, poi la data del gioco (un avvistamento del giorno prima viene prima)
+  const dataVoce = v => giornoGioco(v.avvistamento ? v.avvistamento.giorno : v.primo.data_rapporto) ?? 0;
+  voci.sort((x, y) => (new Date(x.quando) - new Date(y.quando)) || (dataVoce(x) - dataVoce(y)));
+  voci.forEach(v => {
+    if (v.avvistamento || v.primo.arrivo !== 'arrivato') return;
+    const g = giornoGioco(v.primo.data_rapporto);
+    if (g == null) return;
+    const c = voci.find(a => a.avvistamento && a.avvistamento.citta.toLowerCase() === v.citta.toLowerCase()
+      && a.avvistamento.info.verso === 'arrivo'
+      && giornoGioco(a.avvistamento.giorno) != null && g - giornoGioco(a.avvistamento.giorno) >= 0 && g - giornoGioco(a.avvistamento.giorno) <= 2);
+    if (c) v.conferma = c.avvistamento;
+  });
+  const presenze = righe.filter(r => r.arrivo !== 'avvistato');
+  const citta = new Set(voci.map(v => (v.avvistamento ? v.avvistamento.citta : v.citta).toLowerCase()));
+  if (!voci.length) { tappe.appendChild(elT('div', 'stato', 'Nessuna traccia per {n}.', { n: nome })); return; }
+  scrivi(riep, '{c} città · {r} rapporti · {m} avvistamenti della milizia', { c: citta.size, r: presenze.length, m: nAvv });
+
+  voci.reverse().forEach(st => {
+    const riga = el('div', 'risultato');
+    if (st.avvistamento) {
+      const a = st.avvistamento;
+      riga.appendChild(el('div', 'icona', '👁'));
+      const testo = el('div');
+      const intest = el('div', 'nome', a.citta);
+      intest.appendChild(elT('span', 'etichetta attesa', 'avvistato dalla milizia'));
+      testo.appendChild(intest);
+      testo.appendChild(elT('div', 'dove', 'il {a}', { a: a.giorno || '?' }));
+      const i = a.info;
+      if (i.verso === 'arrivo') testo.appendChild(elT('div', 'meta', '➡️ in arrivo'));
+      else if (i.verso === 'uscita') testo.appendChild(elT('div', 'meta', '⬅️ in uscita'));
+      else if (i.verso === 'passaggio') testo.appendChild(elT('div', 'meta', '↔️ di passaggio'));
+      if (i.modo === 'solo') testo.appendChild(elT('div', 'meta', '🚶 visto da solo'));
+      else if (i.modo === 'gruppo') testo.appendChild(elT('div', 'meta', '👥 visto in gruppo con: {n}', { n: i.compagni.join(', ') }));
+      else if (i.modo === 'comanda') testo.appendChild(elT('div', 'meta', '⚔️ visto al comando dell\'esercito: {n}', { n: i.esercito }));
+      else if (i.modo === 'esercito') testo.appendChild(elT('div', 'meta', i.capo ? '⚔️ esercito visto, comandato da: {n}' : '⚔️ esercito visto', { n: i.capo }));
+      riga.appendChild(testo);
+      tappe.appendChild(riga);
+      return;
+    }
+    riga.appendChild(el('div', 'icona', '📍'));
+    const testo = el('div');
+    const intest = el('div', 'nome', st.citta);
+    const ancora = st.ultimo.quando === st.ultimo.ultimo_citta;
+    intest.appendChild(elT('span', 'etichetta' + (ancora ? ' ok' : ' vecchio'), ancora ? 'ancora presente' : 'poi partito'));
+    testo.appendChild(intest);
+    const a = st.primo.data_rapporto || '?', b = st.ultimo.data_rapporto || '?';
+    testo.appendChild(elT('div', 'dove', a === b ? 'il {a}' : 'dal {a} al {b}', { a, b }));
+    const p = st.primo;
+    if (p.arrivo === 'arrivato') {
+      // i gruppi armati elencano i componenti: se c'è il suo nome, è certo.
+      // Gli eserciti no: se ne è comparso uno insieme a lui, senza avvistamenti della milizia
+      // non si può sapere se era dentro l'esercito o se è arrivato da solo.
+      const cf = st.conferma;
+      if (p.nel_gruppo) testo.appendChild(elT('div', 'meta', '🏴 arrivato con un gruppo armato: «{n}»', { n: p.nel_gruppo }));
+      else if (cf && cf.info.modo === 'solo') testo.appendChild(elT('div', 'meta', '🚶 arrivato da solo (confermato dalla milizia il {d})', { d: cf.giorno }));
+      else if (cf && cf.info.modo === 'gruppo') testo.appendChild(elT('div', 'meta', '👥 arrivato in gruppo con: {n} (confermato dalla milizia il {d})', { n: cf.info.compagni.join(', '), d: cf.giorno }));
+      else if (cf && cf.info.modo === 'comanda') testo.appendChild(elT('div', 'meta', '⚔️ arrivato al comando dell\'esercito {n} (confermato dalla milizia il {d})', { n: cf.info.esercito, d: cf.giorno }));
+      else if (cf && cf.info.modo === 'esercito') testo.appendChild(elT('div', 'meta', '⚔️ arrivato come esercito (confermato dalla milizia il {d})', { d: cf.giorno }));
+      else if (p.eserciti_nuovi) testo.appendChild(elT('div', 'meta', '⚔️ arrivato da solo oppure con l\'esercito {n}: senza avvistamenti della milizia non si può sapere', { n: p.eserciti_nuovi }));
+      else testo.appendChild(elT('div', 'meta', 'arrivato da solo'));
+      if (p.cittadini_prima != null) testo.appendChild(elT('div', 'meta', 'cittadini: da {a} a {b}', { a: p.cittadini_prima, b: p.cittadini_dopo }));
+    } else {
+      testo.appendChild(elT('div', 'meta', p.arrivo === 'presente' ? 'già presente' : 'arrivo non noto (primo rapporto della città)'));
+    }
+    if (st.ultimo.dettaglio) testo.appendChild(el('div', 'meta', st.ultimo.dettaglio));
+    riga.appendChild(testo);
+    tappe.appendChild(riga);
+  });
+}
+// Lettore degli avvistamenti della milizia, sul formato del gioco:
+// "Il giorno 02 Febbraio 1474 / Oggi, per strada, avete incontrato l'esercito ''X'' comandato da A e B, e C, …, un gruppo composto da D e E e F, G."
+// - ogni avvistamento è una riga; le altre righe del gioco (Campi, orari, trofei) si ignorano
+// - nello stesso giorno: 1ª frase = in arrivo, 2ª = in uscita, 3ª = di passaggio
+// - la virgola separa gli elementi; nomi da soli = persone viste da sole
+// - "l'esercito ''X'' comandato da A": A è al comando dell'esercito X (gli altri membri non sono indicati)
+// - "un gruppo composto da D e E e F" (oppure "D , di E , di F"): i nomi uniti viaggiano insieme; dopo la virgola inizia un altro elemento
+function normNome(x) { return (x || '').trim().replace(/\.+$/, '').toLowerCase(); }
+function senzaPrefisso(x) { return (x || '').replace(/^(esercito|gruppo armato|gruppo|reggimento)\s+/i, '').trim(); }
+
+// una frase "avete incontrato …" → elementi [{tipo:'persona'|'esercito'|'gruppo', ...}]
+function leggiFrase(s) {
+  s = s.trim().replace(/\.$/, '');                          // toglie il punto finale della frase
+  const citati = [];
+  s = s.replace(/''([\s\S]*?)''|“([\s\S]*?)”|"([^"]*?)"/g, (m, a, b, c) => { citati.push(a ?? b ?? c); return '\u0000' + (citati.length - 1) + '\u0000'; });
+  const ri = k => k.replace(/\u0000(\d+)\u0000/g, (m, n) => citati[+n]).trim();
+  // la virgola separa gli elementi; dentro un gruppo i componenti sono uniti da "e"
+  s = s.replace(/\s*,\s*di\s+/gi, ' e ');
+  const elementi = [];
+  s.split(/\s*,\s*(?:e\s+)?/i).forEach(x => {
+    x.split(/\s+e\s+(?=l['’]esercito|un\s+gruppo)/i).forEach(y => {
+      y = y.trim();
+      if (!y) return;
+      let m = y.match(/^un\s+gruppo\s+composto\s+da\s+([\s\S]+)$/i);
+      if (m) { elementi.push({ tipo: 'gruppo', membri: m[1].split(/\s+e\s+/i).map(ri).filter(Boolean) }); return; }
+      m = y.match(/^l['’]esercito\s+([\s\S]+?)\s+comandato\s+da\s+([\s\S]+)$/i);
+      if (m) {
+        // "comandato da A e B": A è al comando, B è una persona a sé
+        const [capo, ...altri] = m[2].split(/\s+e\s+/i);
+        elementi.push({ tipo: 'esercito', nome: ri(m[1]), capo: ri(capo) });
+        altri.forEach(a => elementi.push({ tipo: 'persona', nome: ri(a) }));
+        return;
+      }
+      m = y.match(/^l['’]esercito\s+([\s\S]+)$/i);
+      if (m) { elementi.push({ tipo: 'esercito', nome: ri(m[1]), capo: '' }); return; }
+      y.split(/\s+e\s+/i).forEach(a => { if (a.trim()) elementi.push({ tipo: 'persona', nome: ri(a) }); });
+    });
+  });
+  return elementi;
+}
+
+// testo milizia → [{ giorno, frasi:[{ verso:'arrivo'|'uscita'|'passaggio', elementi }] }]
+function leggiMilizia(testo) {
+  const giorni = [];
+  (testo || '').split(/(?=Il giorno\s)/i).forEach(p => {
+    const mg = p.match(/^Il giorno\s+([^\n]+)/i);
+    const giorno = mg ? mg[1].trim() : '';
+    const corpo = p.replace(/^Il giorno[^\n]*\n?/i, '');
+    const frasi = [];
+    // ogni avvistamento è una sola riga "Oggi, per strada, avete incontrato …": le altre righe (Campi, trofei, orari) si ignorano
+    corpo.split('\n').forEach(riga => {
+      const mi = riga.match(/avete incontrato\s+(.+)$/i);
+      if (mi) frasi.push(leggiFrase(mi[1].replace(/\s+/g, ' ')));
+    });
+    if (!frasi.length) return;
+    // 1ª frase = in arrivo, 2ª = in uscita, 3ª (e successive) = di passaggio
+    giorni.push({ giorno, frasi: frasi.map((elementi, i) => ({ verso: i === 0 ? 'arrivo' : i === 1 ? 'uscita' : 'passaggio', elementi })) });
+  });
+  return giorni;
+}
+
+// cosa dice la milizia di quel nome in un giorno: lista di avvistamenti (uno per frase in cui compare)
+function trovaInGiorno(g, nome) {
+  const n = normNome(nome), n2 = normNome(senzaPrefisso(nome)), trovati = [];
+  g.frasi.forEach(f => {
+    for (const e of f.elementi) {
+      let info = null;
+      if (e.tipo === 'persona' && normNome(e.nome) === n) info = { modo: 'solo' };
+      else if (e.tipo === 'gruppo') {
+        const i = e.membri.findIndex(x => normNome(x) === n);
+        if (i >= 0) info = { modo: 'gruppo', compagni: e.membri.filter((x, j) => j !== i) };
+      } else if (e.tipo === 'esercito') {
+        if (normNome(e.capo) === n) info = { modo: 'comanda', esercito: e.nome };
+        else if (normNome(e.nome) === n || normNome(e.nome) === n2 || normNome(senzaPrefisso(e.nome)) === n2) info = { modo: 'esercito', capo: e.capo };
+      }
+      if (info) { info.verso = f.verso; trovati.push(info); break; }
+    }
+  });
+  return trovati;
+}
+
+// "02 Febbraio 1474" / "6 dicembre 1474" → numero di giorni (per confrontare le date del gioco)
+const MESI_GIOCO = ['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
+function giornoGioco(s) {
+  const m = (s || '').match(/(\d{1,2})\s+([a-zà-ù]+)\s+(\d{3,4})/i);
+  if (!m) return null;
+  const mese = MESI_GIOCO.indexOf(m[2].toLowerCase());
+  return mese < 0 ? null : Date.UTC(+m[3], mese, +m[1]) / 86400000;
+}
+
+function chiudiTraccia() { tracciaAperta = ''; document.getElementById('box-traccia').classList.add('nascosto'); }
+
+// ─── RAPPORTO COMPLETO ───────────────────────────────────────────────────────
+
+let rapportiCitta = [], cittaAperta = '';
+
+function bbInHtml(src) {
+  let h = src.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const regole = [
+    [/\[\/?rp\]/gi, ''],
+    [/\[b\]/gi, '<b>'], [/\[\/b\]/gi, '</b>'],
+    [/\[i\]/gi, '<i>'], [/\[\/i\]/gi, '</i>'],
+    [/\[u\]/gi, '<u>'], [/\[\/u\]/gi, '</u>'],
+    [/\[center\]/gi, '<div style="text-align:center">'], [/\[\/center\]/gi, '</div>'],
+    [/\[color=([#a-z0-9]{1,20})\]/gi, '<span style="color:$1">'], [/\[\/color\]/gi, '</span>'],
+    [/\[size=(\d{1,2})\]/gi, (m, n) => '<span style="font-size:' + (Math.min(Math.max(+n, 8), 28) / 12).toFixed(2) + 'em">'], [/\[\/size\]/gi, '</span>'],
+    [/\[char\]([\s\S]*?)\[\/char\]/gi, '<span class="pg">$1</span>'],
+    [/\[img\](https:\/\/[^\s\[\]"<>]+?)\[\/img\]/gi, '<img src="$1" alt="">'],
+  ];
+  regole.forEach(([r, v]) => { h = h.replace(r, v); });
+  return h.trim().replace(/\n/g, '<br>');
+}
+
+async function apriRapporto(nome) {
+  cittaAperta = nome;
+  const box = document.getElementById('box-rapporto');
+  const testo = document.getElementById('testo-rapporto');
+  const scelta = document.getElementById('scelta-rapporto');
+  scrivi(document.getElementById('titolo-rapporto'), '📜 Rapporto di {c}', { c: nome });
+  box.classList.remove('nascosto');
+  scelta.innerHTML = ''; scelta.classList.add('nascosto');
+  document.getElementById('btn-copia-bb').classList.add('nascosto');
+  testo.innerHTML = ''; testo.appendChild(elT('div', 'stato', 'Caricamento…'));
+  box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const { data, error } = await db.rpc('rapporti_citta', { c: nome, p_limite: 15 });
+  if (cittaAperta !== nome) return;
+  testo.innerHTML = '';
+  if (error) { testo.appendChild(elT('div', 'stato', '⚠️ Rapporto non disponibile. Riprova tra poco.')); return; }
+  rapportiCitta = data || [];
+  if (!rapportiCitta.length) {
+    testo.appendChild(elT('div', 'stato', 'Il rapporto completo di {c} non è ancora disponibile: arriverà con il prossimo invio fatto con la versione aggiornata del generatore. Intanto puoi vedere l\'elenco delle presenze.', { c: nome }));
+    return;
+  }
+  rapportiCitta.forEach((r, i) => {
+    const o = elT('option', null, i === 0 ? 'Ultimo: {d} — inviato {w}' : '{d} — inviato {w}', { d: r.data_rapporto || '?', w: { data: r.quando } });
+    o.value = i; scelta.appendChild(o);
+  });
+  scelta.classList.remove('nascosto');
+  document.getElementById('btn-copia-bb').classList.remove('nascosto');
+  mostraRapporto();
+}
+
+function mostraRapporto() {
+  const r = rapportiCitta[+document.getElementById('scelta-rapporto').value || 0];
+  document.getElementById('testo-rapporto').innerHTML = r ? bbInHtml(r.bbcode) : '';
+}
+
+function copiaBB() {
+  const r = rapportiCitta[+document.getElementById('scelta-rapporto').value || 0];
+  if (!r) return;
+  navigator.clipboard.writeText(r.bbcode).then(() => {
+    const b = document.getElementById('btn-copia-bb');
+    scrivi(b, '✅ Copiato!');
+    setTimeout(() => { scrivi(b, '📋 Copia BBCode'); }, 2000);
+  });
+}
+
+function presenzeDelRapporto() { if (cittaAperta) apriCitta(cittaAperta); }
+function chiudiRapporto() { cittaAperta = ''; document.getElementById('box-rapporto').classList.add('nascosto'); }
+
+// ── Lettore dei vecchi resoconti (BBCode del generatore oppure testo copiato dal forum) ──
+const TITOLI_RESOCONTO = {
+  info: /^Informazioni sul municipio/i, citt: /^LISTA CITTADINI$/i, nobilta: /^L'alta nobiltà della città$/i,
+  lista: /^Lista di coloro che attualmente si trovano in città/i, arrivi: /^ARRIVI$/i, partenze: /^PARTENZE$/i,
+  furtivo: /^Presenti ma con furtivo$/i, nati: /^NUOVI NATI$/i, milizia: /^RAPPORTO MILIZIA$/i,
+  porto: /^Porto, le banchine$/i, ge: /^Gruppi ed eserciti$/i, eserciti: /^Eserciti qui presenti:?$/i,
+  gruppi: /^Gruppi presenti qui:?$/i, zona: /^Controllo della zona/i, note: /^NOTE$/i,
+};
+const MESI_RESOCONTO = ['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
+const CODE_GRUPPI = /\s+-\s+(è alle porte della città|è in città|sta reclutando|non sta reclutando|ha il controllo di un nodo|ammissione libera|con autorizzazione)\s*$/i;
+
+function bbInTesto(t) {
+  // toglie solo i codici BBCode veri (così "[RoN]" nel nome di un esercito resta)
+  return t.replace(/\[img\][\s\S]*?\[\/img\]/gi, '').replace(/\[\/?(b|i|u|s|color|size|center|left|right|rp|char|url|quote|font|list|\*)(=[^\]]*)?\]/gi, '');
+}
+// data del gioco → data reale (anno + 552), a mezzogiorno
+function dataRealeDa(dataGioco) {
+  const m = (dataGioco || '').match(/(\d{1,2})\s+([a-zà-ù]+)\s+(\d{3,4})/i);
+  if (!m) return null;
+  const mese = MESI_RESOCONTO.indexOf(m[2].toLowerCase());
+  if (mese < 0) return null;
+  return new Date(Date.UTC(+m[3] + 552, mese, +m[1], 11)).toISOString();
+}
+function nomeCittadino(riga) {
+  let p = riga.replace(/\s*\d+\s*[Pp][Rr].*$/, '').trim();
+  if (!p) return null;
+  const vi = p.indexOf(',');
+  if (vi > 0) {
+    const parti = p.slice(0, vi).trim().split(/\s+/);
+    return (parti.length === 2 && parti[0].toLowerCase() === parti[1].toLowerCase()) ? parti[0] : p.slice(0, vi).trim();
+  }
+  const si = p.search(/\s/);
+  return si > 0 ? p.slice(0, si) : p;
+}
+function nomeGruppo(riga) {
+  let r = riga.trim(), prima;
+  do { prima = r; r = r.replace(CODE_GRUPPI, ''); } while (r !== prima);
+  return r.trim();
+}
+
+// testo incollato → [{ citta, data, quando, voci, bbcode, conteggi }]
+function leggiResoconti(testo) {
+  const conBB = /\[(char|b|color|size|center|rp)\b/i.test(testo);
+  const righe = (conBB ? bbInTesto(testo) : testo).split(/\r?\n/).map(r => r.trim());
+  const inizi = [];
+  righe.forEach((r, i) => { if (/^Resoconto del giorno\s+\S/i.test(r)) inizi.push(i); });
+  return inizi.map((i, k) => {
+    let j = i - 1; while (j >= 0 && !righe[j]) j--;
+    const citta = j >= 0 ? righe[j].replace(/\s+/g, ' ') : '';
+    let fine = righe.length;
+    if (k + 1 < inizi.length) { fine = inizi[k + 1] - 1; while (fine > i && !righe[fine]) fine--; }
+    const data = righe[i].replace(/^Resoconto del giorno\s+/i, '').trim();
+    const sez = {}, intro = [];
+    let attuale = null;
+    righe.slice(i + 1, fine).forEach(r => {
+      const titolo = Object.keys(TITOLI_RESOCONTO).find(k => TITOLI_RESOCONTO[k].test(r));
+      if (titolo) { attuale = titolo; sez[titolo] = sez[titolo] || []; if (titolo === 'zona') sez.zona.push(r); return; }
+      if (!r) return;
+      if (attuale) sez[attuale].push(r); else intro.push(r);
+    });
+    const voci = [], visti = new Set();
+    (sez.lista || []).forEach(r => {
+      const n = nomeCittadino(r); if (!n || visti.has(n.toLowerCase())) return;
+      visti.add(n.toLowerCase());
+      voci.push({ tipo: 'cittadino', nome: n, dettaglio: r.slice(r.indexOf(n) + n.length).replace(/^\s*,\s*/, '').trim() });
+    });
+    (sez.furtivo || []).forEach(r => { if (!visti.has(r.toLowerCase())) { visti.add(r.toLowerCase()); voci.push({ tipo: 'cittadino', nome: r, dettaglio: 'presente con furtivo' }); } });
+    (sez.eserciti || []).filter(r => /^Esercito\s+/i.test(r)).forEach(r => voci.push({ tipo: 'esercito', nome: nomeGruppo(r), dettaglio: r.slice(nomeGruppo(r).length).replace(/^\s*-\s*/, '') }));
+    (sez.gruppi || []).filter(r => /^(Gruppo|Reggimento)\b/i.test(r)).forEach(r => voci.push({ tipo: 'gruppo', nome: nomeGruppo(r), dettaglio: r.slice(nomeGruppo(r).length).replace(/^\s*-\s*/, '') }));
+    (sez.porto || []).forEach(r => voci.push({ tipo: 'nave', nome: r, dettaglio: '' }));
+
+    // ricostruisce il resoconto nel formato del generatore (così milizia e gruppi si leggono come negli invii normali)
+    const blocco = (titolo, linee) => '[color=black][b]' + titolo + '[/b][/color]\n[color=black]\n' + (linee && linee.length ? linee.join('\n') + '\n' : '') + '[/color]\n';
+    const conChar = linee => (linee || []).map(r => { const n = nomeCittadino(r); return n && r.startsWith(n) ? '[char]' + n + '[/char]' + r.slice(n.length) : r; });
+    let bb = '[rp]\n[center][b][size=18][color=darkred]' + citta + '[/color][/size]\n[size=18][color=darkred]Resoconto del giorno ' + data + '[/color][/size]\n[/b][/center]\n';
+    if (intro.length) bb += '[center][i]' + intro.join('\n') + '[/i][/center]\n';
+    if (sez.info) bb += '[b][center][color=black][i]Informazioni sul municipio:\n' + sez.info.join('\n') + '\n[/i][/color][/center][/b]\n';
+    if (sez.nobilta) bb += '[b][color=black][size=18]L\'alta nobiltà della città[/size][/color][/b]\n' + sez.nobilta.join('\n') + '\n';
+    bb += '[b][color=black][size=18]Lista di coloro che attualmente si trovano in città (' + (sez.lista || []).length + ')[/size][/color][/b][color=black]\n' + conChar(sez.lista).join('\n') + '\n[/color]\n';
+    bb += blocco('ARRIVI', conChar(sez.arrivi)) + blocco('PARTENZE', conChar(sez.partenze)) + blocco('Presenti ma con furtivo', sez.furtivo) + blocco('NUOVI NATI', conChar(sez.nati));
+    bb += blocco('RAPPORTO MILIZIA', sez.milizia);
+    if (sez.porto) bb += '[b][color=black][size=18]Porto, le banchine[/size][/color][/b]\n[color=black]\n' + sez.porto.join('\n') + '\n[/color]\n';
+    bb += '[b][color=black][size=18]Gruppi ed eserciti[/size][/color][/b]\n[color=black][b]Eserciti qui presenti:[/b]\n' + (sez.eserciti || []).join('\n') + '\n[/color]\n';
+    bb += '[color=black]\n[b]Gruppi presenti qui:[/b]\n' + (sez.gruppi || []).join('\n') + '\n[/color]\n';
+    if (sez.zona) bb += '[color=black]\n' + sez.zona.join('\n') + '\n[/color]\n';
+    bb += '[color=black][b]NOTE[/b][/color]\n' + (sez.note && sez.note.length ? '[color=black]' + sez.note.join('\n') + '[/color]\n' : '') + '[/rp]';
+
+    return {
+      citta, data, quando: dataRealeDa(data), voci, bbcode: bb,
+      conteggi: { cittadini: voci.filter(v => v.tipo === 'cittadino').length, eserciti: voci.filter(v => v.tipo === 'esercito').length,
+                  gruppi: voci.filter(v => v.tipo === 'gruppo').length, navi: voci.filter(v => v.tipo === 'nave').length,
+                  milizia: !!(sez.milizia && sez.milizia.length) },
+    };
+  });
+}
+
+let resocontiLetti = [];
+function leggiIncollati() {
+  const box = document.getElementById('anteprima-import');
+  const stato = document.getElementById('stato-import');
+  box.innerHTML = '';
+  resocontiLetti = leggiResoconti(document.getElementById('testo-import').value || '');
+  document.getElementById('btn-importa').classList.toggle('nascosto', !resocontiLetti.length);
+  if (!resocontiLetti.length) { scrivi(stato, 'Nessun resoconto trovato: controlla che ci sia la riga "Resoconto del giorno …".'); return; }
+  scrivi(stato, resocontiLetti.length === 1 ? '1 resoconto trovato: controlla e premi Importa.' : '{n} resoconti trovati: controlla e premi Importa.', { n: resocontiLetti.length });
+  resocontiLetti.forEach((r, i) => {
+    const valido = !!(r.citta && r.quando);
+    const riga = el('div', 'risultato');
+    const cb = el('input'); cb.type = 'checkbox'; cb.className = 'scelta-import'; cb.dataset.i = i; cb.checked = valido; cb.disabled = !valido;
+    riga.appendChild(cb);
+    const testo = el('div');
+    testo.appendChild(el('div', 'nome', r.citta || '?'));
+    testo.appendChild(el('div', 'dove', r.data));
+    const c = r.conteggi;
+    testo.appendChild(elT('div', 'meta', '👤 {c} · ⚔️ {e} · 🏴 {g} · ⚓ {n} · milizia: {m}', { c: c.cittadini, e: c.eserciti, g: c.gruppi, n: c.navi, m: { k: c.milizia ? 'sì' : 'no' } }));
+    if (!valido) testo.appendChild(elT('div', 'meta', '⚠️ città o data non riconosciute: questo resoconto non può essere importato'));
+    const esito = el('div', 'meta'); esito.id = 'esito-import-' + i; testo.appendChild(esito);
+    riga.appendChild(testo);
+    box.appendChild(riga);
+  });
+}
+
+async function importaScelti() {
+  const btn = document.getElementById('btn-importa');
+  btn.disabled = true;
+  let ok = 0, gia = 0, err = 0;
+  for (const cb of [...document.querySelectorAll('.scelta-import:checked')]) {
+    const r = resocontiLetti[+cb.dataset.i];
+    const esito = document.getElementById('esito-import-' + cb.dataset.i);
+    scrivi(esito, 'Importazione…');
+    const { data, error } = await db.rpc('importa_rapporto', { p_citta: r.citta, p_data: r.data, p_quando: r.quando, p_voci: r.voci, p_bbcode: r.bbcode });
+    if (error) { err++; scrivi(esito, '⚠️ non importato: {e}', { e: error.message }); }
+    else if (data === -1) { gia++; scrivi(esito, '⏭️ già presente nel registro'); }
+    else { ok++; scrivi(esito, '✅ importato: {n} voci', { n: data }); }
+    cb.checked = false; cb.disabled = true;
+  }
+  scrivi(document.getElementById('stato-import'), '{a} importati · {b} già presenti · {c} errori', { a: ok, b: gia, c: err });
+  btn.disabled = false;
+  if (avviato) { caricaCitta(); caricaInvii(); }   // aggiorna le liste solo se si è dentro il registro
+}
+
+// ─── RAPPORTO DELLA MILIZIA DA SOLO ──────────────────────────────────────────
+
+let miliziaLetta = null;
+const VERSI = { arrivo: '➡️ in arrivo', uscita: '⬅️ in uscita', passaggio: '↔️ di passaggio' };
+function leggiMiliziaIncollata() {
+  const stato = document.getElementById('stato-milizia');
+  const box = document.getElementById('anteprima-milizia');
+  const btn = document.getElementById('btn-milizia');
+  box.innerHTML = ''; btn.classList.add('nascosto'); miliziaLetta = null;
+  const citta = document.getElementById('citta-milizia').value.trim();
+  const testo = document.getElementById('testo-milizia').value.trim();
+  const giorni = leggiMilizia(testo).filter(g => g.giorno && giornoGioco(g.giorno) != null);
+  if (!citta) { scrivi(stato, '⚠️ Scrivi la città della milizia.'); return; }
+  if (!giorni.length) { scrivi(stato, 'Nessun avvistamento trovato: controlla che ci siano le righe "Il giorno …" e "Oggi, per strada, avete incontrato …".'); return; }
+  const date = giorni.map(g => giornoGioco(g.giorno));
+  const piuRecente = giorni[date.indexOf(Math.max(...date))].giorno;
+  miliziaLetta = { citta, testo, data: piuRecente, quando: dataRealeDa(piuRecente) };
+  scrivi(stato, '{n} giorni di avvistamenti trovati a {c}: controlla e premi Invia.', { n: giorni.length, c: citta });
+  giorni.forEach(g => {
+    const riga = el('div', 'risultato');
+    riga.appendChild(el('div', 'icona', '👁'));
+    const t = el('div');
+    t.appendChild(el('div', 'nome', g.giorno));
+    g.frasi.forEach(f => {
+      const nomi = f.elementi.map(e => e.tipo === 'persona' ? e.nome : e.tipo === 'gruppo' ? '[' + e.membri.join(' + ') + ']' : '⚔️ ' + e.nome + (e.capo ? ' (' + e.capo + ')' : ''));
+      const m = el('div', 'meta');
+      m.appendChild(elT('span', null, VERSI[f.verso] || ''));
+      m.append(': ' + nomi.join(', '));
+      t.appendChild(m);
+    });
+    riga.appendChild(t);
+    box.appendChild(riga);
+  });
+  btn.classList.remove('nascosto');
+}
+
+async function inviaMilizia() {
+  if (!miliziaLetta) return;
+  const stato = document.getElementById('stato-milizia');
+  const btn = document.getElementById('btn-milizia');
+  btn.disabled = true;
+  scrivi(stato, 'Invio in corso…');
+  const r = miliziaLetta;
+  const { data, error } = await db.rpc('importa_milizia', { p_citta: r.citta, p_data: r.data, p_quando: r.quando, p_testo: r.testo });
+  btn.disabled = false;
+  if (error) { scrivi(stato, '⚠️ non inviato: {e}', { e: error.message }); return; }
+  if (data === -1) { scrivi(stato, '⏭️ Questo rapporto della milizia era già stato inviato.'); }
+  else { scrivi(stato, '✅ Rapporto della milizia di {c} inviato: grazie!', { c: r.citta }); document.getElementById('testo-milizia').value = ''; }
+  btn.classList.add('nascosto'); miliziaLetta = null;
+  document.getElementById('anteprima-milizia').innerHTML = '';
+}
+
+// ─── SEZIONI RISERVATE ───────────────────────────────────────────────────────
+
+const NOMI_STATO = { in_attesa: ['in attesa', 'attesa'], approvato: ['approvato', 'ok'], rifiutato: ['rifiutato', ''] };
+
+async function caricaUtenti() {
+  const box = document.getElementById('admin-utenti');
+  const { data, error } = await db.rpc('admin_utenti');
+  box.innerHTML = '';
+  if (error) { box.appendChild(elT('div', 'stato', '⚠️ Elenco non disponibile.')); return; }
+  const tb = tabella(['Utente', 'Stato', 'Ultimo accesso', '']);
+  data.forEach(u => {
+    const tr = el('tr');
+    tr.appendChild(el('td', null, u.nome + (u.admin ? ' 👑' : '')));
+    const tdS = el('td'); const [txt, cls] = NOMI_STATO[u.stato] || [u.stato, ''];
+    tdS.appendChild(elT('span', 'etichetta ' + cls, txt)); tr.appendChild(tdS);
+    tr.appendChild(elT('td', null, '{q}', { q: { quando: u.ultimo_accesso } }));
+    const tdB = el('td');
+    if (!u.admin && u.stato === 'approvato') {
+      const k = u.vede_invii ? '👁 sì' : '👁 no';
+      if (ioAdmin) {
+        const b = elT('button', 'btn piccolo ' + (u.vede_invii ? 'verde' : 'grigio'), k);
+        titolo(b, 'Può vedere le sezioni riservate (utenti, ricerche, canale)? Clicca per cambiare');
+        b.onclick = () => cambiaVisione(u.id, !u.vede_invii);
+        tdB.appendChild(b);
+      } else tdB.appendChild(elT('span', 'meta', k));
+    }
+    if (ioAdmin && !u.admin) {
+      if (u.stato !== 'approvato') { const b = elT('button', 'btn piccolo verde', 'Approva'); b.onclick = () => cambiaStato(u.id, 'approvato'); tdB.appendChild(b); }
+      if (u.stato !== 'rifiutato') { const b = elT('button', 'btn piccolo', u.stato === 'approvato' ? 'Revoca' : 'Rifiuta'); b.onclick = () => cambiaStato(u.id, 'rifiutato'); tdB.appendChild(b); }
+    }
+    tr.appendChild(tdB);
+    tb.appendChild(tr);
+  });
+  box.appendChild(tb);
+}
+
+async function cambiaStato(id, stato) {
+  const { error } = await db.rpc('admin_imposta_stato', { p_id: id, p_stato: stato });
+  if (error) { alert(t('Operazione non riuscita: {e}', { e: error.message })); return; }
+  caricaUtenti();
+}
+
+async function cambiaVisione(id, valore) {
+  const { error } = await db.rpc('admin_imposta_invii', { p_id: id, p_valore: valore });
+  if (error) { alert(t('Operazione non riuscita: {e}', { e: error.message })); return; }
+  caricaUtenti();
+}
+
+async function caricaRicerche() {
+  const box = document.getElementById('admin-ricerche');
+  const { data, error } = await db.rpc('admin_ricerche', { p_limite: 150 });
+  box.innerHTML = '';
+  if (error) { box.appendChild(elT('div', 'stato', '⚠️ Elenco non disponibile.')); return; }
+  if (!data.length) { box.appendChild(elT('div', 'stato', 'Nessuna ricerca ancora.')); return; }
+  const tb = tabella(['Chi', 'Cosa ha cercato', 'Quando']);
+  data.forEach(r => {
+    const tr = el('tr');
+    tr.appendChild(el('td', null, r.nome));
+    tr.appendChild(el('td', null, r.testo));
+    tr.appendChild(elT('td', null, '{w}', { w: { data: r.quando } }));
+    tb.appendChild(tr);
+  });
+  box.appendChild(tb);
+}
+
+function browserBreve(ua) {
+  if (!ua) return '?';
+  const so = /Android/.test(ua) ? 'Android' : /iPhone|iPad/.test(ua) ? 'iPhone/iPad' : /Windows/.test(ua) ? 'Windows'
+           : /Mac OS X|Macintosh/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : '';
+  const br = /Edg\//.test(ua) ? 'Edge' : /OPR\/|Opera/.test(ua) ? 'Opera' : /Firefox\//.test(ua) ? 'Firefox'
+           : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : '?';
+  return br + (so ? ' · ' + so : '');
+}
+
+async function caricaInvii() {
+  const box = document.getElementById('admin-invii');
+  const { data, error } = await db.rpc('admin_invii', { p_limite: 150 });
+  box.innerHTML = '';
+  if (error) { box.appendChild(elT('div', 'stato', '⚠️ Elenco non disponibile.')); return; }
+  if (!data.length) { box.appendChild(elT('div', 'stato', 'Nessun rapporto inviato ancora.')); return; }
+  const tb = tabella(ioAdmin ? ['Città', 'Quando', 'Chi / dispositivo', 'Connessione'] : ['Città', 'Quando']);
+  data.forEach(r => {
+    const tr = el('tr');
+    const tdC = el('td'); tdC.appendChild(el('b', null, r.citta));
+    tdC.appendChild(elT('div', 'meta', '{d} · {n} presenze', { d: r.data_rapporto || '', n: r.n_voci })); tr.appendChild(tdC);
+    tr.appendChild(elT('td', null, '{w}', { w: { data: r.quando } }));
+    if (ioAdmin) {
+      const tdD = el('td');
+      if (r.dispositivo === 'importato') tdD.appendChild(elT('span', null, '📥 importato'));
+      else if (r.dispositivo === 'milizia') tdD.appendChild(elT('span', null, '👁 solo milizia'));
+      else if (r.dispositivo) {
+        const a = (ioAdmin && r.etichetta) ? el('a', null, r.etichetta)
+                              : elT(ioAdmin ? 'a' : 'span', null, 'dispositivo {id}', { id: r.dispositivo.slice(0, 6).toUpperCase() });
+        if (ioAdmin) {
+          titolo(a, 'Clicca per dare un nome a questo dispositivo');
+          a.onclick = () => nominaDispositivo(r.dispositivo, r.etichetta);
+        }
+        tdD.appendChild(a);
+      } else tdD.appendChild(elT('span', null, 'versione vecchia del generatore'));
+      if (ioAdmin && r.probabili) tdD.appendChild(elT('div', 'meta', 'stessa connessione di: {n}', { n: r.probabili }));
+      tr.appendChild(tdD);
+      const tdI = el('td');
+      tdI.append(r.ip || '?'); tdI.appendChild(el('div', 'meta', browserBreve(r.browser)));
+      tr.appendChild(tdI);
+    }
+    tb.appendChild(tr);
+  });
+  box.appendChild(tb);
+}
+
+async function nominaDispositivo(id, attuale) {
+  const nome = prompt(t('Nome per questo dispositivo (lascia vuoto per toglierlo):'), attuale || '');
+  if (nome === null) return;
+  const { error } = await db.rpc('admin_nomina_dispositivo', { p_dispositivo: id, p_etichetta: nome });
+  if (error) { alert(t('Non riuscito: {e}', { e: error.message })); return; }
+  caricaInvii();
+}
+
+// ─── SOLO AMMINISTRATORE ─────────────────────────────────────────────────────
+
+async function statoWebhook() {
+  const { data } = await db.rpc('admin_webhook_impostato');
+  const k = ioAdmin
+    ? (data ? '✅ Il canale è collegato. Per cambiarlo incolla qui sotto un nuovo indirizzo webhook.'
+            : 'Nessun canale collegato: incolla l\'indirizzo del webhook Discord del canale dove vuoi ricevere i messaggi di accesso.')
+    : (data ? '✅ Il canale delle notifiche è collegato: gli accessi e le richieste vengono annunciati su Discord.'
+            : 'Nessun canale delle notifiche collegato.');
+  scrivi(document.getElementById('stato-webhook'), k);
+}
+
+async function salvaWebhook() {
+  const url = document.getElementById('webhook').value.trim();
+  const esito = document.getElementById('esito-webhook');
+  const { error } = await db.rpc('admin_imposta_webhook', { p_url: url });
+  if (error) { scrivi(esito, error.message.includes('non valido') ? '⚠️ Indirizzo non valido: deve iniziare con https://discord.com/api/webhooks/' : '⚠️ Salvataggio non riuscito.'); return; }
+  document.getElementById('webhook').value = '';
+  scrivi(esito, '✅ Salvato: nel canale dovrebbe essere appena arrivato un messaggio di prova.');
+  statoWebhook();
+}
+
+// ─── AVVIO ───────────────────────────────────────────────────────────────────
+
+raccogliTesti();
+try { applicaLingua(localStorage.getItem('registroPresenze.lingua') || 'it'); } catch (e) { applicaLingua('it'); }
+
+const PAGINA = document.body.classList.contains('pagina-pubblica') ? 'pubblica' : 'registro';
+
+if (PAGINA === 'pubblica') {
+  // pagina pubblica: niente login, solo generatore, importazioni e milizia
+} else if (!db) {
+  errore('Impossibile caricare il sistema di accesso. Controlla la connessione e ricarica la pagina.');
+} else if (location.protocol === 'file:') {
+  errore('Questo pannello va aperto dal suo indirizzo internet (il link condiviso su Discord), non come file dal computer.');
+} else {
+  const params = new URLSearchParams(location.search + '&' + location.hash.slice(1));
+  if (params.get('error_description')) errore('Accesso non riuscito: {e}', { e: params.get('error_description') });
+  db.auth.onAuthStateChange((evento, sessione) => {
+    if (evento === 'INITIAL_SESSION' || evento === 'SIGNED_IN') setTimeout(() => avvia(sessione), 0);
+    if (evento === 'SIGNED_OUT') { avviato = false; mostra('vista-login'); }
+  });
+  // pulisce l'indirizzo dopo il ritorno da Discord
+  if (params.get('code')) setTimeout(() => history.replaceState(null, '', location.pathname), 1500);
+}
+
+let timer;
+document.getElementById('q').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(cerca, 350); });
+document.getElementById('q').addEventListener('keydown', e => { if (e.key === 'Enter') { clearTimeout(timer); cerca(); } });
+document.getElementById('tipo').addEventListener('change', cerca);
+</script>
+</body>
+</html>
