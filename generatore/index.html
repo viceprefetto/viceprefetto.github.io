@@ -235,6 +235,17 @@
     </div>
   </div>
 
+  <div id="backup-tools" class="sezione">
+    <div class="sezione-title">💾 Backup dei dati</div>
+    <p class="hint">Esporta una copia dei dati salvati oppure ripristina un backup precedente.</p>
+    <div style="display:flex;flex-wrap:wrap;gap:.5rem;align-items:center">
+      <button type="button" id="esporta-backup" class="btn-copy">Esporta backup</button>
+      <button type="button" id="importa-backup" class="btn-copy">Importa backup</button>
+    </div>
+    <input type="file" id="file-backup" accept="application/json,.json" style="display:none">
+    <small id="backup-esito" style="display:block;margin-top:.5rem;color:#7a5c28;font-style:italic"></small>
+  </div>
+
   <footer>P.L.F. fecit in A.D. <span id="anno-romano"></span></footer>
 </div>
 
@@ -757,17 +768,10 @@ function applicaLingua(l) {
 try { applicaLingua(localStorage.getItem('vicePrefetto.lingua') || 'it'); } catch (e) { applicaLingua('it'); }
 </script>
 <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));}</script>\n
-<div id="backup-tools" style="max-width:900px;margin:1.2rem auto;padding:1rem;border:1px solid #b89a5a;border-radius:8px;background:rgba(255,255,255,.82);color:#302514;text-align:center">
-  <strong>Backup dei dati</strong>
-  <p style="margin:.45rem 0">Esporta una copia dei dati salvati oppure ripristina un backup precedente.</p>
-  <button type="button" id="esporta-backup" style="padding:.65rem 1rem;margin:.25rem;border-radius:5px;cursor:pointer">Esporta backup</button>
-  <button type="button" id="importa-backup" style="padding:.65rem 1rem;margin:.25rem;border-radius:5px;cursor:pointer">Importa backup</button>
-  <input type="file" id="file-backup" accept="application/json,.json" style="display:none">
-  <small id="backup-esito" style="display:block;margin-top:.4rem"></small>
-</div>\n
+
 <script>
 (function(){
-  const VERSIONE_LOCALE = 5;
+  const VERSIONE_LOCALE = 6;
   const VERSION_URL = '/version.json';
   const URL_AGGIORNAMENTO = 'https://viceprefetto.github.io/generatore/';
   let controlloInCorso = false;
