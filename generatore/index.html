@@ -763,7 +763,7 @@ try { applicaLingua(localStorage.getItem('vicePrefetto.lingua') || 'it'); } catc
 </div>\n
 <script>
 (function(){
-  const VERSIONE_LOCALE = 3;
+  const VERSIONE_LOCALE = 4;
   const VERSION_URL = '/version.json';
   const URL_AGGIORNAMENTO = 'https://viceprefetto.github.io/generatore/';
   let controlloInCorso = false;
@@ -805,13 +805,25 @@ try { applicaLingua(localStorage.getItem('vicePrefetto.lingua') || 'it'); } catc
   if(fileInput) fileInput.addEventListener('change',async()=>{
     const f=fileInput.files && fileInput.files[0]; if(!f) return;
     try {
-      const dati=JSON.parse(await f.text());
-      if(!dati || dati.formato!=='vicePrefetto-backup' || !dati.campi || typeof dati.campi!=='object') throw new Error('file non valido');
+      const backup=JSON.parse(await f.text());
+      let campi=null, lingua='it';
+      if(backup && backup.formato==='vicePrefetto-backup' && backup.campi && typeof backup.campi==='object'){
+        campi=backup.campi;
+        if(typeof backup.lingua==='string') lingua=backup.lingua;
+      } else if(backup && backup.formato==='vicePrefetto-backup-recupero' && backup.localStorage && typeof backup.localStorage==='object'){
+        const datiSalvati=backup.localStorage['vicePrefetto.dati.v1'];
+        if(typeof datiSalvati!=='string') throw new Error('dati locali mancanti');
+        campi=JSON.parse(datiSalvati);
+        lingua=backup.localStorage['vicePrefetto.lingua']||'it';
+      } else {
+        throw new Error('formato backup non riconosciuto');
+      }
+      if(!campi || typeof campi!=='object' || Array.isArray(campi)) throw new Error('contenuto backup non valido');
       CAMPI_SALVATI.forEach(id=>{
-        if(typeof dati.campi[id]==='string') document.getElementById(id).value=dati.campi[id];
+        if(typeof campi[id]==='string') document.getElementById(id).value=campi[id];
       });
       salvaDati(); aggiornaStemma();
-      if(typeof dati.lingua==='string' && ['it','en','es','fr','de'].includes(dati.lingua)) applicaLingua(dati.lingua);
+      if(typeof lingua==='string' && ['it','en','es','fr','de'].includes(lingua)) applicaLingua(lingua);
       esito.textContent='Backup importato. I dati precedenti sono stati aggiornati.';
     } catch(e){esito.textContent='File non valido o danneggiato. Nessun dato importato.';}
     fileInput.value='';
