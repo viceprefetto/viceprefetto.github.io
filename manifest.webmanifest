@@ -4,8 +4,8 @@
   "start_url": "/generatore/",
   "scope": "/generatore/",
   "display": "standalone",
-  "background_color": "#06284b",
-  "theme_color": "#06284b",
+  "background_color": "#06264a",
+  "theme_color": "#06264a",
   "description": "Generatore di rapporti per vice prefetti",
   "icons": [
     {
