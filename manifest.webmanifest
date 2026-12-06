@@ -9,10 +9,10 @@
   "description": "Generatore di rapporti per vice prefetti",
   "icons": [
     {
-      "src": "/icon.svg",
+      "src": "/icon.svg?v=6",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any"
+      "purpose": "any maskable"
     }
   ]
 }
