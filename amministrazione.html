@@ -326,7 +326,12 @@ function scrivi(e, k, v) {
   e.textContent = t(k, v);
   return e;
 }
-function titolo(e, k) { e.dataset.kt = k; e.title = t(k); return e; }
+function titolo(e, k, v) {
+  e.dataset.kt = k;
+  if (v) e.dataset.vt = JSON.stringify(v); else delete e.dataset.vt;
+  e.title = t(k, v);
+  return e;
+}
 
 const ORIGINALI = [];
 function raccogliTesti() {
@@ -351,7 +356,7 @@ function applicaLingua(l) {
     else o.nodo.nodeValue = o.testo.replace(o.testo.trim(), t(o.testo.trim()));
   });
   document.querySelectorAll('[data-k]').forEach(e => { e.textContent = t(e.dataset.k, e.dataset.v ? JSON.parse(e.dataset.v) : null); });
-  document.querySelectorAll('[data-kt]').forEach(e => { e.title = t(e.dataset.kt); });
+  document.querySelectorAll('[data-kt]').forEach(e => { e.title = t(e.dataset.kt, e.dataset.vt ? JSON.parse(e.dataset.vt) : undefined); });
   document.documentElement.lang = lingua;
   document.querySelectorAll('.bandiera').forEach(b => b.classList.toggle('attiva', b.dataset.l === lingua));
 }
