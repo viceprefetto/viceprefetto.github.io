@@ -1,6 +1,6 @@
 {
-  "version": 11,
-  "release_date": "2026-12-06",
-  "message": "Generatore unificato.",
+  "version": 12,
+  "release_date": "2026-12-08",
+  "message": "Lettura dei dati copiati dal gioco: municipio, banchine, gruppi ed eserciti.",
   "url": "https://viceprefetto.github.io/"
 }
