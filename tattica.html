@@ -32,8 +32,10 @@ aside{background:var(--panel);border-left:1px solid var(--line);display:flex;fle
 .head h1{font-size:22px;line-height:1.1;color:var(--gold)}
 .head p{margin:4px 0 0;color:var(--mute);font-size:13px}
 .head a{color:var(--gold)}
-.tabs{display:flex;gap:4px;padding:8px 10px;border-bottom:1px solid var(--line);overflow-x:auto}
-.tabs button{flex:none;background:transparent;border:1px solid transparent;border-radius:8px;padding:0 11px;min-height:40px;cursor:pointer;color:var(--mute);font-weight:600}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:8px 10px;border-bottom:1px solid var(--line)}
+.tabs button{background:transparent;border:1px solid transparent;border-radius:8px;padding:0 6px;min-height:38px;cursor:pointer;color:var(--mute);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.leaflet-tooltip.nt{background:rgba(31,22,10,.96);color:var(--ink);border:1px solid var(--gold);border-radius:6px;font:600 12px 'Source Sans 3',sans-serif;box-shadow:0 3px 8px rgba(0,0,0,.5)}
+.leaflet-tooltip.nt::before{border-top-color:var(--gold)}
 .tabs button[aria-selected=true]{background:var(--panel2);border-color:var(--line);color:var(--ink)}
 .body{overflow:auto;padding:12px 14px 24px;flex:1}
 .btn{background:var(--panel2);border:1px solid var(--line);border-radius:8px;min-height:40px;padding:0 12px;cursor:pointer;font-weight:600}
@@ -148,7 +150,9 @@ const P=G.n,adj={};for(const k in P)adj[k]=[];
 for(const [a,b] of G.e){adj[a].push(String(b));adj[b].push(String(a))}
 const ll=id=>{const p=P[id];return [-p[1],p[0]]};
 const townName=id=>G.t[id]?G.t[id][0]:null;
-const label=id=>townName(id)||('Nodo '+id);
+const VIC={};
+function vicine(id){if(VIC[id])return VIC[id];const d={[id]:0},q=[id],out=[];for(let i=0;i<q.length&&out.length<2;i++){const u=q[i];if(d[u]>4)break;for(const v of adj[u]||[])if(!(v in d)){d[v]=d[u]+1;q.push(v);if(G.t[v]&&out.length<2)out.push(G.t[v][0])}}return VIC[id]=out}
+const label=id=>townName(id)||(()=>{const v=vicine(String(id));return 'Nodo '+id+(v.length?' tra '+v.join(' e '):'')})();
 const perChiave={};for(const id in G.t)perChiave[chiave(G.t[id][0])]=id;
 function bfs(src){const d={[src]:0},par={},q=[String(src)];for(let i=0;i<q.length;i++){const u=q[i];for(const v of adj[u]||[])if(!(v in d)){d[v]=d[u]+1;par[v]=u;q.push(v)}}return{d,par}}
 function path(a,b){a=String(a);b=String(b);const {d,par}=bfs(a);if(!(b in d))return null;const p=[b];while(p[0]!==a)p.unshift(par[p[0]]);return p}
@@ -157,7 +161,7 @@ function path(a,b){a=String(a);b=String(b);const {d,par}=bfs(a);if(!(b in d))ret
 const map=L.map('map',{crs:L.CRS.Simple,minZoom:1,maxZoom:8.5,zoomSnap:.25,zoomDelta:.5,preferCanvas:true});
 map.attributionControl.setPrefix(false).addAttribution('Nodi e strade: <a href="https://kralstvata.com/index.php?t=map">Kralstvata</a> · stemmi: Renaissance Kingdoms · coste: <a href="https://www.naturalearthdata.com/">Natural Earth</a>');
 map.setView([-200,172],3.5);
-const R=L.canvas({padding:.3});
+const R=L.canvas({padding:.3,tolerance:7});
 const gLand=L.layerGroup().addTo(map),gReg=L.layerGroup().addTo(map),gRegL=L.layerGroup().addTo(map),gR=L.layerGroup().addTo(map),gN=L.layerGroup().addTo(map),gT=L.layerGroup().addTo(map),gX=L.layerGroup().addTo(map),gP=L.layerGroup().addTo(map),gU=L.layerGroup().addTo(map);
 L.polygon(TR.t.map(r=>[r.map(([x,y])=>[-y,x])]),{renderer:R,stroke:true,color:'#8a7a52',weight:1.2,opacity:.8,fillColor:'#4b4a2c',fillOpacity:1,interactive:false}).addTo(gLand);
 if(TR.h.length)L.polygon(TR.h.map(r=>[r.map(([x,y])=>[-y,x])]),{renderer:R,stroke:true,color:'#8a7a52',weight:1,fillColor:'#1b2c38',fillOpacity:1,interactive:false}).addTo(gLand);
@@ -218,6 +222,7 @@ function nodeClick(id){
     if(k==='a'||k==='b'){route[k]=id;drawRoute();setTab('route');return}
     const u=units.find(x=>x.id===v);if(u){if(k==='pos')u.pos=id;if(k==='dest')u.dest=id;save(u);sel=u.id;showRange(u);drawUnits();setTab('units')}return}
   curNode=id;setTab('node');
+  map.openTooltip(L.tooltip({className:'nt',direction:'top',offset:[0,-8]}).setLatLng(ll(id)).setContent(esc(label(id))));
 }
 function drawRoute(){
   gX.clearLayers();
@@ -324,8 +329,11 @@ async function caricaPed(){if(!puoPed)return;const {data,error}=await db.rpc('ta
 const ent=s=>{const a=document.createElement('textarea');a.innerHTML=String(s??'');return a.value};
 async function caricaGC(){const {data,error}=await db.rpc('tattica_citta_gioco');if(error)return;GC={};for(const r of data||[])GC[chiave(r.nome)]=r;if(tab==='node'||tab==='data')render()}
 async function importaGioco(){const m=document.getElementById('gm');let j;
-  try{j=JSON.parse(document.getElementById('gx').value.trim())}catch(e){m.textContent='⚠️ Testo non valido: ripeti la copia con il segnalibro.';return}
-  const P0=j&&j.paesi;if(!P0||typeof P0!=='object'){m.textContent='⚠️ Non sono i dati delle città del gioco.';return}
+  let txt=document.getElementById('gx').value.trim();const i0=txt.indexOf('{'),i1=txt.lastIndexOf('}');
+  if(i0<0||i1<i0){m.textContent='⚠️ Nel riquadro non c’è il testo copiato dal gioco ('+txt.length+' caratteri). Ripeti la copia con il segnalibro.';return}
+  txt=txt.slice(i0,i1+1);if(/^\{\s*"?\w+"?\s*:/.test(txt)===false&&txt.startsWith("'"))txt=txt.slice(1,-1);
+  try{j=JSON.parse(txt)}catch(e){try{j=JSON.parse(JSON.parse('"'+txt.replace(/"/g,'\\"')+'"'))}catch(e2){m.textContent='⚠️ Testo non leggibile ('+txt.length+' caratteri, inizia con: '+txt.slice(0,40)+'). Mandami questa riga.';return}}
+  const P0=j&&j.paesi?j.paesi:(j&&Object.values(j).some(x=>x&&x.Comtes)?j:null);if(!P0||typeof P0!=='object'){m.textContent='⚠️ Il testo non contiene le città del gioco (inizia con: '+txt.slice(0,40)+').';return}
   const righe=[];
   for(const p in P0){const pa=P0[p];if(!pa||!pa.Comtes)continue;
     for(const c in pa.Comtes){const co=pa.Comtes[c];if(!co||!co.Villages)continue;
