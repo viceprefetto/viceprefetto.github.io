@@ -181,7 +181,7 @@ document.getElementById('towns').innerHTML=tlist.map(([id,t])=>'<option value="'
 document.getElementById('q').addEventListener('change',e=>{const v=chiave(e.target.value);const f=tlist.find(([,t])=>chiave(t[0])===v)||tlist.find(([,t])=>chiave(t[0]).startsWith(v));if(f){map.flyTo(ll(f[0]),5);nodeClick(f[0])}});
 
 /* stato */
-let units=[],peds=[],sel=null,mode=null,route={a:null,b:null},curNode=null,tab='units',db=null,puoPed=false;
+let units=[],peds=[],sel=null,mode=null,route={a:null,b:null},curNode=null,tab='units',db=null,puoPed=false,ioAdmin=false,GC={};
 const uid=()=>(Date.now().toString(36)+Math.random().toString(36).slice(2,8)).replace(/[^a-z0-9]/g,'');
 function jumps(u){return +u.salti||(u.tipo==='Personaggio'?(u.abbo?3:2):2)}
 function eta(u){if(!u.pos||!u.dest)return null;const p=path(u.pos,u.dest);if(!p)return null;const j=p.length-1;return{j,days:Math.ceil(j/jumps(u)),p}}
@@ -231,8 +231,8 @@ function setTab(t){tab=t;for(const b of document.querySelectorAll('.tabs button'
 for(const b of document.querySelectorAll('.tabs button'))b.addEventListener('click',()=>setTab(b.dataset.t));
 const pane=document.getElementById('pane');
 function nodeInfo(id){const t=G.t[id];if(!t)return'<dl class="kv"><dt>Tipo</dt><dd>Nodo di passaggio</dd><dt>ID nodo</dt><dd>'+esc(id)+'</dd><dt>Coordinate</dt><dd>da sinistra '+P[id][0]+' · dall’alto '+P[id][1]+'</dd></dl>';
-  const c=G.c[t[2]],d=c?G.d[c[2]]:null;
-  return '<dl class="kv"><dt>ID nodo</dt><dd>'+esc(id)+'</dd><dt>Provincia</dt><dd>'+esc(c?c[0]:'Città libera')+'</dd><dt>Regno</dt><dd>'+esc(d?d[0]:'—')+'</dd><dt>Popolazione</dt><dd>'+esc(t[1])+'</dd><dt>Risorsa</dt><dd>'+esc(RES[t[3]]||'—')+'</dd><dt>Coordinate</dt><dd>da sinistra '+P[id][0]+' · dall’alto '+P[id][1]+'</dd></dl>'}
+  const c=G.c[t[2]],d=c?G.d[c[2]]:null,g=GC[chiave(t[0])];
+  return '<dl class="kv"><dt>ID nodo</dt><dd>'+esc(id)+'</dd><dt>Provincia</dt><dd>'+esc(g&&g.provincia||(c?c[0]:'Città libera'))+'</dd><dt>Regno</dt><dd>'+esc(g&&g.regno||(d?d[0]:'—'))+'</dd><dt>Popolazione</dt><dd>'+esc(g&&g.popolazione!=null?g.popolazione:t[1])+'</dd>'+(g?'<dt>Sindaco</dt><dd>'+esc(g.sindaco||'—')+'</dd><dt>Lingua</dt><dd>'+esc(g.lingua||'—')+'</dd>':'')+'<dt>Risorsa</dt><dd>'+esc(RES[t[3]]||'—')+'</dd><dt>Coordinate</dt><dd>da sinistra '+P[id][0]+' · dall’alto '+P[id][1]+'</dd></dl>'+(g?'<p class="muted">Dati del gioco aggiornati il '+esc(new Date(g.aggiornato).toLocaleDateString('it-IT'))+'</p>':'<p class="muted">Popolazione da Kralstvata: i dati del gioco non sono ancora stati incollati.</p>')}
 function pedCard(p){const n=pedNodo(p);return '<div class="ui ped" data-pn="'+esc(n||'')+'"><div class="t"><span>🕵️ '+esc(p.nome)+'</span><span class="muted">'+esc(p.tipo)+'</span></div><div class="muted">'+(p.citta?esc(p.citta)+' · rapporto del '+esc(p.data_rapporto||'?'):'mai avvistato nelle tue zone')+(p.citta&&!n?' · città non trovata sulla mappa':'')+'</div>'+(p.fascicolo||!p.mio?'<div class="muted">'+(p.fascicolo?'Fascicolo: '+esc(p.fascicolo):'')+(!p.mio?' · di '+esc(p.utente_nome):'')+'</div>':'')+'</div>'}
 function render(){
   if(tab==='ped'){
@@ -272,9 +272,10 @@ function render(){
     pane.innerHTML='<p class="muted">Unità con una destinazione: i giorni si calcolano dalla strada più corta e dai salti al giorno.</p>'+(r.length?'<div class="ul">'+r.map(({u,e})=>'<div class="ui '+esc(u.lato)+'" data-u="'+esc(u.id)+'"><div class="t"><span>'+esc(u.soldati||'?')+' · '+esc(u.nome)+'</span><span style="color:var(--gold)">'+(e?'in '+e.days+' g':(u.giorni!==''?'in '+esc(u.giorni)+' g':'data da definire'))+'</span></div><div class="muted">'+esc(u.pos?label(u.pos):'?')+' → '+esc(u.dest?label(u.dest):'?')+(e?' · '+e.j+' salti':'')+'</div></div>').join('')+'</div>':'<p class="empty">Nessun rinforzo in arrivo. Dai una destinazione a un’unità per vederla qui.</p>');
     bindCards();return}
   if(tab==='data'){
-    pane.innerHTML='<p class="muted">Copia di sicurezza delle unità. Copia il testo per conservarlo, oppure incolla un testo salvato e premi Importa.</p><div class="f"><textarea id="dx" rows="8" aria-label="Dati delle unità"></textarea></div><div class="row" style="margin-top:8px"><button class="btn" id="dc">Copia</button><button class="btn pri" id="di">Importa</button></div><p class="muted" id="dm"></p><p class="muted" style="margin-top:18px">Rete: '+Object.keys(P).length+' nodi, '+G.e.length+' strade, '+Object.keys(G.t).length+' città. Province disegnate dalle città di ciascuna, coste da Natural Earth.</p>';
+    pane.innerHTML='<p class="muted">Copia di sicurezza delle unità. Copia il testo per conservarlo, oppure incolla un testo salvato e premi Importa.</p><div class="f"><textarea id="dx" rows="8" aria-label="Dati delle unità"></textarea></div><div class="row" style="margin-top:8px"><button class="btn" id="dc">Copia</button><button class="btn pri" id="di">Importa</button></div><p class="muted" id="dm"></p><p class="muted" style="margin-top:18px">Rete: '+Object.keys(P).length+' nodi, '+G.e.length+' strade, '+Object.keys(G.t).length+' città. Province disegnate dalle città di ciascuna, coste da Natural Earth.</p>'+(ioAdmin?'<div style="margin-top:18px;border-top:1px solid var(--line);padding-top:14px"><h2 style="font-size:17px;color:var(--gold)">Aggiorna le città dal gioco</h2><p class="muted">Nel gioco apri Fuori della città → Città dei regni, premi il segnalibro <b>Copia città RK</b> e incolla qui. Aggiorna popolazione, sindaco e lingua di tutte le città.</p><div class="f"><textarea id="gx" rows="4" placeholder="Incolla qui i dati copiati dal gioco" aria-label="Dati copiati dal gioco"></textarea></div><div class="row" style="margin-top:8px"><button class="btn pri" id="gi">Aggiorna le città</button><span class="muted" id="gm">'+(Object.keys(GC).length?Object.keys(GC).length+' città dal gioco nel Registro':'Nessun dato del gioco ancora')+'</span></div></div>':'');
     const dx=document.getElementById('dx');dx.value=JSON.stringify(units,null,1);
     document.getElementById('dc').onclick=async()=>{try{await navigator.clipboard.writeText(dx.value);document.getElementById('dm').textContent='Copiato.'}catch(e){dx.select();document.getElementById('dm').textContent='Seleziona e copia a mano.'}};
+    const gi=document.getElementById('gi');if(gi)gi.onclick=importaGioco;
     document.getElementById('di').onclick=()=>{try{const a=JSON.parse(dx.value);if(!Array.isArray(a))throw 0;for(const x of a){const u=Object.assign(blank(),x);if(!/^[a-z0-9]{4,40}$/.test(u.id))u.id=uid();const i=units.findIndex(y=>y.id===u.id);i>=0?units[i]=u:units.push(u);save(u)}drawUnits();document.getElementById('dm').textContent='Importate '+a.length+' unità.'}catch(e){document.getElementById('dm').textContent='Testo non valido.'}};return}
   const u=units.find(x=>x.id===sel);
   let h='<div class="row"><button class="btn pri" id="add">Nuova unità</button><span class="muted">Tocca una scheda per vedere fin dove arriva.</span></div>';
@@ -320,6 +321,21 @@ async function caricaUnita(){const {data,error}=await db.from('tattica_unita').s
   units=data.map(r=>Object.assign(blank(),r.dati,{id:r.id}));sync(units.length+' unità sulla mappa');drawUnits();if(sel)showRange(units.find(x=>x.id===sel));
   if(!document.activeElement||!pane.contains(document.activeElement))render()}
 async function caricaPed(){if(!puoPed)return;const {data,error}=await db.rpc('tattica_pedinamenti');if(error)return;peds=data||[];drawPeds();if(tab==='ped')render()}
+const ent=s=>{const a=document.createElement('textarea');a.innerHTML=String(s??'');return a.value};
+async function caricaGC(){const {data,error}=await db.rpc('tattica_citta_gioco');if(error)return;GC={};for(const r of data||[])GC[chiave(r.nome)]=r;if(tab==='node'||tab==='data')render()}
+async function importaGioco(){const m=document.getElementById('gm');let j;
+  try{j=JSON.parse(document.getElementById('gx').value.trim())}catch(e){m.textContent='⚠️ Testo non valido: ripeti la copia con il segnalibro.';return}
+  const P0=j&&j.paesi;if(!P0||typeof P0!=='object'){m.textContent='⚠️ Non sono i dati delle città del gioco.';return}
+  const righe=[];
+  for(const p in P0){const pa=P0[p];if(!pa||!pa.Comtes)continue;
+    for(const c in pa.Comtes){const co=pa.Comtes[c];if(!co||!co.Villages)continue;
+      for(const v in co.Villages){const vi=co.Villages[v];if(!vi||!vi.Nom)continue;
+        righe.push({id:v,nome:ent(vi.Nom).trim(),pop:String(vi.Population??''),sindaco:ent(vi.Maire||'').trim(),lingua:ent(vi.Region||'').trim(),pid:c,provincia:ent(co.Nom||''),regno:ent(pa.Nom||'')})}}}
+  if(!righe.length){m.textContent='⚠️ Nessuna città trovata nel testo.';return}
+  m.textContent='Aggiornamento di '+righe.length+' città…';
+  const {data,error}=await db.rpc('importa_citta_gioco',{p_righe:righe});
+  if(error){m.textContent='⚠️ Aggiornamento non riuscito: '+error.message;return}
+  m.textContent='✅ Aggiornate '+data+' città.';document.getElementById('gx').value='';await caricaGC();if(tab==='data'){const mm=document.getElementById('gm');if(mm)mm.textContent='✅ Aggiornate '+data+' città.'}}
 const gate=(t,html)=>{document.getElementById('gate').classList.remove('nascosto');document.getElementById('gateT').innerHTML=html||esc(t)};
 (async()=>{
   try{db=supabase.createClient(REGISTRO_URL,REGISTRO_KEY,{auth:{persistSession:true,detectSessionInUrl:false,flowType:'pkce'}})}catch(e){gate('Impossibile caricare il sistema di accesso. Ricarica la pagina.');return}
@@ -328,11 +344,11 @@ const gate=(t,html)=>{document.getElementById('gate').classList.remove('nascosto
   const mp=await db.rpc('miei_permessi');
   const io=mp.data&&mp.data[0];
   if(mp.error||!io||!(io.admin||(io.permessi||[]).includes('tattica'))){gate('','Il tuo account non ha il permesso per la mappa tattica.<br><br><a class="btn" href="/amministrazione.html" style="display:inline-flex;align-items:center;text-decoration:none">← Torna al pannello</a>');return}
-  puoPed=io.admin||(io.permessi||[]).includes('pedinamento');
+  puoPed=io.admin||(io.permessi||[]).includes('pedinamento');ioAdmin=!!io.admin;
   document.getElementById('gate').classList.add('nascosto');
   if(puoPed){document.getElementById('tabPed').classList.remove('nascosto');document.getElementById('lPed').classList.remove('nascosto')}
   map.invalidateSize();render();
-  await caricaUnita();caricaPed();
+  await caricaUnita();caricaPed();caricaGC();
   db.channel('tattica').on('postgres_changes',{event:'*',schema:'public',table:'tattica_unita'},()=>{clearTimeout(window.__rt);window.__rt=setTimeout(caricaUnita,400)}).subscribe();
   setInterval(caricaPed,5*60*1000);
 })();
