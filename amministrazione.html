@@ -274,6 +274,11 @@
       <div id="resoconti-oggi"><div class="stato">Caricamento…</div></div>
     </div>
 
+    <div class="sezione nascosto" id="box-tattica">
+      <div class="sezione-title">⚔️ Mappa tattica</div>
+      <p class="hint">Nodi, strade e contee di tutta l'Europa: piazza eserciti, gruppi e lance, guarda fin dove arrivano e dove sono i pedinati.</p>
+      <a class="btn" href="/tattica.html" style="display:inline-block;text-decoration:none">⚔️ Apri la mappa tattica</a>
+    </div>
     <div class="sezione nascosto" id="box-cartina">
       <div class="sezione-title">🗺️ Cartina</div>
       <p class="hint">Trascina per spostarti, usa la rotellina o due dita per ingrandire. Tocca una città o una provincia per i dettagli.</p>
@@ -1686,7 +1691,7 @@ const PERMESSI = [
   ['rapporti', '📜 Rapporti completi'], ['copia', '📋 Copia BBCode'],
   ['invii', '📨 Rapporti inviati (senza dispositivi e IP)'], ['ricerche', '📖 Ultime ricerche'],
   ['utenti', '👑 Elenco utenti (sola lettura)'], ['ped_tutti', '🕵️ Pedinamenti di tutti (sola lettura)'],
-  ['cartina', '🗺️ Cartina'],
+  ['cartina', '🗺️ Cartina'], ['tattica', '⚔️ Mappa tattica'],
 ];
 const PROFILI = {
   'Informatore': [],
@@ -1934,6 +1939,7 @@ function applicaPermessi(io) {
   ['box-chips-citta', 'box-oggi', 'box-citta'].forEach(i => vedi(i, puo('citta')));
   vedi('box-ricerche', puo('ricerche'));
   vedi('box-cartina', puo('cartina'));
+  vedi('box-tattica', puo('tattica'));
   mieZone = (io && io.zone) || [];
   // scadenza vicina: avviso accanto al nome
   if (!ioAdmin && io && io.scadenza) {
