@@ -82,6 +82,8 @@
   .bandiera:hover{opacity:.85}
   .bandiera.attiva{opacity:1;box-shadow:0 0 0 2px var(--gold)}
   .bandiera svg{display:block;width:100%;height:100%}
+  #torna-su{position:fixed;right:1rem;bottom:1.2rem;z-index:50;padding:.5rem .8rem;border-radius:20px;border:1px solid #c9973a;background:linear-gradient(155deg,#2e1e08,#150f04);color:#e8bf6a;font-family:'Cinzel',serif;font-size:.75rem;font-weight:700;letter-spacing:.1em;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .25s}
+  #torna-su.vis{opacity:.92;pointer-events:auto}
 </style>
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icon.svg">
@@ -764,7 +766,7 @@ function chiudiRapporto() { cittaAperta = ''; document.getElementById('box-rappo
 const TITOLI_RESOCONTO = {
   info: /^Informazioni sul municipio/i, citt: /^LISTA CITTADINI$/i, nobilta: /^L'alta nobiltà della città$/i,
   lista: /^Lista di coloro che attualmente si trovano in città/i, arrivi: /^ARRIVI$/i, partenze: /^PARTENZE$/i,
-  furtivo: /^Presenti ma con furtivo$/i, nati: /^NUOVI NATI$/i, milizia: /^RAPPORTO MILIZIA$/i,
+  furtivo: /^Presenti ma con furtivo$/i, nati: /^NUOVI NATI$/i, milizia: /^(RAPPORTO MILIZIA|RAPPORTI DELLA MILIZIA E DELLA DIFESA)$/i,
   porto: /^Porto, le banchine$/i, ge: /^Gruppi ed eserciti$/i, eserciti: /^Eserciti qui presenti:?$/i,
   gruppi: /^Gruppi presenti qui:?$/i, zona: /^Controllo della zona/i, note: /^NOTE$/i,
 };
@@ -1140,6 +1142,14 @@ let timer;
 document.getElementById('q').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(cerca, 350); });
 document.getElementById('q').addEventListener('keydown', e => { if (e.key === 'Enter') { clearTimeout(timer); cerca(); } });
 document.getElementById('tipo').addEventListener('change', cerca);
+</script>
+<button id="torna-su" type="button" aria-label="Torna in cima" onclick="window.scrollTo({top:0,behavior:'smooth'})">⬆ TOP</button>
+<script>
+(function () {
+  var b = document.getElementById('torna-su');
+  function v() { b.classList.toggle('vis', (window.scrollY || document.documentElement.scrollTop) > 400); }
+  window.addEventListener('scroll', v, { passive: true }); v();
+})();
 </script>
 </body>
 </html>
