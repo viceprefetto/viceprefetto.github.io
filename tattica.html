@@ -597,12 +597,14 @@ function eseCard(e){const p=e._p,ap=eseAperto===e.id;
     h+='<div class="f" style="margin-top:8px" data-stop="1">'+
       '<label>Schieramento<select data-ek="lato">'+Object.entries(LATI_E).map(([k,v])=>'<option value="'+k+'"'+(k===e.lato?' selected':'')+'>'+v+'</option>').join('')+'</select></label>'+
       (puoCaricare?'<label>Zona di provenienza<select data-ek="zona"><option value="">Non si sa</option>'+zone.map(z=>'<option'+(z===e.zona?' selected':'')+'>'+esc(z)+'</option>').join('')+'</select></label>':'')+
+      (()=>{const cc=e.zona?Object.keys(G.t).filter(id=>PROV_DI(id)===e.zona).sort((a,b)=>townName(a).localeCompare(townName(b))):[];
+        return '<label>Città dove si trova'+(e.zona?'<select data-ek="pos"><option value="">'+(e.pos&&!cc.includes(String(e.pos))?'Altrove ('+esc(townName(e.pos)||('nodo '+e.pos))+')':'Scegli una città di '+esc(e.zona))+'</option>'+cc.map(id=>'<option value="'+id+'"'+(String(e.pos)===id?' selected':'')+'>'+esc(townName(id))+(CAPITALI[e.zona]===id?' (capitale)':'')+'</option>').join('')+'</select>':'<span class="muted" style="display:block">Scegli prima la zona di provenienza, poi qui compaiono le sue città.</span>')+'</label>'})()+
       '<label>Note<textarea data-ek="note" maxlength="1000">'+esc(e.note||'')+'</textarea></label>'+
       '<div class="row">'+(p.nodo?'<button type="button" class="btn sm" data-ea="vai">Mostra sulla mappa</button>':'')+'<button type="button" class="btn sm" data-ea="sposta">Sposta sulla mappa</button>'+(e.pos?'<button type="button" class="btn sm" data-ea="togli">Togli la posizione a mano</button>':'')+'</div></div>'}
   return h+'</div>'}
 function bindEse(){
   pane.querySelectorAll('[data-e]').forEach(c=>c.addEventListener('click',ev=>{if(ev.target.closest('[data-stop]'))return;const id=+c.dataset.e;eseAperto=eseAperto===id?null:id;const e=ESE.find(x=>x.id===id);if(eseAperto&&e&&e._p.nodo)map.panTo(ll(e._p.nodo));render()}));
-  pane.querySelectorAll('[data-ek]').forEach(el=>el.addEventListener('change',()=>{const id=+el.closest('[data-e]').dataset.e;modEse(id,{[el.dataset.ek]:el.value})}));
+  pane.querySelectorAll('[data-ek]').forEach(el=>el.addEventListener('change',()=>{const id=+el.closest('[data-e]').dataset.e;if(el.dataset.ek==='pos'){if(!el.value)return;el.blur();eseNodo=null;modEse(id,{pos:el.value}).then(()=>map.flyTo(ll(el.value),5.6));return}if(el.dataset.ek==='zona'||el.dataset.ek==='lato')el.blur();modEse(id,{[el.dataset.ek]:el.value})}));
   pane.querySelectorAll('[data-ea]').forEach(b=>b.addEventListener('click',()=>{const id=+b.closest('[data-e]').dataset.e,e=ESE.find(x=>x.id===id);if(!e)return;
     if(b.dataset.ea==='vai'&&e._p.nodo){map.flyTo(ll(e._p.nodo),5.7)}
     if(b.dataset.ea==='sposta'){mode='ese:'+id;setHint('Tocca il nodo dove si trova '+e.nome)}
