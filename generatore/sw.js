@@ -1,8 +1,8 @@
-const CACHE_NAME = 'vice-prefetto-generator-v8';
+const CACHE_NAME = 'vice-prefetto-generator-v9';
 const APP_SHELL = [
   '/generatore/',
   '/generatore/manifest.webmanifest',
-  '/icon.svg?v=7'
+  '/icona-generatore.svg?v=3'
 ];
 self.addEventListener('install', event => {
   event.waitUntil((async () => {

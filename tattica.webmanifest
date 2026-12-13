@@ -1,0 +1,17 @@
+{
+  "id": "/tattica.html",
+  "name": "Vice Prefetto - Mappa tattica",
+  "short_name": "Mappa tattica",
+  "start_url": "/tattica.html",
+  "scope": "/tattica.html",
+  "display": "standalone",
+  "background_color": "#150f04",
+  "theme_color": "#150f04",
+  "description": "Mappa tattica: nodi, strade, province, unità, itinerari e pedinamenti",
+  "lang": "it",
+  "icons": [
+    { "src": "/icona-tattica-192.png?v=1", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icona-tattica-512.png?v=1", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icona-tattica.svg?v=1", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

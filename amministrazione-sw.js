@@ -1,12 +1,12 @@
 // App installabile dell'area riservata.
 // I dati del registro non vengono mai salvati: si legge sempre dalla rete.
 // Senza connessione si mostra l'ultima copia della pagina, che avvisa da sola che il registro non è raggiungibile.
-const CACHE_NAME = 'vice-prefetto-amministrazione-v1';
+const CACHE_NAME = 'vice-prefetto-amministrazione-v2';
 const PAGINA = '/amministrazione.html';
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    await cache.addAll([PAGINA, '/amministrazione.webmanifest', '/icona-amministrazione-192.png']);
+    await cache.addAll([PAGINA, '/amministrazione.webmanifest', '/icona-amministrazione-192.png?v=2']);
     await self.skipWaiting();
   })());
 });
