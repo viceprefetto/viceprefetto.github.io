@@ -63,6 +63,10 @@ aside{background:var(--panel);border-left:1px solid var(--line);display:flex;fle
 .town img{width:26px;height:26px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.7))}
 .town span{font:600 12px/1.1 "Source Sans 3",sans-serif;color:#f6e7bf;text-shadow:0 0 3px #000,0 0 3px #000,0 0 2px #000;white-space:nowrap;margin-top:1px}
 .z-lo .town img{width:16px;height:16px}.z-lo .town span{display:none}
+.ris{transform:translate(-50%,-50%);width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font:700 11px/1 sans-serif;border:2px solid #1f160a;box-shadow:0 1px 3px rgba(0,0,0,.6);cursor:pointer}
+.ris.c{border-radius:4px}
+#selRis{max-width:170px;font:inherit;background:#2a2014;color:#f1e4c4;border:1px solid #6b5631;border-radius:6px;padding:2px 4px}
+.nn{transform:translate(5px,-15px);font:700 10px/1 'Source Sans 3',sans-serif;color:#ffe9b0;background:rgba(31,22,10,.8);border-radius:3px;padding:1px 3px;white-space:nowrap;pointer-events:none}
 .ped{font-size:18px;line-height:1;filter:drop-shadow(0 0 3px #000)}
 .rl{font:700 var(--rl,12px)/1.05 Cinzel,serif;color:rgba(255,244,220,.5);text-shadow:0 1px 3px rgba(0,0,0,.7);white-space:nowrap;pointer-events:none;transform:translate(-50%,-50%);text-align:center;letter-spacing:.04em}
 .leaflet-container{font-family:"Source Sans 3",sans-serif;background:var(--sea)}
@@ -90,8 +94,19 @@ aside{background:var(--panel);border-left:1px solid var(--line);display:flex;fle
 @media(max-width:820px){
  .app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 46vh}
  aside{border-left:0;border-top:1px solid var(--line)}
- .chip input[type=search]{width:130px}
- .head{padding:10px 14px 6px}.head h1{font-size:18px}
+ .top{left:48px;top:6px;right:6px;max-width:none;flex-wrap:nowrap;overflow-x:auto;gap:5px;scrollbar-width:none}
+ .top::-webkit-scrollbar{display:none}
+ .chip{flex:none;min-height:30px;padding:0 8px;gap:8px;border-radius:8px}
+ .chip label{font-size:12px;gap:4px}
+ .chip input[type=checkbox]{width:13px;height:13px}
+ .chip input[type=search]{width:96px;font-size:14px}
+ .leaflet-control-zoom a{width:28px!important;height:28px!important;line-height:28px!important}
+ .app{grid-template-rows:minmax(0,1fr) 40vh}
+ .head{padding:6px 10px 4px}.head h1{font-size:15px}.head p{font-size:11px;margin-top:1px}.head .btn.sm{min-height:28px;font-size:11px;padding:0 8px}
+ .tabs{display:flex;overflow-x:auto;gap:3px;padding:4px 6px;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}
+ .tabs button{flex:none;min-height:30px;font-size:12px;padding:0 9px}
+ .body{padding:8px 10px 16px}
+ .leaflet-control-attribution{font-size:9px}
 }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -104,10 +119,14 @@ aside{background:var(--panel);border-left:1px solid var(--line);display:flex;fle
   <div class="top">
     <div class="chip"><span aria-hidden="true">⌕</span><input id="q" type="search" list="towns" placeholder="Cerca una città" aria-label="Cerca una città"><datalist id="towns"></datalist></div>
     <div class="chip">
-      <label><input type="checkbox" id="tNodes" checked>Nodi</label>
-      <label><input type="checkbox" id="tRoads" checked>Strade</label>
+      <label><input type="checkbox" id="tBase" checked>Mappa</label>
+      <label><input type="checkbox" id="tLand">Coste</label>
+      <label><input type="checkbox" id="tNodes">Nodi</label>
+      <label><input type="checkbox" id="tNum" checked>Numeri</label>
+      <label><input type="checkbox" id="tRoads">Strade</label>
       <label><input type="checkbox" id="tReg" checked>Province</label>
-      <label><input type="checkbox" id="tTowns" checked>Città</label>
+      <label><input type="checkbox" id="tTowns">Stemmi</label>
+      <select id="selRis" aria-label="Risorse sulla mappa"><option value="">Risorse: nessuna</option></select>
       <label id="lPed" class="nascosto"><input type="checkbox" id="tPed" checked>Pedinati</label>
     </div>
   </div>
@@ -141,6 +160,8 @@ const TR=leggi('tr');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const chiave=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/ł/g,'l').replace(/[^a-z0-9]/g,'');
 const RES={1:'Foresta',2:'Lago',3:'Frutteto'};
+const RIS={"p":[["Approdo naturale","#9fc9e0",[860,1312,1310,1306,1305,1304,1303,1301,1300,1299,1298,1297,1296,1295,1294,1293,1292,1291,1290,1289,1288,1388,1387,1386,1385,1384,1383,1382,1381,1380,1379,1378,1283,1284,1285,691,2617,2612,2609,2658,2667,2668,1027,2566,2463,2469,2568,1066,1416,1417,1421,48,2801,31,33,176,182,183,879,2544,1277,1425,1302,66,325,770,778,791,2804,2638,2634,2635,2631,2630,2627,2626,2625,2623,2622,2621,2636,623,2611,2661,952,472,2479,2480,2482,2492,743,448,2494,2495,837,956,1218,399,359,464,356,786,785,100,391,59,2711,386,1055,132,187,833,2727,902,906,912,651,915,914,913,2594,869,2589,898,1159,2596,805,807,803,811,598,597,2599,593,293,949,947,277,936,938,567,2778,2779,1144,1150,1345,1347,1349,43,38,458,557,550,549,271,843,759,761,932,2781,1064,2683]],["Porto di pesca","#5aa0c8",[976,1287,1377,609,1026,1762,1838,1325,1420,1412,328,155,2772,246,2672,510,526,162,188,258,257,584,390,908,248,1335,1000,551,733,625,568,683,2501]],["Porto commerciale","#2f6fb0",[571,793,816,1216,1018,698,692,611,606,603,1024,731,729,727,716,85,32,42,157,149,147,885,449,1274,744,270,1110,650,1050,1391,406,996,989,987,469,471,459,445,233,494,1154,1161,836,537,767,771,535,385,58,28,44,1319,71,131,242,2579,903,1361,905,911,870,889,1156,599,378,244,294,933,264,675,566,937,939,578,797,852,1348,1186,1011,314,1423]],["Porto militare","#1d3f8f",[2721,951,966,1249,719,820,957,2502,1314,2524,1763,622,1407,1405,2657,1436,2499,1016,1059,1323,1056,1054,1415,218,47,326,67,56,4,1357,690,576,121,285,315,311,364,172,394,222,1052,769,777,792,1158,409,398,762,831,758,1020,648,1079,1069,355,259,96,101,99,317,868,897,808,804,812,594,591,292,948,935,931,942,1132,1134,1209,1228,1201,1203,1143,1145,1350,78,34,1166,705]]],"m":[["Ferro","#6b7a8f",[958,965,1245,1248,821,658,656,570,1217,2523,2503,872,1038,2656,1422,1064,1176,1318,1049,835,689,48,66,823,399,359,221,1015,55,770,1086,1075,339,1107,780,334,116,100,1102,1118,1122,316,387,110,73,151,185,419,130,495,134,209,82,14,200,191,904,910,886,869,896,1157,1171,717,805,598,597,593,308,284,363,247,249,243,934,947,263,674,787,851,946,1336,1342,1137,1214,1227,1207,1204,1152,1352,1182,984,1190,693,608,429,156,436,619,1006,1008,538,985,473,456,448,411,745,562,511,528,552,228,226,33,2617,2618,740,741,579,682,1025,1032,408,486,485,638]],["Oro","#e6c200",[968,952,1239,720,861,574,548,1355,2327,1394,1315,688,1036,623,1406,1435,1424,2809,1316,1320,837,577,879,120,328,325,410,464,466,461,356,667,768,1082,1078,1092,345,778,171,260,162,89,86,3,801,1115,1108,318,312,1124,104,36,184,150,381,132,153,140,63,10,23,1055,206,193,907,1360,871,888,1173,1169,536,451,809,592,330,251,291,245,265,272,930,564,938,847,567,855,1135,1212,1231,1195,1206,1148,1344,1349,2152,818,1180,1188,695,980,607,615,160,423,443,1004,543,542,68,493,468,753,307,561,527,236,549,2601,732,569,2821,2742,1030,489,649]],["Pietra","#b8b8b8",[1223,956,954,1241,794,859,572,664,2329,874,1043,2604,1414,1062,1058,2808,843,2789,1421,1356,884,123,215,974,2672,617,2501,396,407,405,278,2,791,353,1084,1090,1070,776,95,7,258,532,507,2731,1095,1112,1105,800,314,1126,391,59,106,29,25,146,138,19,197,203,373,173,174,867,899,898,1162,1167,813,811,361,252,293,297,255,267,189,932,670,943,796,853,1331,1332,1141,1208,1229,1197,1200,1144,2284,1271,77,1185,1187,1192,697,610,158,427,1010,441,70,540,986,472,446,453,750,748,743,515,513,232,557,2671,728,722,677,714,1023,467,634,627]],["Sale","#ffffff",[1334,1429,1430,1160,1425,172,1345,1428,1035]],["Argilla","#c0703a",[662,1328,881,1302,217,825,1392,1402,1040,1308,775,122,1073,534,1101,1119,589,310,125,57,142,421,16,241,8,198,1174,190,912,169,165,865,1155,807,596,295,668,856,1339,1210,1238,1146,2567,1347,38,1270,982,604,545,455,320,555,735,678,1027,164,395,488]]],"x":[["Olive","#c77dff",[1224,1249,953,957,955,876,1153,1151,1143,1145,939,937,931,933,935,948,292,296,288,285,309,311,315,317,588,591,594,599]],["Uva","#c77dff",[666,1018,698,1211,1215,1361,868,771,354,767,155,157,149,147,64,62,37,20]],["Orzo","#c77dff",[836,762,760,758,1045,1050,1052,1423,1317,1323,1319,1059,1056,1063,1054,1061]],["Capre","#c77dff",[781,313,331,166,168,186,143,420,346]],["Arazzi","#c77dff",[1224,1249,969,1244,1221,1357,449,690,556,744,754,324,459,492,494,306,135,127,131,152,133,11,4,56,85,121,119,124,576,114,1,6,9,880,742,705,701,710,831,827,885,539,474,541,404,445,447]],["Olio d'oliva","#c77dff",[1224,1249,953,957,955,876,1151,1143,1145,939,937,931,933,935,948,292,296,288,285,309,311,315,317,588,591,594,599]],["Whisky scozzese","#c77dff",[836,762,760,758,1045,1050]],["Whisky irlandese","#c77dff",[1317,1323,1319,1059,1056,1063,1054,1061]],["Pecore da latte","#c77dff",[1354,665,953,961,824,1037,1033,1151,533,887,895,1168,1087,1083,1120,1123,1127,1125]],["Prosciutto di Parma","#c77dff",[846,850,848]],["Prosciutto di Bayonne","#c77dff",[1083,1081,1085,1091,1079]],["Prosciutto iberico","#c77dff",[505,475,537,535,718,508,533]],["Prosciutto del Montenegro","#c77dff",[449,324,306,454,445]],["Sidro","#c77dff",[96,94,99,101,259,90,78,39,394,398,409,406]],["Vino di Borgogna","#c77dff",[64,62,37]],["Vino di Bordeaux","#c77dff",[771,354,767]],["Champagne","#c77dff",[20]],["Vino toscano","#c77dff",[1215]],["Vino Porto","#c77dff",[868]],["Vino Tokaji","#c77dff",[1018,698]],["Vino Rioja","#c77dff",[1361]],["Vino Retsina","#c77dff",[666]],["Yogurt","#c77dff",[1354,665,953,961,824,1037]],["Formaggio vaccino","#c77dff",[1354,665,953,961,824,1314,1037,1031,1033,683,1189,1186,233,1151,1147,450,718,508,533,903,887,895,1156,1168,1087,1083,781,313,331,166,168,186,143,420,1120,1123,1127,1125,74,225,235,41,229,553,237,563,749,603,614,64,556,744,754,152,133,114,1,6,9,880,742,394,406,465,648]],["Formaggio di capra","#c77dff",[781,313,331,166,168,186,143,420]],["Formaggio di pecora","#c77dff",[1354,665,953,961,824,1037,1031,1033,1151,533,887,895,1168,1087,1083,1120,1123,1127,1125]],["Vino d'Angiò","#c77dff",[155,157,149,147]]]};
+const RISN={};for(const g of ['p','m','x'])RIS[g].forEach((r,i)=>r[2].forEach(id=>{(RISN[id]=RISN[id]||[]).push([g,i])}));
 const TYPES=['Esercito','Gruppo armato','Lancia','Personaggio'];
 const STATI=['Fermo','In marcia','Concentrazione','Dentro le mura','In ritirata'];
 const LATI={ally:'Alleato',foe:'Nemico',neu:'Neutrale'};
@@ -148,7 +169,8 @@ const DAYC=['#5fc27a','#e8bf6a','#e8893a','#c9564a'];
 const REGNOC=['#8f3a2c','#a8873a','#5f8a3a','#3a6f8f','#7a3f8f','#8f5a2c','#3a8f7a','#5a5f9f','#9f4a6a','#6f8f3a'];
 const P=G.n,adj={};for(const k in P)adj[k]=[];
 for(const [a,b] of G.e){adj[a].push(String(b));adj[b].push(String(a))}
-const ll=id=>{const p=P[id];return [-p[1],p[0]]};
+const K=(x,y)=>[-((y-25)*80+40)/128,((x-60)*80+40)/128];const ZO=0.68;
+const ll=id=>{const p=P[id];return K(p[0],p[1])};
 const townName=id=>G.t[id]?G.t[id][0]:null;
 const VIC={};
 function vicine(id){if(VIC[id])return VIC[id];const d={[id]:0},q=[id],out=[];for(let i=0;i<q.length&&out.length<2;i++){const u=q[i];if(d[u]>4)break;for(const v of adj[u]||[])if(!(v in d)){d[v]=d[u]+1;q.push(v);if(G.t[v]&&out.length<2)out.push(G.t[v][0])}}return VIC[id]=out}
@@ -158,31 +180,42 @@ function bfs(src){const d={[src]:0},par={},q=[String(src)];for(let i=0;i<q.lengt
 function path(a,b){a=String(a);b=String(b);const {d,par}=bfs(a);if(!(b in d))return null;const p=[b];while(p[0]!==a)p.unshift(par[p[0]]);return p}
 
 /* mappa */
-const map=L.map('map',{crs:L.CRS.Simple,minZoom:1,maxZoom:8.5,zoomSnap:.25,zoomDelta:.5,preferCanvas:true});
-map.attributionControl.setPrefix(false).addAttribution('Nodi e strade: <a href="https://kralstvata.com/index.php?t=map">Kralstvata</a> · stemmi: Renaissance Kingdoms · coste: <a href="https://www.naturalearthdata.com/">Natural Earth</a>');
-map.setView([-200,172],3.5);
-const R=L.canvas({padding:.3,tolerance:7});
-const gLand=L.layerGroup().addTo(map),gReg=L.layerGroup().addTo(map),gRegL=L.layerGroup().addTo(map),gR=L.layerGroup().addTo(map),gN=L.layerGroup().addTo(map),gT=L.layerGroup().addTo(map),gX=L.layerGroup().addTo(map),gP=L.layerGroup().addTo(map),gU=L.layerGroup().addTo(map);
-L.polygon(TR.t.map(r=>[r.map(([x,y])=>[-y,x])]),{renderer:R,stroke:true,color:'#8a7a52',weight:1.2,opacity:.8,fillColor:'#4b4a2c',fillOpacity:1,interactive:false}).addTo(gLand);
-if(TR.h.length)L.polygon(TR.h.map(r=>[r.map(([x,y])=>[-y,x])]),{renderer:R,stroke:true,color:'#8a7a52',weight:1,fillColor:'#1b2c38',fillOpacity:1,interactive:false}).addTo(gLand);
+const map=L.map('map',{crs:L.CRS.Simple,minZoom:1.5,maxZoom:9.25,zoomSnap:.25,zoomDelta:.5,preferCanvas:true,attributionControl:false,renderer:L.canvas({padding:.3,tolerance:7})});
+map.setView(K(172,200),4.2);
+const R=map.options.renderer;
+const gBase=L.tileLayer('https://raw.githubusercontent.com/kmanev/RKMap/master/{z}/{x}/{y}.png',{tileSize:512,zoomOffset:-1,minNativeZoom:1,maxNativeZoom:7,noWrap:true,bounds:[[-21200/128,0],[0,19200/128]]}).addTo(map);
+const gLand=L.layerGroup(),gNumeri=L.layerGroup(),gReg=L.layerGroup().addTo(map),gRegL=L.layerGroup().addTo(map),gR=L.layerGroup(),gN=L.layerGroup(),gT=L.layerGroup(),gHit=L.layerGroup().addTo(map),gX=L.layerGroup().addTo(map),gP=L.layerGroup().addTo(map),gU=L.layerGroup().addTo(map);
+L.polygon(TR.t.map(r=>[r.map(([x,y])=>K(x,y))]),{renderer:R,stroke:true,color:'#8a7a52',weight:1.2,opacity:.8,fillColor:'#4b4a2c',fillOpacity:1,interactive:false}).addTo(gLand);
+if(TR.h.length)L.polygon(TR.h.map(r=>[r.map(([x,y])=>K(x,y))]),{renderer:R,stroke:true,color:'#8a7a52',weight:1,fillColor:'#1b2c38',fillOpacity:1,interactive:false}).addTo(gLand);
 map.createPane('etichette').style.zIndex=450;
 for(const r of RG){const col=COLORI[r.id]||'#777';
-  L.polygon(r.r.map(ring=>[ring.map(([x,y])=>[-y,x])]),{renderer:R,color:'#e9d6a8',weight:1,opacity:.35,fillColor:col,fillOpacity:.5,interactive:false}).addTo(gReg);
-  L.marker([-r.cy,r.cx],{pane:'etichette',interactive:false,icon:L.divIcon({className:'',html:'<div class="rl">'+esc(r.nome).replace(/ (de|di|du|von|del|d\u2019|of) /g,' $1<br>')+'</div>',iconSize:[0,0]})}).addTo(gRegL)}
+  L.polygon(r.r.map(ring=>[ring.map(([x,y])=>K(x,y))]),{renderer:R,color:'#e9d6a8',weight:1,opacity:.35,fillColor:col,fillOpacity:.22,interactive:false}).addTo(gReg);
+  L.marker(K(r.cx,r.cy),{pane:'etichette',interactive:false,icon:L.divIcon({className:'',html:'<div class="rl">'+esc(r.nome).replace(/ (de|di|du|von|del|d\u2019|of) /g,' $1<br>')+'</div>',iconSize:[0,0]})}).addTo(gRegL)}
 L.polyline(G.e.map(([a,b])=>[ll(a),ll(b)]),{renderer:R,color:'#b39463',weight:2,opacity:.7,interactive:false}).addTo(gR);
 for(const id in P){if(G.t[id])continue;
   L.circleMarker(ll(id),{renderer:R,radius:3.2,color:'#4a3b20',weight:1,fillColor:'#d9c49a',fillOpacity:.95}).on('click',()=>nodeClick(id)).addTo(gN)}
+for(const id in P){L.circleMarker(ll(id),{renderer:R,radius:G.t[id]?11:7,stroke:false,fill:true,fillOpacity:0}).on('click',()=>nodeClick(id)).addTo(gHit)}
+for(const id in P){if(G.t[id])continue;L.marker(ll(id),{interactive:false,icon:L.divIcon({className:'',html:'<div class="nn">'+id+'</div>',iconSize:[0,0]})}).addTo(gNumeri)}
 for(const id in G.t){const t=G.t[id];
   L.marker(ll(id),{icon:L.divIcon({className:'',html:'<div class="town" style="transform:translate(-50%,-13px)"><img src="'+STEMMA(t[2])+'" alt="" loading="lazy"><span>'+esc(t[0])+'</span></div>',iconSize:[0,0]})}).on('click',()=>nodeClick(id)).addTo(gT)}
-const zoomCls=()=>{const z=map.getZoom();map.getContainer().classList.toggle('z-lo',z<4.25);
+const gRis=L.layerGroup().addTo(map),RIS_ICO={p:'⚓',m:'⛏',x:'✦'},RIS_GR={p:'Porti',m:'Miniere',x:'Beni di lusso'};
+(function(){const sel=document.getElementById('selRis');let h='';
+  for(const g of ['p','m','x']){const tot=new Set(RIS[g].flatMap(r=>r[2])).size;h+='<optgroup label="'+RIS_GR[g]+'"><option value="'+g+'">'+RIS_GR[g]+': tutti ('+tot+')</option>'+RIS[g].map((r,i)=>'<option value="'+g+i+'">'+esc(r[0])+' ('+r[2].length+')</option>').join('')+'</optgroup>'}
+  sel.insertAdjacentHTML('beforeend',h);sel.addEventListener('change',drawRis)})();
+function drawRis(){gRis.clearLayers();const v=document.getElementById('selRis').value;if(!v)return;const g=v[0],only=v.length>1?+v.slice(1):null;
+  RIS[g].forEach((r,i)=>{if(only!==null&&i!==only)return;for(const id of r[2]){const dark=['#ffffff','#e6c200','#b8b8b8','#9fc9e0','#c77dff'].includes(r[1]);
+    L.marker(ll(String(id)),{zIndexOffset:500,icon:L.divIcon({className:'',html:'<div class="ris'+(g==='m'?' c':'')+'" title="'+esc(r[0])+'" style="background:'+r[1]+';color:'+(dark?'#1f160a':'#fff')+'">'+RIS_ICO[g]+'</div>',iconSize:[0,0]})}).bindTooltip(esc(r[0])+' · '+esc(label(id)),{direction:'top',offset:[0,-10]}).on('click',()=>nodeClick(String(id))).addTo(gRis)}})}
+const risInfo=id=>{const l=RISN[id];if(!l)return'';const by={p:[],m:[],x:[]};l.forEach(([g,i])=>by[g].push(RIS[g][i][0]));return ['p','m','x'].filter(g=>by[g].length).map(g=>'<dt>'+({p:'Porto',m:'Miniera',x:'Beni di lusso'})[g]+'</dt><dd>'+esc(by[g].join(', '))+'</dd>').join('')};
+const zoomCls=()=>{const z=map.getZoom()-ZO;map.getContainer().classList.toggle('z-lo',z<4.25);
   map.getContainer().style.setProperty('--rl',Math.round(Math.min(48,Math.max(10,9*Math.pow(1.5,z-2.5))))+'px');
-  if(document.getElementById('tReg').checked&&z>=1.75)map.addLayer(gRegL);else map.removeLayer(gRegL)};
+  if(document.getElementById('tReg').checked&&z>=1.75)map.addLayer(gRegL);else map.removeLayer(gRegL)
+  if(document.getElementById('tNum').checked&&z>=5.25)map.addLayer(gNumeri);else map.removeLayer(gNumeri)};
 map.on('zoomend',()=>{zoomCls();drawUnits()});zoomCls();
 const tog=(id,g)=>document.getElementById(id).addEventListener('change',e=>{e.target.checked?map.addLayer(g):map.removeLayer(g);zoomCls()});
-tog('tNodes',gN);tog('tRoads',gR);tog('tReg',gReg);tog('tTowns',gT);tog('tPed',gP);
+tog('tBase',gBase);document.getElementById('tNum').addEventListener('change',zoomCls);tog('tLand',gLand);tog('tNodes',gN);tog('tRoads',gR);tog('tReg',gReg);tog('tTowns',gT);tog('tPed',gP);
 const tlist=Object.entries(G.t).sort((a,b)=>a[1][0].localeCompare(b[1][0]));
 document.getElementById('towns').innerHTML=tlist.map(([id,t])=>'<option value="'+esc(t[0])+'">').join('');
-document.getElementById('q').addEventListener('change',e=>{const v=chiave(e.target.value);const f=tlist.find(([,t])=>chiave(t[0])===v)||tlist.find(([,t])=>chiave(t[0]).startsWith(v));if(f){map.flyTo(ll(f[0]),5);nodeClick(f[0])}});
+document.getElementById('q').addEventListener('change',e=>{const v=chiave(e.target.value);const f=tlist.find(([,t])=>chiave(t[0])===v)||tlist.find(([,t])=>chiave(t[0]).startsWith(v));if(f){map.flyTo(ll(f[0]),5.7);nodeClick(f[0])}});
 
 /* stato */
 let units=[],peds=[],sel=null,mode=null,route={a:null,b:null},curNode=null,tab='units',db=null,puoPed=false,ioAdmin=false,GC={};
@@ -195,7 +228,7 @@ function drawUnits(){
   gU.clearLayers();const at={};
   for(const u of units){if(!u.pos||!P[u.pos])continue;
     const k=at[u.pos]=(at[u.pos]||0)+1;
-    const full=map.getZoom()>=6.5||sel===u.id;
+    const full=map.getZoom()-ZO>=6.5||sel===u.id;
     const html=!full?'<div class="card mini '+esc(u.lato)+'"><b>'+esc((u.nome||'?').slice(0,14))+'</b> · '+esc(u.soldati||'?')+'</div>':'<div class="card '+esc(u.lato)+(sel===u.id?' sel':'')+'"><b>'+esc(u.nome||'Senza nome')+'</b>'+(u.capo?'<div class="l">Capo: '+esc(u.capo)+'</div>':'')+'<div class="r"><span>'+esc(u.soldati||'?')+' soldati</span><span class="tag">'+esc(u.stato)+'</span></div><div class="r"><span class="l">'+esc(u.tipo)+' · '+esc(LATI[u.lato]||'')+'</span><span class="stars">'+'★'.repeat(+u.stelle||0)+'</span></div></div>';
     L.marker(ll(u.pos),{zIndexOffset:1000,icon:L.divIcon({className:'',html,iconSize:null,iconAnchor:[-12,(k-1)*(full?-46:-18)+(full?22:8)]})}).on('click',()=>selUnit(u.id)).addTo(gU);
     L.circleMarker(ll(u.pos),{radius:9,color:u.lato==='foe'?'#e0503f':u.lato==='ally'?'#4d93e0':'#a9a9a0',weight:3,fill:false,interactive:false}).addTo(gU);
@@ -221,7 +254,7 @@ function nodeClick(id){
   if(mode){const [k,v]=mode.split(':');mode=null;setHint('');
     if(k==='a'||k==='b'){route[k]=id;drawRoute();setTab('route');return}
     const u=units.find(x=>x.id===v);if(u){if(k==='pos')u.pos=id;if(k==='dest')u.dest=id;save(u);sel=u.id;showRange(u);drawUnits();setTab('units')}return}
-  curNode=id;setTab('node');
+  curNode=id;setTab('node');try{history.replaceState(null,'','#nodo-'+id)}catch(e){}
   map.openTooltip(L.tooltip({className:'nt',direction:'top',offset:[0,-8]}).setLatLng(ll(id)).setContent(esc(label(id))));
 }
 function drawRoute(){
@@ -235,9 +268,9 @@ function drawRoute(){
 function setTab(t){tab=t;for(const b of document.querySelectorAll('.tabs button'))b.setAttribute('aria-selected',b.dataset.t===t);render()}
 for(const b of document.querySelectorAll('.tabs button'))b.addEventListener('click',()=>setTab(b.dataset.t));
 const pane=document.getElementById('pane');
-function nodeInfo(id){const t=G.t[id];if(!t)return'<dl class="kv"><dt>Tipo</dt><dd>Nodo di passaggio</dd><dt>ID nodo</dt><dd>'+esc(id)+'</dd><dt>Coordinate</dt><dd>da sinistra '+P[id][0]+' · dall’alto '+P[id][1]+'</dd></dl>';
+function nodeInfo(id){const t=G.t[id];if(!t)return'<dl class="kv"><dt>Tipo</dt><dd>Nodo di passaggio</dd><dt>ID nodo</dt><dd>'+esc(id)+'</dd>'+risInfo(id)+'<dt>Coordinate</dt><dd>da sinistra '+P[id][0]+' · dall’alto '+P[id][1]+'</dd></dl>';
   const c=G.c[t[2]],d=c?G.d[c[2]]:null,g=GC[chiave(t[0])];
-  return '<dl class="kv"><dt>ID nodo</dt><dd>'+esc(id)+'</dd><dt>Provincia</dt><dd>'+esc(g&&g.provincia||(c?c[0]:'Città libera'))+'</dd><dt>Regno</dt><dd>'+esc(g&&g.regno||(d?d[0]:'—'))+'</dd><dt>Popolazione</dt><dd>'+esc(g&&g.popolazione!=null?g.popolazione:t[1])+'</dd>'+(g?'<dt>Sindaco</dt><dd>'+esc(g.sindaco||'—')+'</dd><dt>Lingua</dt><dd>'+esc(g.lingua||'—')+'</dd>':'')+'<dt>Risorsa</dt><dd>'+esc(RES[t[3]]||'—')+'</dd><dt>Coordinate</dt><dd>da sinistra '+P[id][0]+' · dall’alto '+P[id][1]+'</dd></dl>'+(g?'<p class="muted">Dati del gioco aggiornati il '+esc(new Date(g.aggiornato).toLocaleDateString('it-IT'))+'</p>':'<p class="muted">Popolazione da Kralstvata: i dati del gioco non sono ancora stati incollati.</p>')}
+  return '<dl class="kv"><dt>ID nodo</dt><dd>'+esc(id)+'</dd><dt>Provincia</dt><dd>'+esc(g&&g.provincia||(c?c[0]:'Città libera'))+'</dd><dt>Regno</dt><dd>'+esc(g&&g.regno||(d?d[0]:'—'))+'</dd><dt>Popolazione</dt><dd>'+esc(g&&g.popolazione!=null?g.popolazione:t[1])+'</dd>'+(g?'<dt>Sindaco</dt><dd>'+esc(g.sindaco||'—')+'</dd><dt>Lingua</dt><dd>'+esc(g.lingua||'—')+'</dd>':'')+'<dt>Risorsa</dt><dd>'+esc(RES[t[3]]||'—')+'</dd>'+risInfo(id)+'<dt>Coordinate</dt><dd>da sinistra '+P[id][0]+' · dall’alto '+P[id][1]+'</dd></dl>'+(g?'<p class="muted">Dati del gioco aggiornati il '+esc(new Date(g.aggiornato).toLocaleDateString('it-IT'))+'</p>':'<p class="muted">Dati del gioco non ancora aggiornati.</p>')}
 function pedCard(p){const n=pedNodo(p);return '<div class="ui ped" data-pn="'+esc(n||'')+'"><div class="t"><span>🕵️ '+esc(p.nome)+'</span><span class="muted">'+esc(p.tipo)+'</span></div><div class="muted">'+(p.citta?esc(p.citta)+' · rapporto del '+esc(p.data_rapporto||'?'):'mai avvistato nelle tue zone')+(p.citta&&!n?' · città non trovata sulla mappa':'')+'</div>'+(p.fascicolo||!p.mio?'<div class="muted">'+(p.fascicolo?'Fascicolo: '+esc(p.fascicolo):'')+(!p.mio?' · di '+esc(p.utente_nome):'')+'</div>':'')+'</div>'}
 function render(){
   if(tab==='ped'){
@@ -245,7 +278,7 @@ function render(){
     pane.innerHTML='<p class="muted">Ultima città in cui i resoconti hanno visto i bersagli pedinati. Tocca un bersaglio per andarci sulla mappa.</p>'+(curNode&&lista.length?'<div class="row"><b>'+esc(label(curNode))+'</b><button class="btn sm" id="pall">Mostra tutti</button></div>':'')+
       (lista.length?'<div class="ul">'+lista.map(pedCard).join('')+'</div>':'<p class="empty">Nessun pedinamento attivo. Si aprono dal pannello con 🕵️ Pedina.</p>');
     const pa=document.getElementById('pall');if(pa)pa.onclick=()=>{curNode=null;render()};
-    pane.querySelectorAll('[data-pn]').forEach(c=>c.addEventListener('click',()=>{if(c.dataset.pn)map.flyTo(ll(c.dataset.pn),5)}));return}
+    pane.querySelectorAll('[data-pn]').forEach(c=>c.addEventListener('click',()=>{if(c.dataset.pn)map.flyTo(ll(c.dataset.pn),5.7)}));return}
   if(tab==='node'){
     if(!curNode){pane.innerHTML='<p class="empty">Tocca una città o un nodo sulla mappa per vederne i dati.</p>';return}
     const here=units.filter(u=>u.pos===curNode),hp=peds.filter(p=>pedNodo(p)===curNode),t=G.t[curNode];
@@ -254,9 +287,10 @@ function render(){
     '<p class="muted">Collegato a un salto:</p><div class="row">'+near+'</div>'+
     (hp.length?'<p class="muted" style="margin-top:12px">Pedinati visti qui:</p><div class="ul">'+hp.map(pedCard).join('')+'</div>':'')+
     (here.length?'<p class="muted" style="margin-top:12px">Unità qui:</p><div class="ul">'+here.map(uCard).join('')+'</div>':'')+
-    '<div class="row" style="margin-top:14px"><button class="btn pri" id="nu">Nuova unità qui</button><button class="btn" id="ra">Partenza</button><button class="btn" id="rb">Arrivo</button></div>';
+    '<div class="row" style="margin-top:10px"><button class="btn sm" id="lk">🔗 Copia link del nodo</button><span class="muted" id="lkm"></span></div>'+'<div class="row" style="margin-top:14px"><button class="btn pri" id="nu">Nuova unità qui</button><button class="btn" id="ra">Partenza</button><button class="btn" id="rb">Arrivo</button></div>';
     pane.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{curNode=b.dataset.go;map.panTo(ll(curNode));render()}));
     document.getElementById('nu').onclick=()=>{const u=blank();u.pos=curNode;units.push(u);sel=u.id;save(u);drawUnits();showRange(u);setTab('units')};
+    document.getElementById('lk').onclick=async()=>{const u=location.origin+location.pathname+'#nodo-'+curNode;try{await navigator.clipboard.writeText(u);document.getElementById('lkm').textContent='Copiato: '+u}catch(e){document.getElementById('lkm').textContent=u}};
     document.getElementById('ra').onclick=()=>{route.a=curNode;drawRoute();setTab('route')};
     document.getElementById('rb').onclick=()=>{route.b=curNode;drawRoute();setTab('route')};
     bindCards();return}
@@ -277,10 +311,11 @@ function render(){
     pane.innerHTML='<p class="muted">Unità con una destinazione: i giorni si calcolano dalla strada più corta e dai salti al giorno.</p>'+(r.length?'<div class="ul">'+r.map(({u,e})=>'<div class="ui '+esc(u.lato)+'" data-u="'+esc(u.id)+'"><div class="t"><span>'+esc(u.soldati||'?')+' · '+esc(u.nome)+'</span><span style="color:var(--gold)">'+(e?'in '+e.days+' g':(u.giorni!==''?'in '+esc(u.giorni)+' g':'data da definire'))+'</span></div><div class="muted">'+esc(u.pos?label(u.pos):'?')+' → '+esc(u.dest?label(u.dest):'?')+(e?' · '+e.j+' salti':'')+'</div></div>').join('')+'</div>':'<p class="empty">Nessun rinforzo in arrivo. Dai una destinazione a un’unità per vederla qui.</p>');
     bindCards();return}
   if(tab==='data'){
-    pane.innerHTML='<p class="muted">Copia di sicurezza delle unità. Copia il testo per conservarlo, oppure incolla un testo salvato e premi Importa.</p><div class="f"><textarea id="dx" rows="8" aria-label="Dati delle unità"></textarea></div><div class="row" style="margin-top:8px"><button class="btn" id="dc">Copia</button><button class="btn pri" id="di">Importa</button></div><p class="muted" id="dm"></p><p class="muted" style="margin-top:18px">Rete: '+Object.keys(P).length+' nodi, '+G.e.length+' strade, '+Object.keys(G.t).length+' città. Province disegnate dalle città di ciascuna, coste da Natural Earth.</p>'+(ioAdmin?'<div style="margin-top:18px;border-top:1px solid var(--line);padding-top:14px"><h2 style="font-size:17px;color:var(--gold)">Aggiorna le città dal gioco</h2><p class="muted">Nel gioco apri Fuori della città → Città dei regni, premi il segnalibro <b>Copia città RK</b> e incolla qui. Aggiorna popolazione, sindaco e lingua di tutte le città.</p><div class="f"><textarea id="gx" rows="4" placeholder="Incolla qui i dati copiati dal gioco" aria-label="Dati copiati dal gioco"></textarea></div><div class="row" style="margin-top:8px"><button class="btn pri" id="gi">Aggiorna le città</button><span class="muted" id="gm">'+(Object.keys(GC).length?Object.keys(GC).length+' città dal gioco nel Registro':'Nessun dato del gioco ancora')+'</span></div></div>':'');
+    pane.innerHTML='<p class="muted">Copia di sicurezza delle unità. Copia il testo per conservarlo, oppure incolla un testo salvato e premi Importa.</p><div class="f"><textarea id="dx" rows="8" aria-label="Dati delle unità"></textarea></div><div class="row" style="margin-top:8px"><button class="btn" id="dc">Copia</button><button class="btn pri" id="di">Importa</button></div><p class="muted" id="dm"></p><p class="muted" style="margin-top:18px">Rete: '+Object.keys(P).length+' nodi, '+G.e.length+' strade, '+Object.keys(G.t).length+' città. Province disegnate dalle città di ciascuna.</p>'+(ioAdmin?'<div style="margin-top:18px;border-top:1px solid var(--line);padding-top:14px"><h2 style="font-size:17px;color:var(--gold)">Aggiorna le città dal gioco</h2><p class="muted">Nel gioco apri Fuori della città → Città dei regni e premi il segnalibro <b>Copia città RK</b>: salva il file citta-rk.json. Poi sceglilo qui sotto. Aggiorna popolazione, sindaco e lingua di tutte le città.</p><div class="row" style="margin-top:8px"><label class="btn pri" style="display:inline-flex;align-items:center;cursor:pointer">📂 Scegli il file citta-rk.json<input type="file" id="gf" accept=".json,application/json,text/plain" style="display:none"></label></div><p class="muted" style="margin-top:10px">Oppure incolla il testo copiato:</p><div class="f" style="margin-top:4px"><textarea id="gx" rows="3" placeholder="Incolla qui i dati copiati dal gioco" aria-label="Dati copiati dal gioco"></textarea></div><div class="row" style="margin-top:8px"><button class="btn" id="gi">Aggiorna dal testo incollato</button><span class="muted" id="gm">'+(Object.keys(GC).length?Object.keys(GC).length+' città dal gioco nel Registro':'Nessun dato del gioco ancora')+'</span></div></div>':'');
     const dx=document.getElementById('dx');dx.value=JSON.stringify(units,null,1);
     document.getElementById('dc').onclick=async()=>{try{await navigator.clipboard.writeText(dx.value);document.getElementById('dm').textContent='Copiato.'}catch(e){dx.select();document.getElementById('dm').textContent='Seleziona e copia a mano.'}};
-    const gi=document.getElementById('gi');if(gi)gi.onclick=importaGioco;
+    const gi=document.getElementById('gi');if(gi)gi.onclick=()=>importaGioco();
+    const gf=document.getElementById('gf');if(gf)gf.onchange=async()=>{const f=gf.files[0];if(!f)return;document.getElementById('gm').textContent='Lettura del file…';importaGioco(await f.text())};
     document.getElementById('di').onclick=()=>{try{const a=JSON.parse(dx.value);if(!Array.isArray(a))throw 0;for(const x of a){const u=Object.assign(blank(),x);if(!/^[a-z0-9]{4,40}$/.test(u.id))u.id=uid();const i=units.findIndex(y=>y.id===u.id);i>=0?units[i]=u:units.push(u);save(u)}drawUnits();document.getElementById('dm').textContent='Importate '+a.length+' unità.'}catch(e){document.getElementById('dm').textContent='Testo non valido.'}};return}
   const u=units.find(x=>x.id===sel);
   let h='<div class="row"><button class="btn pri" id="add">Nuova unità</button><span class="muted">Tocca una scheda per vedere fin dove arriva.</span></div>';
@@ -328,8 +363,8 @@ async function caricaUnita(){const {data,error}=await db.from('tattica_unita').s
 async function caricaPed(){if(!puoPed)return;const {data,error}=await db.rpc('tattica_pedinamenti');if(error)return;peds=data||[];drawPeds();if(tab==='ped')render()}
 const ent=s=>{const a=document.createElement('textarea');a.innerHTML=String(s??'');return a.value};
 async function caricaGC(){const {data,error}=await db.rpc('tattica_citta_gioco');if(error)return;GC={};for(const r of data||[])GC[chiave(r.nome)]=r;if(tab==='node'||tab==='data')render()}
-async function importaGioco(){const m=document.getElementById('gm');let j;
-  let txt=document.getElementById('gx').value.trim();const i0=txt.indexOf('{'),i1=txt.lastIndexOf('}');
+async function importaGioco(testo){const m=document.getElementById('gm');let j;
+  let txt=(testo!=null?String(testo):document.getElementById('gx').value).trim();const i0=txt.indexOf('{'),i1=txt.lastIndexOf('}');
   if(i0<0||i1<i0){m.textContent='⚠️ Nel riquadro non c’è il testo copiato dal gioco ('+txt.length+' caratteri). Ripeti la copia con il segnalibro.';return}
   txt=txt.slice(i0,i1+1);if(/^\{\s*"?\w+"?\s*:/.test(txt)===false&&txt.startsWith("'"))txt=txt.slice(1,-1);
   try{j=JSON.parse(txt)}catch(e){try{j=JSON.parse(JSON.parse('"'+txt.replace(/"/g,'\\"')+'"'))}catch(e2){m.textContent='⚠️ Testo non leggibile ('+txt.length+' caratteri, inizia con: '+txt.slice(0,40)+'). Mandami questa riga.';return}}
@@ -343,7 +378,7 @@ async function importaGioco(){const m=document.getElementById('gm');let j;
   m.textContent='Aggiornamento di '+righe.length+' città…';
   const {data,error}=await db.rpc('importa_citta_gioco',{p_righe:righe});
   if(error){m.textContent='⚠️ Aggiornamento non riuscito: '+error.message;return}
-  m.textContent='✅ Aggiornate '+data+' città.';document.getElementById('gx').value='';await caricaGC();if(tab==='data'){const mm=document.getElementById('gm');if(mm)mm.textContent='✅ Aggiornate '+data+' città.'}}
+  m.textContent='✅ Aggiornate '+data+' città.';const gxx=document.getElementById('gx');if(gxx)gxx.value='';await caricaGC();if(tab==='data'){const mm=document.getElementById('gm');if(mm)mm.textContent='✅ Aggiornate '+data+' città.'}}
 const gate=(t,html)=>{document.getElementById('gate').classList.remove('nascosto');document.getElementById('gateT').innerHTML=html||esc(t)};
 (async()=>{
   try{db=supabase.createClient(REGISTRO_URL,REGISTRO_KEY,{auth:{persistSession:true,detectSessionInUrl:false,flowType:'pkce'}})}catch(e){gate('Impossibile caricare il sistema di accesso. Ricarica la pagina.');return}
@@ -356,6 +391,7 @@ const gate=(t,html)=>{document.getElementById('gate').classList.remove('nascosto
   document.getElementById('gate').classList.add('nascosto');
   if(puoPed){document.getElementById('tabPed').classList.remove('nascosto');document.getElementById('lPed').classList.remove('nascosto')}
   map.invalidateSize();render();
+  const vaiHash=()=>{const m=/^#nodo-(\d+)$/.exec(location.hash);if(m&&P[m[1]]){map.setView(ll(m[1]),6.7);nodeClick(m[1])}};vaiHash();window.addEventListener('hashchange',vaiHash);
   await caricaUnita();caricaPed();caricaGC();
   db.channel('tattica').on('postgres_changes',{event:'*',schema:'public',table:'tattica_unita'},()=>{clearTimeout(window.__rt);window.__rt=setTimeout(caricaUnita,400)}).subscribe();
   setInterval(caricaPed,5*60*1000);
