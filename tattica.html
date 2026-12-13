@@ -71,6 +71,8 @@ aside{background:var(--panel);border-left:1px solid var(--line);display:flex;fle
 .tondo .top{display:flex;align-items:center;gap:2px;height:14px}
 .tondo .stars{font-size:9px}
 .tondo.sel{outline:2px solid #fff;outline-offset:2px}
+.tondo.pre{border-style:dashed;opacity:.78}
+.tondo.vec{opacity:.85}
 .tondo.mini{width:42px;height:42px;border-width:3px}
 .tondo.mini .s{font-size:13px}
 .tondo.mini .n{font-size:8.5px;max-width:34px}
@@ -386,6 +388,7 @@ function drawUnits(){
     L.circleMarker(ll(u.pos),{radius:10,color:cu,weight:4,fill:true,fillColor:cu,fillOpacity:.35,interactive:false}).addTo(gU);
     const e=eta(u);if(e)L.polyline(e.p.map(ll),{color:cu,weight:3,dashArray:'6 6',opacity:.9,interactive:false}).addTo(gU);
   }
+  drawEse(at);
 }
 function drawPeds(){
   gP.clearLayers();const at={};
@@ -611,13 +614,42 @@ function posEsercito(e){
 }
 async function caricaEserciti(){if(!db)return;const {data,error}=await db.rpc('tattica_eserciti');if(error)return;
   ESE=(data||[]).map(e=>Object.assign(e,{_p:posEsercito(e)}));ESEID=new Set(ESE.map(e=>String(e.id)));
-  tuttiU=tuttiU.filter(u=>!doppione(u));units=units.filter(u=>!doppione(u));drawUnits();drawEse();
+  tuttiU=tuttiU.filter(u=>!doppione(u));units=units.filter(u=>!doppione(u));drawUnits();
   if(tab==='ese'||tab==='node'){if(!document.activeElement||!pane.contains(document.activeElement)||tab!=='ese')render()}}
-function drawEse(){gE.clearLayers();const at={};
-  for(const e of ESE){const n=e._p.nodo;if(!n)continue;(at[n]=at[n]||{vis:0,vec:0,pre:0,nomi:[]});(e._p.stato==='presunta'?at[n].pre++:e._p.vecchio?at[n].vec++:at[n].vis++);at[n].nomi.push(e.nome)}
-  for(const n in at){const a=at[n];
-    L.marker(ll(n),{zIndexOffset:700,icon:L.divIcon({className:'',html:'<div class="ese" title="'+esc(a.nomi.join('\n'))+'">'+(a.vis?'<span class="vis">⚔ '+a.vis+'</span>':'')+(a.vec?'<span class="vec" title="Visti più di 2 giorni fa">⚔ '+a.vec+' ⌛</span>':'')+(a.pre?'<span class="pre">⚔ '+a.pre+' ?</span>':'')+'</div>',iconSize:[0,0]})})
-      .on('click',()=>{eseNodo=n;eseAperto=null;setTab('ese')}).addTo(gE)}}
+/* gli eserciti dell'elenco usano lo stesso tondo delle unità messe a mano, impilati sotto di loro */
+/* il colore lo sceglie l'utente (extra.colore); finché non lo sceglie il tondo resta grigio neutro */
+/* colori degli eserciti: ognuno ha i suoi (tabella tattica_colori_eserciti); l'amministratore vede quelli della mappa che sta guardando */
+let COLE={};
+const chiColori=()=>ioAdmin&&vista!=='mia'&&vista!=='tutte'?vista:mioId;
+const coloriMiei=()=>chiColori()===mioId;
+const colE=e=>{const c=e&&COLE[e.id];return /^#[0-9a-f]{6}$/i.test(c||'')?c:'#d0d0c4'};
+async function caricaColoriEse(){if(!db)return;const {data,error}=await db.from('tattica_colori_eserciti').select('esercito,colore').eq('autore',chiColori());COLE={};if(!error)for(const r of data||[])COLE[r.esercito]=r.colore;drawUnits();if(tab==='ese'&&(!document.activeElement||!pane.contains(document.activeElement)))render()}
+async function coloraEse(id,c){if(!db||!coloriMiei())return;
+  const q=db.from('tattica_colori_eserciti');
+  const {error}=c?await q.upsert({autore:mioId,esercito:id,colore:c},{onConflict:'autore,esercito'}):await q.delete().eq('autore',mioId).eq('esercito',id);
+  if(error)eseMsg='⚠️ Colore non salvato: '+error.message;else{eseMsg='';if(c)COLE[id]=c;else delete COLE[id]}
+  drawUnits();if(tab==='ese')render()}
+const MAX_ESE=4;
+function drawEse(at){gE.clearLayers();at=at||{};const per={};
+  for(const e of ESE){const n=e._p.nodo;if(!n||!P[n])continue;(per[n]=per[n]||[]).push(e)}
+  const ord={vista:0,manuale:1,presunta:2};
+  const full=map.getZoom()-ZO>=6.5,W=full?70:42;
+  const metti=(n,html,clic)=>{const k=at[n]=(at[n]||0)+1;const top=k===1?-W/2:at[n+'_b'];at[n+'_b']=top+W+4;
+    L.marker(ll(n),{zIndexOffset:950,icon:L.divIcon({className:'',html,iconSize:null,iconAnchor:[-12,-top]})}).on('click',clic).addTo(gE)};
+  for(const n in per){const list=per[n].sort((a,b)=>(ord[a._p.stato]??3)-(ord[b._p.stato]??3)||String(a.nome).localeCompare(String(b.nome)));
+    const c0=colE(list[0]);
+    L.circleMarker(ll(n),{radius:10,color:c0,weight:4,fill:true,fillColor:c0,fillOpacity:.35,interactive:false}).addTo(gE);
+    const vis=list.length>MAX_ESE?list.slice(0,MAX_ESE-1):list;
+    for(const e of vis){const p=e._p,cu=colE(e);
+      const z=RG.find(r=>r.nome===e.zona),fl=z?flag({bandiera:String(z.id)},14):'';
+      const st=p.stato==='presunta'?'Presunto ?':p.stato==='manuale'?'A mano':p.vecchio?'⌛ '+p.g+' g fa':(p.g===0?'Visto oggi':p.g===1?'Visto ieri':'Visto');
+      const s=esc((e.extra&&e.extra.soldati)||'⚔'),cls=(p.stato==='presunta'?' pre':p.vecchio?' vec':'')+(eseAperto===e.id?' sel':'');
+      const tit=esc(e.nome+(e.comandante?' · Comandante: '+e.comandante:'')+' · '+(LATI_E[e.lato]||'Non so')+' · '+p.info);
+      const html=!full?'<div class="tondo mini'+cls+'" style="'+tinta(cu)+'" title="'+tit+'"><span class="s">'+s+'</span><span class="n">'+esc(e.nome||'?')+'</span></div>'
+        :'<div class="tondo'+cls+'" style="'+tinta(cu)+'" title="'+tit+'"><span class="top">'+fl+'</span><span class="s">'+s+'</span><span class="n">'+esc(e.nome||'Senza nome')+'</span><span class="st">'+esc(st)+'</span></div>';
+      metti(n,html,()=>{eseNodo=n;eseAperto=e.id;setTab('ese');drawUnits()})}
+    if(vis.length<list.length){const r=list.length-vis.length;
+      metti(n,'<div class="tondo'+(full?'':' mini')+'" style="'+tinta('#e8bf6a')+'" title="'+esc(list.slice(vis.length).map(e=>e.nome).join('\n'))+'"><span class="s">+'+r+'</span><span class="n">eserciti</span></div>',()=>{eseNodo=n;eseAperto=null;setTab('ese')})}}}
 async function modEse(id,dati){const {error}=await db.rpc('tattica_modifica_esercito',{p_id:+id,p_dati:dati});eseMsg=error?'⚠️ Non salvato: '+error.message:'';if(error)render();await caricaEserciti()}
 function eseCard(e){const p=e._p,ap=eseAperto===e.id;
   let h='<div class="ui '+(e.lato==='unk'?'':esc(e.lato))+(ap?' sel':'')+'" data-e="'+e.id+'"><div class="t"><span>⚔ '+esc(e.nome)+'</span><span class="pill '+esc(e.lato)+'">'+esc(LATI_E[e.lato]||'Non so')+'</span></div>'+
@@ -626,6 +658,7 @@ function eseCard(e){const p=e._p,ap=eseAperto===e.id;
   if(ap){const zone=Object.keys(CAPITALI).sort((a,b)=>a.localeCompare(b));
     h+='<div class="f" style="margin-top:8px" data-stop="1">'+
       '<label>Schieramento<select data-ek="lato">'+Object.entries(LATI_E).map(([k,v])=>'<option value="'+k+'"'+(k===e.lato?' selected':'')+'>'+v+'</option>').join('')+'</select></label>'+
+      (()=>{if(!coloriMiei())return '';const cc=colE(e),scelto=!!COLE[e.id];return '<label>Colore sulla tua mappa (lo vedi solo tu)<span class="row" style="gap:6px;flex-wrap:nowrap"><input type="color" data-ecol="1" value="'+cc+'" style="width:46px;min-height:36px;padding:2px" aria-label="Colore dell’esercito"><span class="row" style="gap:3px">'+PALETTE.map(c=>'<button type="button" data-ec="'+c+'" title="'+c+'" style="width:18px;height:18px;border-radius:50%;border:2px solid '+(scelto&&cc.toLowerCase()===c?'var(--gold)':'#1f160a')+';background:'+c+';cursor:pointer;padding:0"></button>').join('')+'</span>'+(scelto?'<button type="button" class="btn sm" data-ec="">Nessuno</button>':'')+'</span></label>'})()+
       (puoCaricare?'<label>Zona di provenienza<select data-ek="zona"><option value="">Non si sa</option>'+zone.map(z=>'<option'+(z===e.zona?' selected':'')+'>'+esc(z)+'</option>').join('')+'</select></label>':'')+
       (()=>{const cc=e.zona?Object.keys(G.t).filter(id=>PROV_DI(id)===e.zona).sort((a,b)=>townName(a).localeCompare(townName(b))):[];
         return '<label>Città dove si trova'+(e.zona?'<select data-ek="pos"><option value="">'+(e.pos&&!cc.includes(String(e.pos))?'Altrove ('+esc(townName(e.pos)||('nodo '+e.pos))+')':'Scegli una città di '+esc(e.zona))+'</option>'+cc.map(id=>'<option value="'+id+'"'+(String(e.pos)===id?' selected':'')+'>'+esc(townName(id))+(CAPITALI[e.zona]===id?' (capitale)':'')+'</option>').join('')+'</select>':'<span class="muted" style="display:block">Scegli prima la zona di provenienza, poi qui compaiono le sue città.</span>')+'</label>'})()+
@@ -635,6 +668,9 @@ function eseCard(e){const p=e._p,ap=eseAperto===e.id;
 function bindEse(){
   pane.querySelectorAll('[data-e]').forEach(c=>c.addEventListener('click',ev=>{if(ev.target.closest('[data-stop]'))return;const id=+c.dataset.e;eseAperto=eseAperto===id?null:id;const e=ESE.find(x=>x.id===id);if(eseAperto&&e&&e._p.nodo)map.panTo(ll(e._p.nodo));render()}));
   pane.querySelectorAll('[data-ek]').forEach(el=>el.addEventListener('change',()=>{const id=+el.closest('[data-e]').dataset.e;if(el.dataset.ek==='pos'){if(!el.value)return;el.blur();eseNodo=null;modEse(id,{pos:el.value}).then(()=>map.flyTo(ll(el.value),5.6));return}if(el.dataset.ek==='zona'||el.dataset.ek==='lato')el.blur();modEse(id,{[el.dataset.ek]:el.value})}));
+  const colora=(el,c)=>{const id=+el.closest('[data-e]').dataset.e;el.blur();coloraEse(id,c||null)};
+  pane.querySelectorAll('[data-ec]').forEach(b=>b.addEventListener('click',()=>colora(b,b.dataset.ec)));
+  pane.querySelectorAll('[data-ecol]').forEach(el=>el.addEventListener('change',()=>colora(el,el.value)));
   pane.querySelectorAll('[data-ea]').forEach(b=>b.addEventListener('click',()=>{const id=+b.closest('[data-e]').dataset.e,e=ESE.find(x=>x.id===id);if(!e)return;
     if(b.dataset.ea==='vai'&&e._p.nodo){map.flyTo(ll(e._p.nodo),5.7)}
     if(b.dataset.ea==='sposta'){mode='ese:'+id;setHint('Tocca il nodo dove si trova '+e.nome)}
@@ -772,12 +808,12 @@ const gate=(t,html)=>{document.getElementById('gate').classList.remove('nascosto
   if(ioAdmin){const sv=document.getElementById('selVista');sv.classList.remove('nascosto');
     const au=await db.rpc('tattica_autori');for(const r of au.data||[]){AUT[r.id]=r.nome;if(r.id!==mioId)sv.insertAdjacentHTML('beforeend','<option value="'+esc(r.id)+'">Mappa di '+esc(r.nome)+'</option>')}
     try{const v=localStorage.getItem('tattica_vista');if(v&&[...sv.options].some(o=>o.value===v))vista=v}catch(e){}sv.value=vista;
-    sv.addEventListener('change',()=>{vista=sv.value;try{localStorage.setItem('tattica_vista',vista)}catch(e){}sel=null;gX.clearLayers();caricaUnita().then(()=>render())})}
+    sv.addEventListener('change',()=>{vista=sv.value;try{localStorage.setItem('tattica_vista',vista)}catch(e){}sel=null;gX.clearLayers();caricaUnita().then(()=>{caricaColoriEse();render()})})}
   document.getElementById('gate').classList.add('nascosto');
   if(puoPed){document.getElementById('tabPed').classList.remove('nascosto');document.getElementById('lPed').classList.remove('nascosto')}
   map.invalidateSize();render();
   const vaiHash=()=>{const m=/^#nodo-(\d+)$/.exec(location.hash);if(m&&P[m[1]]){map.setView(ll(m[1]),6.7);nodeClick(m[1])}};vaiHash();window.addEventListener('hashchange',vaiHash);
-  await caricaUnita();caricaPed();caricaGC();caricaEserciti();
+  await caricaUnita();caricaPed();caricaGC();caricaEserciti().then(caricaColoriEse);
   db.channel('tattica_eserciti').on('postgres_changes',{event:'*',schema:'public',table:'tattica_eserciti'},()=>{clearTimeout(window.__re);window.__re=setTimeout(caricaEserciti,400)}).subscribe();
   setInterval(caricaEserciti,5*60*1000);
   db.channel('tattica').on('postgres_changes',{event:'*',schema:'public',table:'tattica_unita'},()=>{clearTimeout(window.__rt);window.__rt=setTimeout(caricaUnita,400)}).subscribe();
