@@ -102,7 +102,22 @@ aside{background:var(--panel);border-left:1px solid var(--line);display:flex;fle
 .maniglia{position:absolute;z-index:600;right:10px;bottom:22px;display:none;max-width:calc(100% - 20px);background:rgba(31,22,10,.95);border:1px solid var(--gold);color:var(--gold);border-radius:20px;padding:8px 14px;font:600 14px 'Source Sans 3',sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.5);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .app.chiuso{grid-template-columns:minmax(0,1fr) 0}.app.chiuso aside{display:none}.app.chiuso .maniglia{display:block}
 #liv{display:none}
-.top .chip.livelli{flex-wrap:wrap;row-gap:4px;padding-top:4px;padding-bottom:4px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{background:transparent;border:0;border-left:1px solid var(--line);padding:0 12px;min-height:34px;cursor:pointer;color:var(--mute);font-weight:600}
+.seg button:first-child{border-left:0}.seg button[aria-pressed=true]{background:var(--gold);color:#1b1207}
+.seg button:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+.tappe{display:grid;gap:6px;margin-top:12px}
+.tappa{display:flex;gap:6px;align-items:center}
+.tappa>input{flex:1;background:#140e05;border:1px solid var(--line);border-radius:8px;min-height:36px;padding:4px 8px;font-size:15px;color:var(--ink)}
+.tappa .pin{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:800 11px/1 sans-serif;color:#1f160a}
+.tappa .btn.sm{min-height:34px;padding:0 8px}.tappa .btn:disabled{opacity:.35;cursor:default}
+.tappa .gs{display:flex;align-items:center;gap:2px;color:var(--mute);font-size:12px}
+.tappa .gs input{width:42px;background:#140e05;border:1px solid var(--line);border-radius:6px;min-height:34px;padding:2px 4px;color:var(--ink);font-size:14px}
+.notte{transform:translate(-50%,-50%);min-width:18px;height:18px;border-radius:9px;background:#e8bf6a;color:#1f160a;font:800 10px/14px 'Source Sans 3',sans-serif;text-align:center;border:2px solid #1f160a;padding:0 3px;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.6)}
+.notte.fuori{background:#e0503f;color:#fff}
+.top{flex-wrap:nowrap;align-items:flex-start}
+.top>.chip{flex:none}
+.top .chip.livelli{flex:0 1 auto;flex-wrap:wrap;row-gap:4px;padding-top:4px;padding-bottom:4px}
 .top .chip.livelli label{white-space:nowrap}
 @media(max-width:820px){
  .app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 46vh}
@@ -196,6 +211,39 @@ const label=id=>townName(id)||(()=>{const v=vicine(String(id));return 'Nodo '+id
 const perChiave={};for(const id in G.t)perChiave[chiave(G.t[id][0])]=id;
 function bfs(src){const d={[src]:0},par={},q=[String(src)];for(let i=0;i<q.length;i++){const u=q[i];for(const v of adj[u]||[])if(!(v in d)){d[v]=d[u]+1;par[v]=u;q.push(v)}}return{d,par}}
 function path(a,b){a=String(a);b=String(b);const {d,par}=bfs(a);if(!(b in d))return null;const p=[b];while(p[0]!==a)p.unshift(par[p[0]]);return p}
+/* itinerari: partenza, soste, arrivo; a ogni giorno si fanno da 1 a J salti e si dorme dove ci si ferma */
+const isC=id=>!!G.t[id];
+const CAMM={};
+function cammini(u,J){const k=u+'|'+J;if(CAMM[k])return CAMM[k];const out=[];
+  (function rec(p){if(p.length>1)out.push(p.slice(1));if(p.length>J)return;for(const v of adj[p[p.length-1]]||[])if(!p.includes(v))rec(p.concat(v))})([u]);
+  return CAMM[k]=out}
+/* chiave da confrontare: più piccola è meglio */
+const CHIAVE={veloce:s=>[s.g,s.salti,s.notti,-s.citta],citta:s=>[s.notti,s.g,-s.citta,s.salti]};
+const meglio=(a,b,f)=>{const x=f(a),y=f(b);for(let i=0;i<x.length;i++){if(x[i]!==y[i])return x[i]<y[i]}return false};
+function tratta(a,b,J,modo,extra){a=String(a);b=String(b);
+  if(a===b)return{giorni:[],salti:0,notti:0};
+  const ds=bfs(a).d;if(!(b in ds))return null;const dt=bfs(b).d;
+  const min=Math.ceil(ds[b]/J),D=min+(modo==='citta'?(+extra||0):0),f=CHIAVE[modo]||CHIAVE.veloce;
+  let cur=new Map([[a,{v:a,g:0,salti:0,notti:0,citta:0,prev:null,w:null}]]),fine=null;
+  for(let k=1;k<=D&&cur.size;k++){const nx=new Map();
+    for(const st of cur.values())for(const w of cammini(st.v,J)){const v=w[w.length-1];
+      const ib=w.indexOf(b);if(ib>=0&&ib<w.length-1)continue;
+      if(!(v in dt)||dt[v]>(D-k)*J)continue;
+      const ns={v,g:k,salti:st.salti+w.length,notti:st.notti+(v!==b&&!isC(v)?1:0),citta:st.citta+w.filter(isC).length,prev:st,w};
+      if(v===b){if(!fine||meglio(ns,fine,f))fine=ns;continue}
+      const o=nx.get(v);if(!o||meglio(ns,o,f))nx.set(v,ns)}
+    cur=nx}
+  if(!fine)return null;
+  const giorni=[];for(let s=fine;s.prev;s=s.prev)giorni.unshift({da:s.prev.v,a:s.v,w:s.w});
+  return{giorni,salti:fine.salti,notti:fine.notti}}
+const ICACHE=new Map();
+function itinerario(punti,J,modo,extra){const key=JSON.stringify([punti,J,modo,extra]);if(ICACHE.has(key))return ICACHE.get(key);
+  let r={tratte:[],giorni:0,salti:0,notti:0,citta:new Set(),errore:null};
+  for(let i=0;i+1<punti.length;i++){const t=tratta(punti[i],punti[i+1],J,modo,extra);
+    if(!t){r.errore=i;break}
+    r.tratte.push(t);r.giorni+=t.giorni.length;r.salti+=t.salti;r.notti+=t.notti;
+    if(isC(punti[i]))r.citta.add(String(punti[i]));for(const d of t.giorni)for(const n of d.w)if(isC(n))r.citta.add(n)}
+  if(ICACHE.size>60)ICACHE.clear();ICACHE.set(key,r);return r}
 
 /* mappa */
 const map=L.map('map',{crs:L.CRS.Simple,minZoom:1.5,maxZoom:9.25,zoomSnap:.25,zoomDelta:.5,preferCanvas:true,attributionControl:false,renderer:L.canvas({padding:.3,tolerance:7})});
@@ -259,21 +307,31 @@ document.getElementById('towns').innerHTML=tlist.map(([id,t])=>'<option value="'
 document.getElementById('q').addEventListener('change',e=>{const v=chiave(e.target.value);const f=tlist.find(([,t])=>chiave(t[0])===v)||tlist.find(([,t])=>chiave(t[0]).startsWith(v));if(f){map.flyTo(ll(f[0]),5.7);nodeClick(f[0])}});
 
 /* stato */
-let units=[],tuttiU=[],AUT={},vista='mia',mioId=null,peds=[],sel=null,mode=null,route={a:null,b:null},curNode=null,tab='units',db=null,puoPed=false,ioAdmin=false,GC={},ultimoCambio='';
+let units=[],tuttiU=[],AUT={},vista='mia',mioId=null,peds=[],sel=null,mode=null,route={a:null,b:null,soste:[]},curNode=null,tab='units',db=null,puoPed=false,ioAdmin=false,GC={},ultimoCambio='';
+let VIAGGIO={j:2,modo:'veloce',extra:2};
+try{const v=JSON.parse(localStorage.getItem('tattica_viaggio')||'{}');if(v.j==2||v.j==3)VIAGGIO.j=+v.j;if(v.modo==='veloce'||v.modo==='citta')VIAGGIO.modo=v.modo;if(+v.extra>=0&&+v.extra<=5)VIAGGIO.extra=Math.floor(+v.extra)}catch(e){}
+try{const r=JSON.parse(localStorage.getItem('tattica_itin')||'null');if(r&&typeof r==='object')route={a:P[r.a]?String(r.a):null,b:P[r.b]?String(r.b):null,soste:(Array.isArray(r.soste)?r.soste:[]).filter(x=>x&&P[x.id]).map(x=>({id:String(x.id),g:Math.max(0,Math.min(30,Math.floor(+x.g)||0))}))}}catch(e){}
 const uid=()=>(Date.now().toString(36)+Math.random().toString(36).slice(2,8)).replace(/[^a-z0-9]/g,'');
 function jumps(u){return +u.salti||(u.tipo==='Personaggio'?(u.abbo?3:2):2)}
 function eta(u){if(!u.pos||!u.dest)return null;const p=path(u.pos,u.dest);if(!p)return null;const j=p.length-1;return{j,days:Math.ceil(j/jumps(u)),p}}
 const pedNodo=p=>p.citta?perChiave[chiave(p.citta)]:null;
 
+const LATOC={ally:'#4d93e0',foe:'#e0503f',neu:'#a9a9a0'};
+const colU=u=>/^#[0-9a-f]{6}$/i.test(u.colore||'')?u.colore:(LATOC[u.lato]||LATOC.neu);
+const PALETTE=['#4d93e0','#e0503f','#5fc27a','#e8bf6a','#b06ad8','#e8893a','#3ac8c0','#f2f2f2','#222222','#d85a9b'];
+const BANDIERE=RG.filter(r=>r.regno>=0).map(r=>[String(r.id),r.nome]).sort((a,b)=>a[1].localeCompare(b[1]));BANDIERE.push(['100','Città franca']);
+const flag=(u,px)=>u.bandiera!==''&&u.bandiera!=null&&/^\d+$/.test(String(u.bandiera))?'<img src="'+STEMMA(+u.bandiera)+'" alt="" title="'+esc((BANDIERE.find(b=>b[0]===String(u.bandiera))||['',''])[1])+'" style="width:'+px+'px;height:'+px+'px;vertical-align:-3px;margin-right:3px">':'';
+const chiusi=new Set();
+function clicUnita(id,eraAperta){if(eraAperta){chiusi.add(id);if(sel===id){sel=null;gX.clearLayers();render()}drawUnits()}else{chiusi.delete(id);selUnit(id)}}
 function drawUnits(){
   gU.clearLayers();const at={};
   for(const u of units){if(!u.pos||!P[u.pos])continue;
     const k=at[u.pos]=(at[u.pos]||0)+1;
-    const full=map.getZoom()-ZO>=6.5||sel===u.id;
-    const html=!full?'<div class="card mini '+esc(u.lato)+'"><b>'+esc((u.nome||'?').slice(0,14))+'</b> · '+esc(u.soldati||'?')+'</div>':'<div class="card '+esc(u.lato)+(sel===u.id?' sel':'')+'"><b>'+esc(u.nome||'Senza nome')+'</b>'+(u.capo?'<div class="l">Capo: '+esc(u.capo)+'</div>':'')+'<div class="r"><span>'+esc(u.soldati||'?')+' soldati</span><span class="tag">'+esc(u.stato)+'</span></div><div class="r"><span class="l">'+esc(u.tipo)+' · '+esc(LATI[u.lato]||'')+'</span><span class="stars">'+'★'.repeat(+u.stelle||0)+'</span></div></div>';
-    L.marker(ll(u.pos),{zIndexOffset:1000,icon:L.divIcon({className:'',html,iconSize:null,iconAnchor:[-12,(k-1)*(full?-46:-18)+(full?22:8)]})}).on('click',()=>selUnit(u.id)).addTo(gU);
-    L.circleMarker(ll(u.pos),{radius:9,color:u.lato==='foe'?'#e0503f':u.lato==='ally'?'#4d93e0':'#a9a9a0',weight:3,fill:false,interactive:false}).addTo(gU);
-    const e=eta(u);if(e)L.polyline(e.p.map(ll),{color:u.lato==='foe'?'#e0503f':'#4d93e0',weight:3,dashArray:'6 6',opacity:.9,interactive:false}).addTo(gU);
+    const full=(map.getZoom()-ZO>=6.5&&!chiusi.has(u.id))||sel===u.id,cu=colU(u);
+    const html=!full?'<div class="card mini '+esc(u.lato)+'" style="border-left-color:'+cu+'">'+flag(u,14)+'<b>'+esc((u.nome||'?').slice(0,14))+'</b> · '+esc(u.soldati||'?')+'</div>':'<div class="card '+esc(u.lato)+(sel===u.id?' sel':'')+'" style="border-left-color:'+cu+'"><b>'+flag(u,15)+esc(u.nome||'Senza nome')+'</b>'+(u.capo?'<div class="l">Capo: '+esc(u.capo)+'</div>':'')+'<div class="r"><span>'+esc(u.soldati||'?')+' soldati</span><span class="tag">'+esc(u.stato)+'</span></div><div class="r"><span class="l">'+esc(u.tipo)+' · '+esc(LATI[u.lato]||'')+'</span><span class="stars">'+'★'.repeat(+u.stelle||0)+'</span></div></div>';
+    L.marker(ll(u.pos),{zIndexOffset:1000,icon:L.divIcon({className:'',html,iconSize:null,iconAnchor:[-12,(k-1)*(full?-46:-18)+(full?22:8)]})}).on('click',()=>clicUnita(u.id,full)).addTo(gU);
+    L.circleMarker(ll(u.pos),{radius:9,color:cu,weight:3,fill:false,interactive:false}).addTo(gU);
+    const e=eta(u);if(e)L.polyline(e.p.map(ll),{color:cu,weight:3,dashArray:'6 6',opacity:.9,interactive:false}).addTo(gU);
   }
 }
 function drawPeds(){
@@ -301,16 +359,24 @@ map.on('click',()=>document.querySelector('.top').classList.remove('aperto'));
 function nodeClick(id){
   MAN.textContent='▲ '+(G.t[id]?G.t[id][0]:'Nodo '+id)+' · apri scheda';
   if(mode){const [k,v]=mode.split(':');mode=null;setHint('');
-    if(k==='a'||k==='b'){route[k]=id;drawRoute();setTab('route');return}
+    if(k==='a'||k==='b'){route[k]=id;salvaItin();setTab('route');return}
+    if(k==='s'){if(v==='')route.soste.push({id,g:0});else if(route.soste[+v])route.soste[+v].id=id;salvaItin();setTab('route');return}
     const u=units.find(x=>x.id===v);if(u){if(k==='pos')u.pos=id;if(k==='dest')u.dest=id;save(u);sel=u.id;showRange(u);drawUnits();setTab('units')}return}
   curNode=id;setTab('node');try{history.replaceState(null,'','#nodo-'+id)}catch(e){}
   map.openTooltip(L.tooltip({className:'nt',direction:'top',offset:[0,-8]}).setLatLng(ll(id)).setContent(esc(G.t[id]?G.t[id][0]:'Nodo '+id)));
 }
+const puntiItin=()=>route.a&&route.b?[route.a,...route.soste.map(x=>x.id),route.b]:null;
+const calcItin=(modo)=>{const pts=puntiItin();return pts?itinerario(pts,VIAGGIO.j,modo||VIAGGIO.modo,VIAGGIO.extra):null};
+function salvaItin(){try{localStorage.setItem('tattica_itin',JSON.stringify(route));localStorage.setItem('tattica_viaggio',JSON.stringify(VIAGGIO))}catch(e){}}
 function drawRoute(){
-  gX.clearLayers();
-  if(route.a)L.circleMarker(ll(route.a),{radius:12,color:'#5fc27a',weight:3,fill:false}).addTo(gX);
-  if(route.b)L.circleMarker(ll(route.b),{radius:12,color:'#e0503f',weight:3,fill:false}).addTo(gX);
-  if(route.a&&route.b){const p=path(route.a,route.b);if(p)L.polyline(p.map(ll),{color:'#e8bf6a',weight:5,opacity:.9}).addTo(gX)}
+  gX.clearLayers();const pts=puntiItin(),r=calcItin();
+  if(r){const linea=[pts[0]];let g=0;
+    r.tratte.forEach((t,i)=>{t.giorni.forEach((d,k)=>{linea.push(...d.w);g++;
+        if(k<t.giorni.length-1)L.marker(ll(d.a),{zIndexOffset:800,interactive:false,icon:L.divIcon({className:'',html:'<div class="notte'+(isC(d.a)?'':' fuori')+'" title="Notte del giorno '+g+'">'+g+'</div>',iconSize:[0,0]})}).addTo(gX)});
+      if(route.soste[i])g+=+route.soste[i].g||0});
+    if(linea.length>1)L.polyline(linea.map(ll),{color:'#e8bf6a',weight:5,opacity:.9,interactive:false}).addTo(gX)}
+  const anello=(id,col,txt)=>{L.circleMarker(ll(id),{radius:12,color:col,weight:3,fill:false,interactive:false}).addTo(gX);if(txt)L.marker(ll(id),{zIndexOffset:850,interactive:false,icon:L.divIcon({className:'',html:'<div class="notte" style="background:'+col+';transform:translate(6px,-26px)">'+txt+'</div>',iconSize:[0,0]})}).addTo(gX)};
+  if(route.a)anello(route.a,'#5fc27a');route.soste.forEach((x,i)=>anello(x.id,'#c77dff','S'+(i+1)));if(route.b)anello(route.b,'#e0503f');
 }
 
 /* pannelli */
@@ -336,25 +402,58 @@ function render(){
     '<p class="muted">Collegato a un salto:</p><div class="row vicini">'+near+'</div>'+
     (hp.length?'<p class="muted" style="margin-top:12px">Pedinati visti qui:</p><div class="ul">'+hp.map(pedCard).join('')+'</div>':'')+
     (here.length?'<p class="muted" style="margin-top:12px">Unità qui:</p><div class="ul">'+here.map(uCard).join('')+'</div>':'')+
-    '<div class="row" style="margin-top:10px"><button class="btn sm" id="lk">🔗 Copia link del nodo</button><span class="muted" id="lkm"></span></div>'+'<div class="row" style="margin-top:14px"><button class="btn pri" id="nu">Nuova unità qui</button><button class="btn" id="ra">Partenza</button><button class="btn" id="rb">Arrivo</button></div>';
+    '<div class="row" style="margin-top:10px"><button class="btn sm" id="lk">🔗 Copia link del nodo</button><span class="muted" id="lkm"></span></div>'+'<div class="row" style="margin-top:14px"><button class="btn pri" id="nu">Nuova unità qui</button><button class="btn" id="ra">Partenza</button><button class="btn" id="rs">Sosta</button><button class="btn" id="rb">Arrivo</button></div>';
     pane.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{curNode=b.dataset.go;map.panTo(ll(curNode));render()}));
     document.getElementById('nu').onclick=()=>{const u=blank();u.pos=curNode;units.push(u);tuttiU.push(u);sel=u.id;save(u);drawUnits();showRange(u);setTab('units')};
     document.getElementById('lk').onclick=async()=>{const u=location.origin+location.pathname+'#nodo-'+curNode;try{await navigator.clipboard.writeText(u);document.getElementById('lkm').textContent='Copiato: '+u}catch(e){document.getElementById('lkm').textContent=u}};
-    document.getElementById('ra').onclick=()=>{route.a=curNode;drawRoute();setTab('route')};
-    document.getElementById('rb').onclick=()=>{route.b=curNode;drawRoute();setTab('route')};
+    document.getElementById('ra').onclick=()=>{route.a=curNode;salvaItin();setTab('route')};
+    document.getElementById('rs').onclick=()=>{route.soste.push({id:curNode,g:0});salvaItin();setTab('route')};
+    document.getElementById('rb').onclick=()=>{route.b=curNode;salvaItin();setTab('route')};
     bindCards();return}
   if(tab==='route'){
-    let h='<p class="muted">Scegli partenza e arrivo. Ogni strada tra due nodi vale un salto: 3 al giorno con l’abbonamento, 2 senza e per gli eserciti.</p><div class="row"><button class="btn" id="pa">Partenza: '+esc(route.a?label(route.a):'scegli sulla mappa')+'</button><button class="btn" id="pb">Arrivo: '+esc(route.b?label(route.b):'scegli sulla mappa')+'</button></div>';
-    if(route.a&&route.b){const p=path(route.a,route.b);
-      if(!p)h+='<p class="empty" style="margin-top:12px">Non c’è una strada di terra tra questi due luoghi: sono su reti separate, per esempio un’isola.</p>';
-      else{const j=p.length-1;
-        h+='<div class="g2" style="margin-top:14px"><div><div class="big">'+j+'</div><div class="muted">salti</div></div><div><div class="big">'+Math.ceil(j/3)+' / '+Math.ceil(j/2)+'</div><div class="muted">giorni a 3 salti / a 2 salti</div></div></div>';
-        h+='<p class="muted" style="margin-top:12px">Tappe a 2 salti al giorno</p>'+p.map((id,i)=>'<div class="stop"><span class="d">'+(i===0?'Via':(i%2===0||i===j)?'G'+Math.ceil(i/2):'')+'</span><span>'+esc(label(id))+'</span></div>').join('')}}
-    h+='<div class="row" style="margin-top:12px"><button class="btn sm" id="pr">Azzera</button></div>';
-    pane.innerHTML=h;
-    document.getElementById('pa').onclick=()=>{mode='a:';setHint('Tocca il nodo di partenza')};
-    document.getElementById('pb').onclick=()=>{mode='b:';setHint('Tocca il nodo di arrivo')};
-    document.getElementById('pr').onclick=()=>{route={a:null,b:null};gX.clearLayers();render()};return}
+    const breve=n=>isC(n)?'<b>'+esc(townName(n))+'</b>':'<span class="muted">nodo '+esc(n)+'</span>';
+    const seg=(attr,val,lista)=>'<span class="seg">'+lista.map(([v,t])=>'<button type="button" data-'+attr+'="'+v+'" aria-pressed="'+(String(val)===String(v))+'">'+t+'</button>').join('')+'</span>';
+    const riga=(pin,col,chiaveP,id,pick,extra)=>'<div class="tappa"><span class="pin" style="background:'+col+'">'+pin+'</span><input data-p="'+chiaveP+'" value="'+esc(id?label(id):'')+'" list="towns" placeholder="Città o numero di nodo" autocomplete="off" aria-label="'+(chiaveP==='a'?'Partenza':chiaveP==='b'?'Arrivo':'Sosta')+'"><button type="button" class="btn sm" data-pick="'+pick+'" title="Scegli sulla mappa">📍</button>'+(extra||'')+'</div>';
+    let h='<p class="muted">Ogni strada tra due nodi vale un salto. Ogni giorno si fanno al massimo 2 o 3 salti e si passa la notte dove ci si ferma: meglio in una città che sulla strada.</p>'+
+      '<div class="row" style="margin-top:8px"><span class="muted" style="width:90px">Salti al giorno</span>'+seg('j',VIAGGIO.j,[[2,'2 nodi'],[3,'3 nodi']])+'</div>'+
+      '<div class="row" style="margin-top:6px"><span class="muted" style="width:90px">Percorso</span>'+seg('m',VIAGGIO.modo,[['veloce','Più veloce'],['citta','Più città']])+'</div>'+
+      (VIAGGIO.modo==='citta'?'<div class="row" style="margin-top:6px"><span class="muted" style="width:90px">Giorni in più</span><select id="itX" style="background:#140e05;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:4px 6px" aria-label="Giorni in più accettati per ogni tratta">'+[0,1,2,3,4,5].map(n=>'<option value="'+n+'"'+(n===VIAGGIO.extra?' selected':'')+'>'+(n?'fino a '+n+' per tratta':'nessuno')+'</option>').join('')+'</select></div><p class="muted" style="margin:4px 0 0">Cerca di passare ogni notte in una città e di toccarne il più possibile, accettando qualche giorno in più.</p>':'')+
+      '<div class="tappe">'+riga('A','#5fc27a','a',route.a,'a:')+
+      route.soste.map((x,i)=>riga('S'+(i+1),'#c77dff','s'+i,x.id,'s:'+i,'<label class="gs" title="Giorni fermi alla sosta"><input type="number" min="0" max="30" data-sg="'+i+'" value="'+(+x.g||0)+'" aria-label="Giorni fermi alla sosta '+(i+1)+'">g</label><button type="button" class="btn sm" data-su="'+i+'" title="Sposta su"'+(i?'':' disabled')+'>↑</button><button type="button" class="btn sm" data-sx="'+i+'" title="Togli la sosta">✕</button>')).join('')+
+      '<div class="tappa"><span class="pin" style="background:#3a2a12;color:#c77dff">+</span><input id="itN" list="towns" placeholder="Aggiungi una sosta: città o nodo" autocomplete="off" aria-label="Aggiungi una sosta"><button type="button" class="btn sm" data-pick="s:" title="Scegli sulla mappa">📍</button></div>'+
+      riga('B','#e0503f','b',route.b,'b:')+'</div>'+
+      '<div class="row" style="margin-top:8px"><button class="btn sm" id="pinv">⇅ Inverti</button><button class="btn sm" id="pr">Azzera</button><span class="muted" id="itM"></span></div>';
+    const pts=puntiItin();
+    if(pts){const r=calcItin();
+      if(r.errore!=null)h+='<p class="empty" style="margin-top:12px">Non c’è una strada di terra tra '+esc(label(pts[r.errore]))+' e '+esc(label(pts[r.errore+1]))+': sono su reti separate, per esempio un’isola.</p>';
+      else{const fermi=route.soste.reduce((a,x)=>a+(+x.g||0),0),tot=r.giorni+fermi;
+        h+='<div class="g2" style="margin-top:14px"><div><div class="big">'+tot+'</div><div class="muted">giorni'+(fermi?' ('+r.giorni+' di viaggio + '+fermi+' di sosta)':'')+'</div></div><div><div class="big">'+r.salti+'</div><div class="muted">salti</div></div><div><div class="big" style="color:'+(r.notti?'#ff8f7f':'var(--gold)')+'">'+r.notti+'</div><div class="muted">notti fuori città</div></div><div><div class="big">'+r.citta.size+'</div><div class="muted">città toccate</div></div></div>';
+        const v=calcItin('veloce'),c=calcItin('citta');
+        if(v.errore==null&&c.errore==null&&(v.giorni!==c.giorni||v.notti!==c.notti||v.citta.size!==c.citta.size))
+          h+='<p class="muted" style="margin-top:10px">Confronto: più veloce '+v.giorni+' g, '+v.notti+' notti fuori, '+v.citta.size+' città · più città '+c.giorni+' g, '+c.notti+' notti fuori, '+c.citta.size+' città'+(VIAGGIO.modo==='citta'?'':' (con fino a '+VIAGGIO.extra+' giorni in più per tratta)')+'</p>';
+        h+='<p class="muted" style="margin-top:12px">Giorno per giorno</p><div class="stop"><span class="d">Via</span><span>'+esc(label(pts[0]))+'</span></div>';let g=0;
+        r.tratte.forEach((t,i)=>{t.giorni.forEach((d,k)=>{g++;const ult=k===t.giorni.length-1,sosta=ult&&i<route.soste.length,fin=ult&&!sosta;
+            h+='<div class="stop"><span class="d">G'+g+'</span><span>'+d.w.map(breve).join(' › ')+'<br><span class="muted">'+(fin?'🏁 Arrivo':sosta?'⛺ Sosta '+(i+1)+(+route.soste[i].g?' · fermi '+route.soste[i].g+' g':''):isC(d.a)?'Notte in città':'<span style="color:#ff8f7f">⚠ Notte sulla strada</span>')+' · '+d.w.length+' salt'+(d.w.length===1?'o':'i')+'</span></span></div>'});
+          if(i<route.soste.length&&+route.soste[i].g){const n=+route.soste[i].g;h+='<div class="stop"><span class="d">G'+(g+1)+(n>1?'–'+(g+n):'')+'</span><span class="muted">Fermi a '+esc(label(route.soste[i].id))+'</span></div>';g+=n}})}}
+    else h+='<p class="empty" style="margin-top:12px">Scegli partenza e arrivo: scrivi il nome di una città o il numero di un nodo, oppure premi 📍 e tocca la mappa. Puoi aggiungere quante soste vuoi, anche dalla scheda Luogo.</p>';
+    pane.innerHTML=h;drawRoute();
+    const msg=t=>{const m=document.getElementById('itM');if(m)m.textContent=t};
+    const cambia=()=>{salvaItin();render()};
+    pane.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{VIAGGIO.j=+b.dataset.j;cambia()});
+    pane.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{VIAGGIO.modo=b.dataset.m;cambia()});
+    const ix=document.getElementById('itX');if(ix)ix.onchange=()=>{VIAGGIO.extra=+ix.value;cambia()};
+    pane.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{mode=b.dataset.pick;const k=mode[0];setHint(k==='a'?'Tocca il nodo di partenza':k==='b'?'Tocca il nodo di arrivo':'Tocca il nodo della sosta')});
+    pane.querySelectorAll('[data-p]').forEach(el=>el.onchange=()=>{const k=el.dataset.p,v=el.value.trim();
+      if(!v&&k[0]==='s'){route.soste.splice(+k.slice(1),1);return cambia()}
+      if(!v){route[k]=null;return cambia()}
+      const id=posDaTesto(v);if(!id){msg('⚠️ Luogo non trovato: '+v);return}
+      if(k[0]==='s')route.soste[+k.slice(1)].id=id;else route[k]=id;cambia()});
+    const nn=document.getElementById('itN');nn.onchange=()=>{const v=nn.value.trim();if(!v)return;const id=posDaTesto(v);if(!id){msg('⚠️ Luogo non trovato: '+v);return}route.soste.push({id,g:0});cambia()};
+    pane.querySelectorAll('[data-sg]').forEach(el=>el.onchange=()=>{route.soste[+el.dataset.sg].g=Math.max(0,Math.min(30,Math.floor(+el.value)||0));cambia()});
+    pane.querySelectorAll('[data-su]').forEach(b=>b.onclick=()=>{const i=+b.dataset.su;if(i>0){[route.soste[i-1],route.soste[i]]=[route.soste[i],route.soste[i-1]];cambia()}});
+    pane.querySelectorAll('[data-sx]').forEach(b=>b.onclick=()=>{route.soste.splice(+b.dataset.sx,1);cambia()});
+    document.getElementById('pinv').onclick=()=>{[route.a,route.b]=[route.b,route.a];route.soste.reverse();cambia()};
+    document.getElementById('pr').onclick=()=>{route={a:null,b:null,soste:[]};mode=null;setHint('');cambia()};return}
   if(tab==='reinf'){
     const r=units.filter(u=>u.dest||u.giorni!=='').map(u=>({u,e:eta(u)})).sort((a,b)=>((a.e?.days??+a.u.giorni)||99)-((b.e?.days??+b.u.giorni)||99));
     pane.innerHTML='<p class="muted">Unità con una destinazione: i giorni si calcolano dalla strada più corta e dai salti al giorno.</p>'+(r.length?'<div class="ul">'+r.map(({u,e})=>'<div class="ui '+esc(u.lato)+'" data-u="'+esc(u.id)+'"><div class="t"><span>'+esc(u.soldati||'?')+' · '+esc(u.nome)+'</span><span style="color:var(--gold)">'+(e?'in '+e.days+' g':(u.giorni!==''?'in '+esc(u.giorni)+' g':'data da definire'))+'</span></div><div class="muted">'+esc(u.pos?label(u.pos):'?')+' → '+esc(u.dest?label(u.dest):'?')+(e?' · '+e.j+' salti':'')+'</div></div>').join('')+'</div>':'<p class="empty">Nessun rinforzo in arrivo. Dai una destinazione a un’unità per vederla qui.</p>');
@@ -377,7 +476,7 @@ function render(){
   if(u)bindForm(u);bindCards();
 }
 const diChi=u=>ioAdmin&&u._aut&&u._aut!==mioId?' <span class="tag">di '+esc(AUT[u._aut]||'?')+'</span>':'';
-function uCard(u){const e=eta(u);return '<div class="ui '+esc(u.lato)+(sel===u.id?' sel':'')+'" data-u="'+esc(u.id)+'"><div class="t"><span>'+esc(u.nome||'Senza nome')+diChi(u)+'</span><span class="stars">'+'★'.repeat(+u.stelle||0)+'</span></div><div class="muted">'+esc(u.tipo)+' · '+esc(u.soldati||'?')+' soldati · '+esc(u.stato)+' · '+esc(LATI[u.lato])+'</div><div class="muted">'+esc(u.pos?label(u.pos):'senza posizione')+(e?' → '+esc(label(u.dest))+' in '+e.days+' g':'')+'</div></div>'}
+function uCard(u){const e=eta(u);return '<div class="ui '+esc(u.lato)+(sel===u.id?' sel':'')+'" data-u="'+esc(u.id)+'" style="border-left-color:'+colU(u)+'"><div class="t"><span>'+flag(u,16)+esc(u.nome||'Senza nome')+diChi(u)+'</span><span class="stars">'+'★'.repeat(+u.stelle||0)+'</span></div><div class="muted">'+esc(u.tipo)+' · '+esc(u.soldati||'?')+' soldati · '+esc(u.stato)+' · '+esc(LATI[u.lato])+'</div><div class="muted">'+esc(u.pos?label(u.pos):'senza posizione')+(e?' → '+esc(label(u.dest))+' in '+e.days+' g':'')+'</div></div>'}
 function bindCards(){pane.querySelectorAll('[data-u]').forEach(c=>c.addEventListener('click',()=>selUnit(c.dataset.u)))}
 const opt=(a,v)=>a.map(x=>'<option'+(x===v?' selected':'')+'>'+esc(x)+'</option>').join('');
 function form(u){const e=eta(u);return '<form class="f" id="uf" style="background:var(--panel2);border:1px solid var(--gold);border-radius:12px;padding:12px">'+
@@ -387,13 +486,17 @@ function form(u){const e=eta(u);return '<form class="f" id="uf" style="backgroun
  '<div class="g2"><label>Stato<select name="stato">'+opt(STATI,u.stato)+'</select></label><label>Valutazione<select name="stelle">'+[0,1,2,3,4,5].map(n=>'<option value="'+n+'"'+(+u.stelle===n?' selected':'')+'>'+(n?'★'.repeat(n):'nessuna')+'</option>').join('')+'</select></label></div>'+
  '<div class="g2"><label>Salti al giorno<select name="salti"><option value="">Automatico ('+jumps(Object.assign({},u,{salti:''}))+')</option><option value="2"'+(u.salti=='2'?' selected':'')+'>2</option><option value="3"'+(u.salti=='3'?' selected':'')+'>3</option></select></label><label style="align-self:end;display:flex;gap:8px;min-height:40px;align-items:center"><input type="checkbox" name="abbo"'+(u.abbo?' checked':'')+' style="min-height:0;width:18px;height:18px">Ha l’abbonamento</label></div>'+
  '<label>Giorni all’arrivo (se non c’è destinazione)<input name="giorni" value="'+esc(u.giorni)+'" inputmode="numeric" maxlength="4"></label>'+
+ '<div class="g2"><label>Colore<span class="row" style="gap:6px;flex-wrap:nowrap"><input type="color" name="colore" value="'+colU(u)+'" style="width:46px;min-height:36px;padding:2px" aria-label="Colore dell’unità"><span class="row" style="gap:3px">'+PALETTE.map(c=>'<button type="button" class="pal" data-c="'+c+'" title="'+c+'" style="width:18px;height:18px;border-radius:50%;border:2px solid '+(colU(u).toLowerCase()===c?'var(--gold)':'#1f160a')+';background:'+c+';cursor:pointer;padding:0"></button>').join('')+'</span></span></label>'+
+ '<label>Bandiera<select name="bandiera"><option value="">Nessuna</option>'+BANDIERE.map(([id,n])=>'<option value="'+id+'"'+(String(u.bandiera)===id?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select></label></div>'+
+ (u.bandiera!==''&&u.bandiera!=null?'<div class="muted">'+flag(u,28)+'</div>':'')+
  '<label>Note<textarea name="note" maxlength="1000">'+esc(u.note)+'</textarea></label>'+
  '<div class="muted">Posizione: <b style="color:var(--ink)">'+esc(u.pos?label(u.pos):'nessuna')+'</b> · Destinazione: <b style="color:var(--ink)">'+esc(u.dest?label(u.dest):'nessuna')+'</b>'+(e?' · '+e.j+' salti, '+e.days+' giorni':'')+'</div>'+
  '<div class="row"><button type="button" class="btn sm" id="mv">Sposta sulla mappa</button><button type="button" class="btn sm" id="ds">Scegli destinazione</button>'+(u.dest?'<button type="button" class="btn sm" id="dx0">Arrivato</button>':'')+'<button type="button" class="btn sm" id="cl">Chiudi</button><button type="button" class="btn sm" id="rm" style="color:#ffb3a8">Elimina</button></div></form>'}
 let tmr=null;
 function bindForm(u){const f=document.getElementById('uf');
+ f.querySelectorAll('.pal').forEach(b=>b.onclick=()=>{u.colore=b.dataset.c;save(u);drawUnits();render()});
  f.addEventListener('submit',e=>e.preventDefault());
- f.addEventListener('input',()=>{for(const el of f.elements){if(!el.name)continue;u[el.name]=el.type==='checkbox'?el.checked:el.value}
+ f.addEventListener('input',ev=>{for(const el of f.elements){if(!el.name||(el.name==='colore'&&ev.target!==el))continue;u[el.name]=el.type==='checkbox'?el.checked:el.value}
    clearTimeout(tmr);tmr=setTimeout(()=>{save(u);drawUnits();showRange(u)},700)});
  f.addEventListener('change',()=>{clearTimeout(tmr);save(u);drawUnits();showRange(u);render()});
  document.getElementById('mv').onclick=()=>{mode='pos:'+u.id;setHint('Tocca il nodo dove si trova '+(u.nome||'l’unità'))};
@@ -402,7 +505,7 @@ function bindForm(u){const f=document.getElementById('uf');
  document.getElementById('cl').onclick=()=>{sel=null;gX.clearLayers();drawUnits();render()};
  const rm=document.getElementById('rm');rm.onclick=()=>{if(rm.dataset.ok){units=units.filter(x=>x.id!==u.id);tuttiU=tuttiU.filter(x=>x.id!==u.id);sel=null;del(u);gX.clearLayers();drawUnits();render()}else{rm.dataset.ok=1;rm.textContent='Conferma eliminazione'}};
 }
-function blank(){return{_aut:mioId,id:uid(),nome:'',tipo:'Esercito',lato:'ally',capo:'',soldati:'',stato:'Fermo',stelle:0,salti:'',abbo:false,giorni:'',note:'',pos:null,dest:null}}
+function blank(){return{_aut:mioId,colore:'',bandiera:'',id:uid(),nome:'',tipo:'Esercito',lato:'ally',capo:'',soldati:'',stato:'Fermo',stelle:0,salti:'',abbo:false,giorni:'',note:'',pos:null,dest:null}}
 
 /* archivio: tabella tattica_unita del Registro */
 const sync=t=>document.getElementById('sync').textContent=t;
