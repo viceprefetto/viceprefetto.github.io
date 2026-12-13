@@ -499,9 +499,30 @@ function zonaVisibile(p) { return ioAdmin || !mieZone.length || mieZone.includes
 
 async function caricaCartina() {
   const box = document.getElementById('cartina-mappa');
-  try {
-    if (!CARTINA.dati) CARTINA.dati = await (await fetch('/mappa.json?v=1')).json();
-  } catch (e) { box.innerHTML = ''; box.appendChild(elT('div', 'stato', '⚠️ Cartina non disponibile.')); return; }
+  // il disegno della cartina: prima dal sito (anche scavalcando la cache del browser), poi dalla copia su GitHub
+  const FONTI = [['/mappa.json?v=1', {}], ['/mappa.json?v=' + Date.now(), { cache: 'no-store' }],
+    ['https://raw.githubusercontent.com/viceprefetto/viceprefetto.github.io/36da378eec5ddad3cecfb32127805d2382bcca8e/mappa.json', { cache: 'no-store' }]];
+  let motivo = '';
+  for (const [url, opz] of FONTI) {
+    if (CARTINA.dati) break;
+    try {
+      const r = await fetch(url, opz);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const j = await r.json();
+      if (!j || !j.citta || !j.prov) throw new Error('file incompleto');
+      CARTINA.dati = j;
+    } catch (e) { motivo = (e && e.message) || String(e); await new Promise(ok => setTimeout(ok, 800)); }
+  }
+  if (!CARTINA.dati) {
+    box.innerHTML = '';
+    box.appendChild(elT('div', 'stato', '⚠️ Cartina non disponibile.'));
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = '↻ Riprova';
+    b.onclick = () => { box.innerHTML = ''; box.appendChild(elT('div', 'stato', 'Caricamento…')); caricaCartina(); };
+    const m = elT('div', 'meta', motivo); m.style.margin = '0 1rem 1rem';
+    const r = document.createElement('div'); r.style.padding = '0 1rem'; r.appendChild(b);
+    box.appendChild(r); box.appendChild(m);
+    return;
+  }
   const { data, error } = await db.rpc('cartina_citta');
   CARTINA.stato = {};
   if (!error) (data || []).forEach(r => { CARTINA.stato[r.nome] = r; });
