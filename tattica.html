@@ -5,7 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>Mappa tattica — Area riservata</title>
-<link rel="icon" href="/icona-amministrazione.svg" type="image/svg+xml">
+<link rel="icon" href="/icona-tattica.svg?v=1" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icona-tattica-192.png?v=1">
+<link rel="manifest" href="/tattica.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mappa tattica">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#150f04">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -59,10 +65,11 @@ aside{background:var(--panel);border-left:1px solid var(--line);display:flex;fle
 .card.mini b{display:inline;font-size:11px}
 .tag{background:#3a2a12;border-radius:4px;padding:0 4px;font-size:10px}
 .stars{color:var(--gold);letter-spacing:1px;font-size:11px}
-.town{display:flex;flex-direction:column;align-items:center;pointer-events:auto;cursor:pointer}
-.town img{width:26px;height:26px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.7))}
-.town span{font:600 12px/1.1 "Source Sans 3",sans-serif;color:#f6e7bf;text-shadow:0 0 3px #000,0 0 3px #000,0 0 2px #000;white-space:nowrap;margin-top:1px}
-.z-lo .town img{width:16px;height:16px}.z-lo .town span{display:none}
+/* lo stemma copre esattamente quello disegnato nella carta di base (centro 18 punti a sinistra e 18 sopra la città, largo 41 a zoom 7) */
+.town{position:relative;width:0;height:0;pointer-events:auto;cursor:pointer}
+.leaflet-container .leaflet-marker-pane .town img{position:absolute;left:calc(-18.2px*var(--s,1));top:calc(-17.8px*var(--s,1));width:max(12px,calc(42px*var(--s,1)));height:auto;transform:translate(-50%,-50%);max-width:none}
+.town span{position:absolute;left:0;top:calc(6px*var(--s,1));transform:translateX(-50%);font:600 12px/1.1 "Source Sans 3",sans-serif;color:#f6e7bf;text-shadow:0 0 3px #000,0 0 3px #000,0 0 2px #000;white-space:nowrap}
+.z-lo .town span{display:none}
 .z-hi .town span{display:none}
 .fr{width:max-content;transform:translate(-50%,-34px);background:#f3d36b;color:#2a1c08;font:800 11px/1 'Source Sans 3',sans-serif;padding:3px 6px;border-radius:10px;border:2px solid #2a1c08;white-space:nowrap;box-shadow:0 0 0 3px rgba(243,211,107,.45),0 2px 6px rgba(0,0,0,.6);animation:frp 2s ease-in-out infinite;cursor:pointer}
 @keyframes frp{50%{box-shadow:0 0 0 7px rgba(243,211,107,.15),0 2px 6px rgba(0,0,0,.6)}}
@@ -70,6 +77,13 @@ aside{background:var(--panel);border-left:1px solid var(--line);display:flex;fle
 .ris.c{border-radius:4px}
 #selRis{max-width:170px;font:inherit;background:#2a2014;color:#f1e4c4;border:1px solid #6b5631;border-radius:6px;padding:2px 4px}
 .nn{transform:translate(5px,-15px);font:700 10px/1 'Source Sans 3',sans-serif;color:#ffe9b0;background:rgba(31,22,10,.8);border-radius:3px;padding:1px 3px;white-space:nowrap;pointer-events:none}
+.ese{transform:translate(-50%,10px);display:flex;gap:3px;white-space:nowrap;cursor:pointer}
+.ese span{font:800 11px/1 'Source Sans 3',sans-serif;padding:3px 6px;border-radius:9px;border:1.5px solid #e8bf6a;background:rgba(31,22,10,.92);color:#ffe9b0;box-shadow:0 2px 6px rgba(0,0,0,.6)}
+.ese span.vis{background:#e8bf6a;color:#1f160a}
+.ese span.pre{border-style:dashed;opacity:.72}
+.ese span.vec{background:#8a7444;color:#1f160a;opacity:.8}
+.pill{display:inline-block;border-radius:9px;padding:0 7px;font-size:11px;font-weight:700;line-height:18px;color:#1f160a}
+.pill.ally{background:#2b9bff}.pill.foe{background:#ff2d1f;color:#fff}.pill.neu{background:#d0d0c4}.pill.unk{background:#6b5631;color:#f4e8cc}
 .ped{font-size:18px;line-height:1;filter:drop-shadow(0 0 3px #000)}
 .gx,.gy{font:700 11px/1 'Source Sans 3',sans-serif;color:#f3d36b;text-shadow:0 0 3px #000,0 0 3px #000,0 0 2px #000;white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums}
 .gx{transform:translate(-50%,-20px)}.gy{transform:translate(6px,-50%)}
@@ -158,6 +172,7 @@ aside{background:var(--panel);border-left:1px solid var(--line);display:flex;fle
       <label><input type="checkbox" id="tReg" checked>Province</label>
       <label title="Quanto colore mettere sulle province"><span>Colore</span><input type="range" id="velo" min="0" max="0.4" step="0.02" style="width:70px;accent-color:var(--gold)" aria-label="Intensità del colore delle province"></label>
       <label><input type="checkbox" id="tGrid">Griglia</label>
+      <label><input type="checkbox" id="tEse" checked>Eserciti</label>
       <select id="selVista" class="nascosto" aria-label="Di chi è la mappa" style="max-width:170px;font:inherit;background:#2a2014;color:#f1e4c4;border:1px solid #6b5631;border-radius:6px;padding:2px 4px"><option value="mia">Mappa: la mia</option><option value="tutte">Mappa: tutte</option></select>
       <select id="selRis" aria-label="Risorse sulla mappa"><option value="">Risorse: nessuna</option></select>
       <label id="lPed" class="nascosto"><input type="checkbox" id="tPed" checked>Pedinati</label>
@@ -167,13 +182,14 @@ aside{background:var(--panel);border-left:1px solid var(--line);display:flex;fle
   <div class="hint" id="hint"><span id="hintT"></span> <button class="btn sm" id="hintX">Annulla</button></div>
 </div>
 <aside>
-  <div class="head"><div class="row" style="justify-content:space-between"><h1>Mappa tattica</h1><span class="row" style="gap:6px"><button class="btn sm" id="chiudi" type="button" title="Nascondi il pannello">✕ Chiudi</button><a class="btn sm" href="/amministrazione.html" style="display:inline-flex;align-items:center;text-decoration:none">← Torna al pannello</a></span></div><p id="sync">Caricamento…</p></div>
+  <div class="head"><div class="row" style="justify-content:space-between"><h1>Mappa tattica</h1><span class="row" style="gap:6px"><button class="btn sm pri nascosto" id="installa" type="button" title="Installa la mappa come app">⬇ Installa</button><button class="btn sm" id="chiudi" type="button" title="Nascondi il pannello">✕ Chiudi</button><a class="btn sm" href="/amministrazione.html" style="display:inline-flex;align-items:center;text-decoration:none">← Torna al pannello</a></span></div><p id="sync">Caricamento…</p></div>
   <div class="tabs" role="tablist">
     <button role="tab" data-t="units" aria-selected="true">Unità</button>
     <button role="tab" data-t="ped" aria-selected="false" id="tabPed" class="nascosto">Pedinamenti</button>
     <button role="tab" data-t="route" aria-selected="false">Percorso</button>
     <button role="tab" data-t="reinf" aria-selected="false">Rinforzi</button>
     <button role="tab" data-t="node" aria-selected="false">Luogo</button>
+    <button role="tab" data-t="ese" aria-selected="false">Eserciti</button>
     <button role="tab" data-t="data" aria-selected="false">Dati</button>
   </div>
   <div class="body" id="pane"></div>
@@ -249,8 +265,8 @@ function itinerario(punti,J,modo,extra){const key=JSON.stringify([punti,J,modo,e
 const map=L.map('map',{crs:L.CRS.Simple,minZoom:1.5,maxZoom:9.25,zoomSnap:.25,zoomDelta:.5,preferCanvas:true,attributionControl:false,renderer:L.canvas({padding:.3,tolerance:7})});
 map.setView(K(172,200),4.2);
 const R=map.options.renderer;
-const gBase=L.tileLayer('https://raw.githubusercontent.com/kmanev/RKMap/master/{z}/{x}/{y}.png',{tileSize:512,zoomOffset:-1,minNativeZoom:1,maxNativeZoom:7,noWrap:true,keepBuffer:4,updateWhenZooming:false,bounds:[[-21200/128,0],[0,19200/128]]}).addTo(map);
-const gNumeri=L.layerGroup(),gReg=L.layerGroup().addTo(map),gRegL=L.layerGroup().addTo(map),gR=L.layerGroup().addTo(map),gN=L.layerGroup().addTo(map),gT=L.layerGroup().addTo(map),gHit=L.layerGroup().addTo(map),gX=L.layerGroup().addTo(map),gP=L.layerGroup().addTo(map),gU=L.layerGroup().addTo(map);
+const gBase=L.tileLayer('https://raw.githubusercontent.com/kmanev/RKMap/master/{z}/{x}/{y}.png',{crossOrigin:true,tileSize:512,zoomOffset:-1,minNativeZoom:1,maxNativeZoom:7,noWrap:true,keepBuffer:4,updateWhenZooming:false,bounds:[[-21200/128,0],[0,19200/128]]}).addTo(map);
+const gNumeri=L.layerGroup(),gReg=L.layerGroup().addTo(map),gRegL=L.layerGroup().addTo(map),gR=L.layerGroup().addTo(map),gN=L.layerGroup().addTo(map),gT=L.layerGroup().addTo(map),gHit=L.layerGroup().addTo(map),gX=L.layerGroup().addTo(map),gP=L.layerGroup().addTo(map),gU=L.layerGroup().addTo(map),gE=L.layerGroup().addTo(map);
 map.createPane('etichette').style.zIndex=450;
 let VELO=.12;try{const v=parseFloat(localStorage.getItem('tattica_velo'));if(v>=0&&v<=.5)VELO=v}catch(e){}
 for(const r of RG){const col=COLORI[r.id]||'#777';
@@ -262,7 +278,7 @@ for(const id in P){if(G.t[id])continue;
 for(const id in P){L.circleMarker(ll(id),{renderer:R,radius:G.t[id]?11:7,stroke:false,fill:true,fillOpacity:0}).on('click',()=>nodeClick(id)).addTo(gHit)}
 for(const id in P){if(G.t[id])continue;L.marker(ll(id),{interactive:false,icon:L.divIcon({className:'',html:'<div class="nn">'+id+'</div>',iconSize:[0,0]})}).addTo(gNumeri)}
 for(const id in G.t){const t=G.t[id];
-  L.marker(ll(id),{icon:L.divIcon({className:'',html:'<div class="town" style="transform:translate(-50%,-13px)"><img data-st="'+id+'" src="'+STEMMA(t[2])+'" alt="" loading="lazy"><span>'+esc(t[0])+'</span></div>',iconSize:[0,0]})}).on('click',()=>nodeClick(id)).addTo(gT)}
+  L.marker(ll(id),{icon:L.divIcon({className:'',html:'<div class="town"><img data-st="'+id+'" src="'+STEMMA(t[2])+'" alt="" loading="lazy"><span>'+esc(t[0])+'</span></div>',iconSize:[0,0]})}).on('click',()=>nodeClick(id)).addTo(gT)}
 const gFr=L.layerGroup().addTo(map),gRis=L.layerGroup().addTo(map),RIS_ICO={p:'⚓',m:'⛏',x:'✦'},RIS_GR={p:'Porti',m:'Miniere',x:'Beni di lusso'};
 (function(){const sel=document.getElementById('selRis');let h='';
   for(const g of ['p','m','x']){const tot=new Set(RIS[g].flatMap(r=>r[2])).size;h+='<optgroup label="'+RIS_GR[g]+'"><option value="'+g+'">'+RIS_GR[g]+': tutti ('+tot+')</option>'+RIS[g].map((r,i)=>'<option value="'+g+i+'">'+esc(r[0])+' ('+r[2].length+')</option>').join('')+'</optgroup>'}
@@ -271,11 +287,12 @@ function drawRis(){gRis.clearLayers();const v=document.getElementById('selRis').
   RIS[g].forEach((r,i)=>{if(only!==null&&i!==only)return;for(const id of r[2]){const dark=['#ffffff','#e6c200','#b8b8b8','#9fc9e0','#c77dff'].includes(r[1]);
     L.marker(ll(String(id)),{zIndexOffset:500,icon:L.divIcon({className:'',html:'<div class="ris'+(g==='m'?' c':'')+'" title="'+esc(r[0])+'" style="background:'+r[1]+';color:'+(dark?'#1f160a':'#fff')+'">'+RIS_ICO[g]+'</div>',iconSize:[0,0]})}).bindTooltip(esc(r[0])+' · '+esc(label(id)),{direction:'top',offset:[0,-10]}).on('click',()=>nodeClick(String(id))).addTo(gRis)}})}
 const risInfo=id=>{const l=RISN[id];if(!l)return'';const by={p:[],m:[],x:[]};l.forEach(([g,i])=>by[g].push(RIS[g][i][0]));return ['p','m','x'].filter(g=>by[g].length).map(g=>'<dt>'+({p:'Porto',m:'Miniera',x:'Beni di lusso'})[g]+'</dt><dd>'+esc(by[g].join(', '))+'</dd>').join('')};
-const zoomCls=()=>{const z=map.getZoom()-ZO;map.getContainer().classList.toggle('z-lo',z<4.25);map.getContainer().classList.toggle('z-hi',map.getZoom()>=6.5);
+const zoomCls=()=>{map.getContainer().style.setProperty('--s',Math.pow(2,map.getZoom()-7));const z=map.getZoom()-ZO;map.getContainer().classList.toggle('z-lo',z<4.25);map.getContainer().classList.toggle('z-hi',map.getZoom()>=6.5);
   map.getContainer().style.setProperty('--rl',Math.round(Math.min(20,Math.max(9,8*Math.pow(1.3,z-2.5))))+'px');
   if(document.getElementById('tReg').checked&&z>=1.75)map.addLayer(gRegL);else map.removeLayer(gRegL)
   if(document.getElementById('tNodes').checked&&z>=5.25)map.addLayer(gNumeri);else map.removeLayer(gNumeri)};
 map.on('zoomend',()=>{zoomCls();drawUnits()});zoomCls();
+map.on('zoomanim',e=>map.getContainer().style.setProperty('--s',Math.pow(2,e.zoom-7)));
 /* griglia delle coordinate navali (stesso sistema della carta di Mr Groar: x da sinistra | y dall'alto, una casella = un'unità) */
 const gGrid=L.layerGroup(),CW=80/128,GX0=60,GX1=300,GY0=25,GY1=290;
 const cella=ll2=>({x:Math.floor(ll2.lng/CW)+GX0,y:Math.floor(-ll2.lat/CW)+GY0});
@@ -301,12 +318,14 @@ document.getElementById('tGrid').addEventListener('change',e=>{const on=e.target
 try{if(localStorage.getItem('tattica_griglia')==='1'){document.getElementById('tGrid').checked=true;map.addLayer(gGrid);document.getElementById('coordChip').classList.remove('nascosto');drawGrid()}}catch(x){}
 (function(){const v=document.getElementById('velo');v.value=VELO;v.addEventListener('input',()=>{VELO=+v.value;gReg.eachLayer(l=>l.setStyle({fillOpacity:VELO}));try{localStorage.setItem('tattica_velo',VELO)}catch(e){}})})();
 const tog=(id,g)=>document.getElementById(id).addEventListener('change',e=>{e.target.checked?map.addLayer(g):map.removeLayer(g);zoomCls()});
-tog('tNodes',gN);tog('tReg',gReg);tog('tPed',gP);
+tog('tNodes',gN);tog('tReg',gReg);tog('tPed',gP);tog('tEse',gE);
 const tlist=Object.entries(G.t).sort((a,b)=>a[1][0].localeCompare(b[1][0]));
 document.getElementById('towns').innerHTML=tlist.map(([id,t])=>'<option value="'+esc(t[0])+'">').join('');
 document.getElementById('q').addEventListener('change',e=>{const v=chiave(e.target.value);const f=tlist.find(([,t])=>chiave(t[0])===v)||tlist.find(([,t])=>chiave(t[0]).startsWith(v));if(f){map.flyTo(ll(f[0]),5.7);nodeClick(f[0])}});
 
 /* stato */
+let ESE=[],ESEID=new Set(),puoCaricare=false,eseNodo=null,eseFiltro='tutti',eseQ='',eseAperto=null,eseMsg='';
+const CAPITALI={"Comté de Provence":"288","Duché d'Alençon":"434","Graafschap Holland":"1357","Duché d'Anjou":"157","Cúige Chonnacht":"1415","Comté d'Artois":"6","Comté d'Armagnac et de Comminges":"1100","Grafschaft von Augsburg":"544","Markgrafschaft von Baden":"457","Karesi Sancağı":"961","Principado de Cataluña":"591","Duché de Gascogne":"1074","Duché du Berry":"105","Duché de Guyenne":"767","Devon":"465","Markrabství Moravské":"1274","Comté de Flandres":"121","Reino de Castilla":"1361","Provincia di Terra di Lavoro":"1153","Kraljestvo Celje":"2151","Duché de Savoie":"266","Laighean":"1317","Duché du Bourbonnais-Auvergne":"135","Condado de Coimbra":"892","An Mumhain":"1054","Duché de Bourgogne":"64","Franche-Comté":"225","Kraljevina Hrvatska":"1362","Edirne Sancağı":"824","Magyar Királyság":"1018","Repubblica fiorentina":"1140","Schweizerische Eidgenossenschaft":"556","Kungadömet Sverige":"1407","Bursa Sancağı":"1249","Repubblica di Genova":"931","County of Glasgow":"1045","Herzogtum Steiermark":"1183","Sussex":"218","Kongeriget Danmark":"622","Westmorland":"710","Księstwo krakowskie":"1024","Provincia degli Abruzzi":"1198","Comté du Maine":"424","Principata e Kastriotit":"1314","Comté du Limousin et de La Marche":"199","Condado de Lisboa":"1158","Duché du Lyonnais-Dauphiné":"242","Fürstentum Mainz":"996","Ducato di Milano":"671","Ducato di Modena":"857","Comté du Languedoc":"311","Herzogtum von Bayern":"618","Duché de Lorraine":"516","Новгородская республика":"1013","Burggrafschaft von Nürnberg":"1009","Duché d'Orléans":"385","Comté de Béarn":"1085","Comté du Périgord":"344","Comté du Poitou":"168","Condado do Porto":"868","Księstwo wielkopolskie":"683","Suomen herttuakunta":"1405","Duché de Champagne":"20","Duché de Bretagne":"90","Comté de Rouergue":"1123","Duché de Normandie":"44","Ελλάδα":"666","Repubblica di Siena":"1232","Краљевина Србија":"1216","Grafschaft von Württemberg":"469","Principat de Valahia":"1039","Comté de Toulouse":"1110","Duché de Touraine":"147","Reino de Valencia":"808","България":"1354","Serenissima Repubblica di Venezia":"1335","Księstwo mazowieckie":"731","Erzherzogtum von Österreich":"698","County of Galloway":"760","Mercia":"487","Reino de Aragón":"535","Kraljevina Bosna":"1393","Reino de Portugal":"1158"};
 let units=[],tuttiU=[],AUT={},vista='mia',mioId=null,peds=[],sel=null,mode=null,route={a:null,b:null,soste:[]},curNode=null,tab='units',db=null,puoPed=false,ioAdmin=false,GC={},ultimoCambio='';
 let VIAGGIO={j:2,modo:'veloce',extra:2};
 try{const v=JSON.parse(localStorage.getItem('tattica_viaggio')||'{}');if(v.j==2||v.j==3)VIAGGIO.j=+v.j;if(v.modo==='veloce'||v.modo==='citta')VIAGGIO.modo=v.modo;if(+v.extra>=0&&+v.extra<=5)VIAGGIO.extra=Math.floor(+v.extra)}catch(e){}
@@ -361,6 +380,7 @@ function nodeClick(id){
   MAN.textContent='▲ '+(G.t[id]?G.t[id][0]:'Nodo '+id)+' · apri scheda';
   if(mode){const [k,v]=mode.split(':');mode=null;setHint('');
     if(k==='a'||k==='b'){route[k]=id;salvaItin();setTab('route');return}
+    if(k==='ese'){eseAperto=+v;eseNodo=null;modEse(v,{pos:id});setTab('ese');return}
     if(k==='s'){if(v==='')route.soste.push({id,g:0});else if(route.soste[+v])route.soste[+v].id=id;salvaItin();setTab('route');return}
     const u=units.find(x=>x.id===v);if(u){if(k==='pos')u.pos=id;if(k==='dest')u.dest=id;save(u);sel=u.id;showRange(u);drawUnits();setTab('units')}return}
   curNode=id;setTab('node');try{history.replaceState(null,'','#nodo-'+id)}catch(e){}
@@ -402,6 +422,7 @@ function render(){
     pane.innerHTML='<div class="ttl">'+(t?'<img src="'+stemmaDi(curNode)+'" alt=""><h2 style="font-size:20px">'+esc(label(curNode))+'</h2>':(()=>{const v=vicine(String(curNode));return '<h2 class="nodo">Nodo '+esc(curNode)+(v.length?'<span class="tra">tra '+esc(v.join(' e '))+'</span>':'')+'</h2>'})())+'</div>'+nodeInfo(curNode)+
     '<p class="muted">Collegato a un salto:</p><div class="row vicini">'+near+'</div>'+
     (hp.length?'<p class="muted" style="margin-top:12px">Pedinati visti qui:</p><div class="ul">'+hp.map(pedCard).join('')+'</div>':'')+
+    (()=>{const ee=ESE.filter(e=>e._p.nodo===curNode);return ee.length?'<p class="muted" style="margin-top:12px">Eserciti dell’elenco qui:</p><div class="ul">'+ee.map(eseCard).join('')+'</div>':''})()+
     (here.length?'<p class="muted" style="margin-top:12px">Unità qui:</p><div class="ul">'+here.map(uCard).join('')+'</div>':'')+
     '<div class="row" style="margin-top:10px"><button class="btn sm" id="lk">🔗 Copia link del nodo</button><span class="muted" id="lkm"></span></div>'+'<div class="row" style="margin-top:14px"><button class="btn pri" id="nu">Nuova unità qui</button><button class="btn" id="ra">Partenza</button><button class="btn" id="rs">Sosta</button><button class="btn" id="rb">Arrivo</button></div>';
     pane.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{curNode=b.dataset.go;map.panTo(ll(curNode));render()}));
@@ -410,7 +431,7 @@ function render(){
     document.getElementById('ra').onclick=()=>{route.a=curNode;salvaItin();setTab('route')};
     document.getElementById('rs').onclick=()=>{route.soste.push({id:curNode,g:0});salvaItin();setTab('route')};
     document.getElementById('rb').onclick=()=>{route.b=curNode;salvaItin();setTab('route')};
-    bindCards();return}
+    bindCards();bindEse();return}
   if(tab==='route'){
     const breve=n=>isC(n)?'<b>'+esc(townName(n))+'</b>':'<span class="muted">nodo '+esc(n)+'</span>';
     const seg=(attr,val,lista)=>'<span class="seg">'+lista.map(([v,t])=>'<button type="button" data-'+attr+'="'+v+'" aria-pressed="'+(String(val)===String(v))+'">'+t+'</button>').join('')+'</span>';
@@ -459,8 +480,24 @@ function render(){
     const r=units.filter(u=>u.dest||u.giorni!=='').map(u=>({u,e:eta(u)})).sort((a,b)=>((a.e?.days??+a.u.giorni)||99)-((b.e?.days??+b.u.giorni)||99));
     pane.innerHTML='<p class="muted">Unità con una destinazione: i giorni si calcolano dalla strada più corta e dai salti al giorno.</p>'+(r.length?'<div class="ul">'+r.map(({u,e})=>'<div class="ui '+esc(u.lato)+'" data-u="'+esc(u.id)+'"><div class="t"><span>'+esc(u.soldati||'?')+' · '+esc(u.nome)+'</span><span style="color:var(--gold)">'+(e?'in '+e.days+' g':(u.giorni!==''?'in '+esc(u.giorni)+' g':'data da definire'))+'</span></div><div class="muted">'+esc(u.pos?label(u.pos):'?')+' → '+esc(u.dest?label(u.dest):'?')+(e?' · '+e.j+' salti':'')+'</div></div>').join('')+'</div>':'<p class="empty">Nessun rinforzo in arrivo. Dai una destinazione a un’unità per vederla qui.</p>');
     bindCards();return}
+  if(tab==='ese'){
+    const k=chiave(eseQ),conta={vista:0,manuale:0,presunta:0,ignota:0};ESE.forEach(e=>conta[e._p.stato]++);
+    let lista=ESE.filter(e=>(!eseNodo||e._p.nodo===eseNodo)&&(eseFiltro==='tutti'||(eseFiltro==='visti'?(e._p.stato==='vista'||e._p.stato==='manuale'):eseFiltro==='presunti'?e._p.stato==='presunta':e._p.stato==='ignota'))&&(!k||chiave(e.nome+' '+e.comandante+' '+(e.zona||'')).includes(k)));
+    const ord={vista:0,manuale:1,presunta:2,ignota:3};lista.sort((a,b)=>ord[a._p.stato]-ord[b._p.stato]||a.nome.localeCompare(b.nome));
+    const seg=[['tutti','Tutti '+ESE.length],['visti','Visti '+(conta.vista+conta.manuale)],['presunti','Presunti '+conta.presunta],['ignoti','Da posizionare '+conta.ignota]];
+    pane.innerHTML='<p class="muted">Elenco comune a tutti. 👁 esercito visto nei rapporti o dalla milizia, 👤 comandante visto in città, 📍 messi a mano, ? nella capitale della loro zona finché qualcuno non li vede. ⌛ sulla mappa: visti più di 2 giorni fa, la posizione potrebbe non essere più quella. Solo i visti contano davvero: i presunti servono a sapere che esistono.</p>'+
+      '<div class="f" style="margin-top:6px"><input id="eQ" type="search" value="'+esc(eseQ)+'" placeholder="Cerca nome, comandante o zona" aria-label="Cerca un esercito"></div>'+
+      '<div class="row" style="margin-top:8px"><span class="seg">'+seg.map(([v,t])=>'<button type="button" data-ef="'+v+'" aria-pressed="'+(eseFiltro===v)+'">'+t+'</button>').join('')+'</span></div>'+
+      (eseNodo?'<div class="row" style="margin-top:8px"><b>A '+esc(label(eseNodo))+'</b><button class="btn sm" id="eAll">Mostra tutti</button></div>':'')+
+      (eseMsg?'<p class="muted" style="color:#ffb3a8">'+esc(eseMsg)+'</p>':'')+
+      (ESE.length?(lista.length?'<div class="ul">'+lista.map(eseCard).join('')+'</div>':'<p class="empty" style="margin-top:10px">Nessun esercito con questi filtri.</p>'):'<p class="empty" style="margin-top:10px">L’elenco è vuoto. Chi ha il permesso di caricamento lo riempie dalla scheda Dati con il file del gioco.</p>');
+    const q=document.getElementById('eQ');q.addEventListener('input',()=>{eseQ=q.value;clearTimeout(window.__eq);window.__eq=setTimeout(()=>{render();const q2=document.getElementById('eQ');if(q2){q2.focus();q2.setSelectionRange(q2.value.length,q2.value.length)}},250)});
+    pane.querySelectorAll('[data-ef]').forEach(b=>b.onclick=()=>{eseFiltro=b.dataset.ef;render()});
+    const ea=document.getElementById('eAll');if(ea)ea.onclick=()=>{eseNodo=null;render()};
+    bindEse();return}
   if(tab==='data'){
-    pane.innerHTML=impHtml()+'<p class="muted">Copia di sicurezza delle unità. Copia il testo per conservarlo, oppure incolla un testo salvato e premi Importa.</p><div class="f"><textarea id="dx" rows="8" aria-label="Dati delle unità"></textarea></div><div class="row" style="margin-top:8px"><button class="btn" id="dc">Copia</button><button class="btn pri" id="di">Importa</button></div><p class="muted" id="dm"></p><p class="muted" style="margin-top:18px">Rete: '+Object.keys(P).length+' nodi, '+G.e.length+' strade, '+Object.keys(G.t).length+' città. Province disegnate dalle città di ciascuna.</p>'+(ioAdmin?'<div style="margin-top:18px;border-top:1px solid var(--line);padding-top:14px"><h2 style="font-size:17px;color:var(--gold)">Aggiorna le città dal gioco</h2><p class="muted">Nel gioco apri Fuori della città → Città dei regni e premi il segnalibro <b>Copia città RK</b>: salva il file citta-rk.json. Poi sceglilo qui sotto. Aggiorna popolazione, sindaco e lingua di tutte le città.</p><div class="row" style="margin-top:8px"><label class="btn pri" style="display:inline-flex;align-items:center;cursor:pointer">📂 Scegli il file citta-rk.json<input type="file" id="gf" accept=".json,application/json,text/plain" style="display:none"></label></div><p class="muted" style="margin-top:10px">Oppure incolla il testo copiato:</p><div class="f" style="margin-top:4px"><textarea id="gx" rows="3" placeholder="Incolla qui i dati copiati dal gioco" aria-label="Dati copiati dal gioco"></textarea></div><div class="row" style="margin-top:8px"><button class="btn" id="gi">Aggiorna dal testo incollato</button><span class="muted" id="gm">'+((GC.__n||0)?(GC.__n||0)+' città dal gioco nel Registro':'Nessun dato del gioco ancora')+'</span></div></div>':'');
+    pane.innerHTML=(puoCaricare?impHtml():'<p class="muted">Il caricamento di eserciti e città dal gioco è riservato a chi ha il permesso dell’amministratore.</p>')+'<p class="muted">Copia di sicurezza delle tue unità. Copia il testo per conservarlo'+(puoCaricare?', oppure incolla un testo salvato e premi Importa.':'.')+'</p><div class="f"><textarea id="dx" rows="8" aria-label="Dati delle unità"></textarea></div><div class="row" style="margin-top:8px"><button class="btn" id="dc">Copia</button>'+(puoCaricare?'<button class="btn pri" id="di">Importa</button>':'')+'</div><p class="muted" id="dm"></p><p class="muted" style="margin-top:18px">Rete: '+Object.keys(P).length+' nodi, '+G.e.length+' strade, '+Object.keys(G.t).length+' città. Province disegnate dalle città di ciascuna.</p>'+(puoCaricare?'<div style="margin-top:18px;border-top:1px solid var(--line);padding-top:14px"><h2 style="font-size:17px;color:var(--gold)">Aggiorna le città dal gioco</h2><p class="muted">Nel gioco apri Fuori della città → Città dei regni e premi il segnalibro <b>Copia città RK</b>: salva il file citta-rk.json. Poi sceglilo qui sotto. Aggiorna popolazione, sindaco e lingua di tutte le città.</p><div class="row" style="margin-top:8px"><label class="btn pri" style="display:inline-flex;align-items:center;cursor:pointer">📂 Scegli il file citta-rk.json<input type="file" id="gf" accept=".json,application/json,text/plain" style="display:none"></label></div><p class="muted" style="margin-top:10px">Oppure incolla il testo copiato:</p><div class="f" style="margin-top:4px"><textarea id="gx" rows="3" placeholder="Incolla qui i dati copiati dal gioco" aria-label="Dati copiati dal gioco"></textarea></div><div class="row" style="margin-top:8px"><button class="btn" id="gi">Aggiorna dal testo incollato</button><span class="muted" id="gm">'+((GC.__n||0)?(GC.__n||0)+' città dal gioco nel Registro':'Nessun dato del gioco ancora')+'</span></div></div>':'');
+    if(!puoCaricare){const dc0=document.getElementById('dx');dc0.value=JSON.stringify(units.map(pulita),null,1);document.getElementById('dc').onclick=async()=>{try{await navigator.clipboard.writeText(dc0.value);document.getElementById('dm').textContent='Copiato.'}catch(e){dc0.select();document.getElementById('dm').textContent='Seleziona e copia a mano.'}};return}
     const dx=document.getElementById('dx');dx.value=JSON.stringify(units.map(pulita),null,1);
     document.getElementById('dc').onclick=async()=>{try{await navigator.clipboard.writeText(dx.value);document.getElementById('dm').textContent='Copiato.'}catch(e){dx.select();document.getElementById('dm').textContent='Seleziona e copia a mano.'}};
     bindImp();
@@ -513,10 +550,61 @@ const sync=t=>document.getElementById('sync').textContent=t;
 const pulita=u=>{const o=Object.assign({},u);delete o._aut;return o};
 async function save(u){if(!db)return;if(!u._aut)u._aut=mioId;const {error}=await db.from('tattica_unita').upsert({id:u.id,dati:pulita(u)});sync(error?'⚠️ Salvataggio non riuscito':'Salvato · '+units.length+' unità')}
 async function del(u){if(!db)return;const {error}=await db.from('tattica_unita').delete().eq('id',u.id);if(error)sync('⚠️ Eliminazione non riuscita')}
-function filtra(){units=ioAdmin&&vista!=='mia'?tuttiU.filter(u=>vista==='tutte'||u._aut===vista):tuttiU.filter(u=>u._aut===mioId||!ioAdmin)}
+const doppione=u=>/^rk\d+$/.test(u.id)&&ESEID.has(u.id.slice(2));
+function filtra(){tuttiU=tuttiU.filter(u=>!doppione(u));units=ioAdmin&&vista!=='mia'?tuttiU.filter(u=>vista==='tutte'||u._aut===vista):tuttiU.filter(u=>u._aut===mioId||!ioAdmin)}
 async function caricaUnita(){const {data,error}=await db.from('tattica_unita').select('id,dati,autore');if(error){sync('⚠️ Unità non disponibili');return}
   tuttiU=data.map(r=>Object.assign(blank(),r.dati,{id:r.id,_aut:r.autore}));filtra();sync(units.length+' unità sulla mappa'+(ioAdmin&&vista!=='mia'?' · '+(vista==='tutte'?'tutte le mappe':'mappa di '+(AUT[vista]||'?')):''));drawUnits();if(sel)showRange(units.find(x=>x.id===sel));
   if(!document.activeElement||!pane.contains(document.activeElement))render()}
+/* elenco comune degli eserciti del gioco: lo vedono tutti quelli che hanno la mappa */
+const LATI_E={ally:'Alleato',foe:'Nemico',neu:'Neutrale',unk:'Non so'};
+const ALIAS_CITTA={mantova:'mantua'};/* nomi italiani del Registro diversi da quelli della mappa */
+const capitaleDi=z=>z&&CAPITALI[z]&&P[CAPITALI[z]]?CAPITALI[z]:null;
+const quandoT=q=>{if(!q)return'';const d=new Date(q);return isNaN(d)?'':d.toLocaleDateString('it-IT',{day:'numeric',month:'short'})+' '+d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})};
+const giorniDa=q=>{const d=q?Date.parse(q):NaN;return isNaN(d)?null:Math.max(0,Math.floor((Date.now()-d)/864e5))};
+const etaT=g=>g==null?'':g===0?'oggi':g===1?'ieri':g+' giorni fa';
+function posEsercito(e){
+  const nodoDi=c=>{if(!c)return null;const k=chiave(c);return perChiave[k]||perChiave[ALIAS_CITTA[k]]||null};
+  const cand=[];
+  const nA=nodoDi(e.avv_citta);if(nA)cand.push({nodo:nA,t:Date.parse(e.avv_quando)||0,forza:3,stato:'vista',q:e.avv_quando,
+    info:g=>'👁 Esercito visto a '+(townName(nA)||e.avv_citta)+' · '+etaT(g)+' ('+(e.avv_data||quandoT(e.avv_quando))+')'+(e.avv_fonte==='milizia'?' (milizia)':' (rapporto)')+(e.avv_dettaglio?' · '+e.avv_dettaglio:'')});
+  const nC=nodoDi(e.cmd_citta);if(nC)cand.push({nodo:nC,t:Date.parse(e.cmd_quando)||0,forza:2,stato:'vista',q:e.cmd_quando,
+    info:g=>'👤 Comandante '+e.comandante+' visto '+(e.cmd_come||'')+' a '+(townName(nC)||e.cmd_citta)+' · '+etaT(g)+' ('+(e.cmd_data||quandoT(e.cmd_quando))+')'});
+  if(e.pos&&P[e.pos])cand.push({nodo:e.pos,t:Date.parse(e.pos_quando)||0,forza:1,stato:'manuale',q:e.pos_quando,
+    info:g=>'📍 Posizionato a '+label(e.pos)+(e.pos_chi?' da '+e.pos_chi:'')+' · '+etaT(g)+' ('+quandoT(e.pos_quando)+')'});
+  if(cand.length){const giorno=x=>Math.floor(x.t/864e5);cand.sort((a,b)=>giorno(b)-giorno(a)||b.forza-a.forza||b.t-a.t);
+    const c=cand[0],g=giorniDa(c.q);return{nodo:c.nodo,stato:c.stato,g,vecchio:g!=null&&g>2,info:c.info(g)}}
+  const cz=capitaleDi(e.zona);
+  if(cz)return{nodo:cz,stato:'presunta',info:'? Posizione presunta: '+townName(cz)+', capitale di '+e.zona};
+  return{nodo:null,stato:'ignota',info:'Da posizionare: non si sa da dove viene'};
+}
+async function caricaEserciti(){if(!db)return;const {data,error}=await db.rpc('tattica_eserciti');if(error)return;
+  ESE=(data||[]).map(e=>Object.assign(e,{_p:posEsercito(e)}));ESEID=new Set(ESE.map(e=>String(e.id)));
+  tuttiU=tuttiU.filter(u=>!doppione(u));units=units.filter(u=>!doppione(u));drawUnits();drawEse();
+  if(tab==='ese'||tab==='node'){if(!document.activeElement||!pane.contains(document.activeElement)||tab!=='ese')render()}}
+function drawEse(){gE.clearLayers();const at={};
+  for(const e of ESE){const n=e._p.nodo;if(!n)continue;(at[n]=at[n]||{vis:0,vec:0,pre:0,nomi:[]});(e._p.stato==='presunta'?at[n].pre++:e._p.vecchio?at[n].vec++:at[n].vis++);at[n].nomi.push(e.nome)}
+  for(const n in at){const a=at[n];
+    L.marker(ll(n),{zIndexOffset:700,icon:L.divIcon({className:'',html:'<div class="ese" title="'+esc(a.nomi.join('\n'))+'">'+(a.vis?'<span class="vis">⚔ '+a.vis+'</span>':'')+(a.vec?'<span class="vec" title="Visti più di 2 giorni fa">⚔ '+a.vec+' ⌛</span>':'')+(a.pre?'<span class="pre">⚔ '+a.pre+' ?</span>':'')+'</div>',iconSize:[0,0]})})
+      .on('click',()=>{eseNodo=n;eseAperto=null;setTab('ese')}).addTo(gE)}}
+async function modEse(id,dati){const {error}=await db.rpc('tattica_modifica_esercito',{p_id:+id,p_dati:dati});eseMsg=error?'⚠️ Non salvato: '+error.message:'';if(error)render();await caricaEserciti()}
+function eseCard(e){const p=e._p,ap=eseAperto===e.id;
+  let h='<div class="ui '+(e.lato==='unk'?'':esc(e.lato))+(ap?' sel':'')+'" data-e="'+e.id+'"><div class="t"><span>⚔ '+esc(e.nome)+'</span><span class="pill '+esc(e.lato)+'">'+esc(LATI_E[e.lato]||'Non so')+'</span></div>'+
+    '<div class="muted">Comandato da <b style="color:var(--ink)">'+esc(e.comandante||'?')+'</b>'+(e.zona?' · '+esc(e.zona):'')+'</div>'+
+    '<div class="muted" style="color:'+(p.vecchio?'#b9a275':p.stato==='vista'?'var(--gold)':p.stato==='manuale'?'var(--ink)':'var(--mute)')+'">'+esc(p.info)+'</div>';
+  if(ap){const zone=Object.keys(CAPITALI).sort((a,b)=>a.localeCompare(b));
+    h+='<div class="f" style="margin-top:8px" data-stop="1">'+
+      '<label>Schieramento<select data-ek="lato">'+Object.entries(LATI_E).map(([k,v])=>'<option value="'+k+'"'+(k===e.lato?' selected':'')+'>'+v+'</option>').join('')+'</select></label>'+
+      (puoCaricare?'<label>Zona di provenienza<select data-ek="zona"><option value="">Non si sa</option>'+zone.map(z=>'<option'+(z===e.zona?' selected':'')+'>'+esc(z)+'</option>').join('')+'</select></label>':'')+
+      '<label>Note<textarea data-ek="note" maxlength="1000">'+esc(e.note||'')+'</textarea></label>'+
+      '<div class="row">'+(p.nodo?'<button type="button" class="btn sm" data-ea="vai">Mostra sulla mappa</button>':'')+'<button type="button" class="btn sm" data-ea="sposta">Sposta sulla mappa</button>'+(e.pos?'<button type="button" class="btn sm" data-ea="togli">Togli la posizione a mano</button>':'')+'</div></div>'}
+  return h+'</div>'}
+function bindEse(){
+  pane.querySelectorAll('[data-e]').forEach(c=>c.addEventListener('click',ev=>{if(ev.target.closest('[data-stop]'))return;const id=+c.dataset.e;eseAperto=eseAperto===id?null:id;const e=ESE.find(x=>x.id===id);if(eseAperto&&e&&e._p.nodo)map.panTo(ll(e._p.nodo));render()}));
+  pane.querySelectorAll('[data-ek]').forEach(el=>el.addEventListener('change',()=>{const id=+el.closest('[data-e]').dataset.e;modEse(id,{[el.dataset.ek]:el.value})}));
+  pane.querySelectorAll('[data-ea]').forEach(b=>b.addEventListener('click',()=>{const id=+b.closest('[data-e]').dataset.e,e=ESE.find(x=>x.id===id);if(!e)return;
+    if(b.dataset.ea==='vai'&&e._p.nodo){map.flyTo(ll(e._p.nodo),5.7)}
+    if(b.dataset.ea==='sposta'){mode='ese:'+id;setHint('Tocca il nodo dove si trova '+e.nome)}
+    if(b.dataset.ea==='togli')modEse(id,{pos:null})}))}
 async function caricaPed(){if(!puoPed)return;const {data,error}=await db.rpc('tattica_pedinamenti');if(error)return;peds=data||[];drawPeds();if(tab==='ped')render()}
 const ent=s=>{const a=document.createElement('textarea');a.innerHTML=String(s??'');return a.value};
 const isFranca=r=>!!r&&((r.provincia_id!=null&&r.provincia_id>=100)||/^(ville|ciudad|citt[aà]|vila|free)[ -]?fran/i.test(String(r.provincia||'').trim()));
@@ -570,43 +658,74 @@ function cittaIn(testo){const k=chiave(testo);for(const [n,id] of NOMI_CITTA)if(
 function soldatiIn(testo){const m=/(\d[\d.\s]*)\s*(soldat|uomin|truppe|hommes|soldiers|men\b|lanc)/i.exec(testo)||/[(\[]\s*(\d[\d.]*)\s*[)\]]/.exec(testo);return m?m[1].replace(/[.\s]/g,''):''}
 function pulisciNome(t,c){let n=t.replace(/\s*[(\[][^)\]]*[)\]]\s*/g,' ').replace(/\d[\d.\s]*\s*(soldat\w*|uomini|truppe|hommes|soldiers|men)\b/gi,' ');if(c)n=n.replace(new RegExp(G.t[c][0].replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i'),' ');n=n.replace(/\s*[-–—·|,:]+\s*(?=[-–—·|,:]|$)/g,' ').replace(/^\s*[-–—·|,:]+\s*/,'').replace(/\s+/g,' ').trim();return (n||t).slice(0,80)}
 function tipoIn(testo,menu){const t=(testo+' '+menu).toLowerCase();return /lanc/.test(t)?'Lancia':/gruppo|groupe|bande/.test(t)?'Gruppo armato':'Esercito'}
+const PROV_DI=id=>{const t=G.t[id];const c=t?G.c[t[2]]:null;return c&&CAPITALI[c[0]]?c[0]:null};
+/* regole per riconoscere la zona di provenienza dal nome dell'esercito (dopo le città nel nome) */
+const REGOLE_ZONA=[
+ [/valencia|valencian/i,'Reino de Valencia'],[/catal[aà]n|catalu|\bGCA\b|urgell|segre|peralada/i,'Principado de Cataluña'],
+ [/arag[oó]n|somontano/i,'Reino de Aragón'],[/castill|[aá]vila/i,'Reino de Castilla'],[/portugu/i,'Reino de Portugal'],
+ [/hellas|ελλ/i,'Ελλάδα'],[/shqip|arb[eë]r|albani/i,'Principata e Kastriotit'],[/bulgar|българ|b\.r\.c\.k/i,'България'],
+ [/bosn|bosansk/i,'Kraljevina Bosna'],[/hrvat|croat/i,'Kraljevina Hrvatska'],[/srbij|srpsk|србиј|српск/i,'Краљевина Србија'],
+ [/mazowie/i,'Księstwo mazowieckie'],[/krak[oó]w|krakowsk/i,'Księstwo krakowskie'],[/svensk|sverige/i,'Kungadömet Sverige'],
+ [/danmark/i,'Kongeriget Danmark'],[/magyar|stephani|szigetv/i,'Magyar Királyság'],[/vala(c)?h|wallach/i,'Principat de Valahia'],
+ [/moravi/i,'Markrabství Moravské'],[/w[uü]rttemberg|neckar/i,'Grafschaft von Württemberg'],[/\bbaden/i,'Markgrafschaft von Baden'],
+ [/mainz/i,'Fürstentum Mainz'],[/franconi|franken|n[uü]rnberg/i,'Burggrafschaft von Nürnberg'],[/\bisar\b|bayern|bavari/i,'Herzogtum von Bayern'],
+ [/constanti|konstanz/i,'Grafschaft von Augsburg'],[/schwyz|schweiz|helvet/i,'Schweizerische Eidgenossenschaft'],
+ [/savoie|savoia/i,'Duché de Savoie'],[/artois/i,"Comté d'Artois"],[/normandi/i,'Duché de Normandie'],[/burgund|bourgogne/i,'Duché de Bourgogne'],
+ [/touraine|tourhaine/i,'Duché de Touraine'],[/arvern|auvergne/i,'Duché du Bourbonnais-Auvergne'],[/angevin|anjou/i,"Duché d'Anjou"],
+ [/aquitaine|guyenne/i,'Duché de Guyenne'],[/gascogne/i,'Duché de Gascogne'],[/\bberry/i,'Duché du Berry'],[/al[eé]rion|lorraine/i,'Duché de Lorraine'],
+ [/sussex|hastings/i,'Sussex'],[/devon/i,'Devon'],[/westmorland/i,'Westmorland'],[/glasgow/i,'County of Glasgow'],[/galloway|wigtown/i,'County of Galloway'],
+ [/genov/i,'Repubblica di Genova'],[/milan/i,'Ducato di Milano'],[/modena/i,'Ducato di Modena'],[/terra laboris|terra di lavoro|san gennaro|napol/i,'Provincia di Terra di Lavoro'],
+ [/firenz|fiorentin/i,'Repubblica fiorentina'],[/\bsiena|senese/i,'Repubblica di Siena'],[/abruzz/i,'Provincia degli Abruzzi'],
+ [/provence/i,'Comté de Provence'],[/languedoc/i,'Comté du Languedoc'],[/toulouse/i,'Comté de Toulouse'],[/rouergue/i,'Comté de Rouergue'],
+ [/b[eé]arn/i,'Comté de Béarn'],[/armagnac|comminges/i,"Comté d'Armagnac et de Comminges"],[/p[eé]rigord/i,'Comté du Périgord'],
+ [/poitou/i,'Comté du Poitou'],[/limousin/i,'Comté du Limousin et de La Marche'],[/bretagne|breizh/i,'Duché de Bretagne'],
+ [/champagne/i,'Duché de Champagne'],[/orl[eé]ans/i,"Duché d'Orléans"],[/alen[cç]on/i,"Duché d'Alençon"],[/\bmaine\b/i,'Comté du Maine'],
+ [/flandre/i,'Comté de Flandres'],[/holland/i,'Graafschap Holland'],[/lyonnais|dauphin[eé]/i,'Duché du Lyonnais-Dauphiné'],[/franche[- ]comt/i,'Franche-Comté'],
+ [/[oö]sterreich|austri/i,'Erzherzogtum von Österreich'],[/steiermark|styri/i,'Herzogtum Steiermark'],[/celje/i,'Kraljestvo Celje'],[/augsburg/i,'Grafschaft von Augsburg'],
+ [/mercia/i,'Mercia'],[/novgorod|новгород/i,'Новгородская республика']];
+/* città nel nome: solo parole intere (o l'inizio di una parola lunga, es. Oświęcimska), per non confondere Sion con Division */
+function cittaParola(nome,NOMI,chiave){const w=String(nome).split(/[^\p{L}\p{N}]+/u).map(chiave).filter(Boolean);
+  for(let i=0;i<w.length;i++)for(let n=3;n>=1;n--){if(i+n>w.length)continue;const k=w.slice(i,i+n).join('');const id=NOMI.get(k);if(id&&k.length>=4)return id}
+  for(const x of w)if(x.length>=7)for(const [k,id] of NOMI)if(k.length>=6&&x.startsWith(k))return id;return null}
+const NOMI_MAP=new Map(Object.entries(G.t).map(([id,t])=>[chiave(t[0]),id]).filter(([k])=>k.length>=4));NOMI_MAP.delete('rohan');/* Rohan: quasi sempre un nome da romanzo, non la città bretone */
+function zonaDalNome(nome,cittaIn,PROV_DI){const c=cittaIn(nome);const z=c&&PROV_DI(c);if(z)return z;for(const [re,p] of REGOLE_ZONA)if(re.test(nome))return p;return null}
+
 function preparaImp(txt){const r=leggiCSV(txt);if(!r.length)return'Nessun dato trovato.';
-  let h=r[0].map(x=>chiave(x)),iT=h.indexOf('testo'),iV=h.indexOf('valore'),iM=h.indexOf('menu'),start=1;
-  if(iT<0){iT=r[0].length>2?2:0;iV=r[0].length>3?3:-1;iM=r[0].length>2?0:-1;start=0}
-  const visti=new Set(),righe=[];
-  for(const x of r.slice(start)){const testo=(x[iT]||'').trim();if(!testo)continue;const val=iV>=0?(x[iV]||'').trim():'',menu=iM>=0?(x[iM]||'').trim():'';
-    const id='rk'+(val?chiave(val):chiave(testo)).slice(0,30);if(id.length<4||visti.has(id))continue;visti.add(id);
-    const gia=tuttiU.find(u=>u.id===id);
-    righe.push({id,ok:true,menu,testo,nome:gia?gia.nome:pulisciNome(testo,cittaIn(testo)),soldati:soldatiIn(testo)||(gia?gia.soldati:''),pos:cittaIn(testo)||(gia?gia.pos:null),tipo:gia?gia.tipo:tipoIn(testo,menu),lato:gia?gia.lato:'ally',gia:!!gia})}
-  if(!righe.length)return'Nessun esercito trovato nel testo.';
-  const menus=[...new Set(righe.map(r=>r.menu).filter(Boolean))];IMP={righe,menus,menu:menus.length>1?'':(menus[0]||'')};return''}
+  let h=r[0].map(x=>chiave(x)),iT=h.indexOf('testo'),iV=h.indexOf('valore'),start=1;
+  if(iT<0){iT=r[0].length>2?2:0;iV=r[0].length>3?3:-1;start=0}
+  const visti=new Set(),righe=[];let scartate=0;
+  for(const x of r.slice(start)){
+    const testo=String(x[iT]||'').replace(/\\"/g,'"').replace(/\\'/g,"'").trim(),val=iV>=0?String(x[iV]||'').trim():'';
+    const i=testo.lastIndexOf('" comandato da ');
+    if(!/^Esercito\s+"/.test(testo)||i<0||!/^\+?\d{1,9}$/.test(val)){scartate++;continue}
+    const id=+val.replace('+','');if(visti.has(id))continue;visti.add(id);
+    const nome=testo.slice(testo.indexOf('"')+1,i).trim(),comandante=testo.slice(i+15).trim();if(!nome){scartate++;continue}
+    const gia=ESE.find(e=>e.id===id);
+    righe.push({id,testo,nome,comandante,ok:true,gia:!!gia,zona:gia&&gia.zona?gia.zona:zonaDalNome(nome,x=>cittaParola(x,NOMI_MAP,chiave),PROV_DI)})}
+  if(!righe.length)return'Nel file non c’è nessun esercito (righe «Esercito "…" comandato da …»).';
+  IMP={righe,scartate};return''}
 function impHtml(){
-  let h='<div style="border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:14px"><h2 style="font-size:17px;color:var(--gold)">⚔ Importa eserciti dal gioco</h2><p class="muted">Nel gioco apri la pagina con il menu a tendina degli eserciti e premi il segnalibro <b>⚔ Esporta eserciti RK</b>. Poi scegli qui il file <b>eserciti_rk_….csv</b> oppure incolla il testo che il segnalibro ha copiato. Prima di salvare vedi l’anteprima e puoi correggere tutto. Se importi di nuovo, gli eserciti già presenti si aggiornano invece di raddoppiare.</p>'+
+  let h='<div style="border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:14px"><h2 style="font-size:17px;color:var(--gold)">⚔ Carica l’elenco degli eserciti</h2><p class="muted">Nel gioco apri la pagina con il menu a tendina degli eserciti e premi il segnalibro <b>⚔ Esporta eserciti RK</b>. Poi scegli qui il file <b>eserciti_rk_….csv</b> oppure incolla il testo copiato. Si prendono solo le righe «Esercito "…" comandato da …», una volta per esercito: le voci «Tutti gli eserciti di…» e gli altri menu si scartano. Gli eserciti finiscono nella scheda Eserciti, comune a tutti; quelli già presenti si aggiornano.</p>'+
    '<div class="row" style="margin-top:8px"><label class="btn pri" style="display:inline-flex;align-items:center;cursor:pointer">📂 Scegli il file CSV<input type="file" id="impF" accept=".csv,.txt,text/csv,text/plain" style="display:none"></label></div>'+
    '<div class="f" style="margin-top:8px"><textarea id="impT" rows="3" placeholder="Oppure incolla qui l’elenco copiato dal segnalibro" aria-label="Elenco eserciti copiato dal gioco"></textarea></div><div class="row" style="margin-top:6px"><button class="btn sm" id="impL">Leggi il testo incollato</button><span class="muted" id="impM"></span></div>';
-  if(IMP){const vis=IMP.righe.filter(r=>!IMP.menu||r.menu===IMP.menu);
-    h+=(IMP.menus.length>1?'<label class="muted" style="display:block;margin-top:10px">Menu da usare <select id="impMenu" style="background:#140e05;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:3px 6px">'+'<option value="">Tutti ('+IMP.righe.length+')</option>'+IMP.menus.map(m=>'<option'+(m===IMP.menu?' selected':'')+'>'+esc(m)+'</option>').join('')+'</select></label>':'')+
-    '<p class="muted" style="margin-top:10px">'+vis.length+' voci. Togli la spunta a quelle che non sono eserciti. Per la posizione scrivi il nome di una città o il numero di un nodo.</p><div class="ul">'+
-    vis.map(r=>{const i=IMP.righe.indexOf(r);return '<div class="ui '+esc(r.lato)+'" style="cursor:default"><div class="row" style="justify-content:space-between"><label style="display:flex;gap:6px;align-items:center;font-weight:700"><input type="checkbox" data-i="'+i+'" data-k="ok"'+(r.ok?' checked':'')+'>'+(r.gia?'<span class="tag">già sulla mappa</span>':'<span class="tag">nuovo</span>')+'</label><span class="muted" style="font-size:11px;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(r.testo)+'">'+esc(r.testo)+'</span></div>'+
-     '<div class="f" style="margin-top:6px;gap:6px"><input data-i="'+i+'" data-k="nome" value="'+esc(r.nome)+'" maxlength="80" aria-label="Nome"><div class="g2" style="gap:6px"><input data-i="'+i+'" data-k="soldati" value="'+esc(r.soldati)+'" placeholder="Soldati" inputmode="numeric" maxlength="8" aria-label="Soldati"><input data-i="'+i+'" data-k="posT" value="'+esc(r.pos?label(r.pos):'')+'" placeholder="Posizione" list="towns" aria-label="Posizione"></div><div class="g2" style="gap:6px"><select data-i="'+i+'" data-k="tipo" aria-label="Tipo">'+opt(TYPES,r.tipo)+'</select><select data-i="'+i+'" data-k="lato" aria-label="Schieramento">'+Object.entries(LATI).map(([k,v])=>'<option value="'+k+'"'+(k===r.lato?' selected':'')+'>'+v+'</option>').join('')+'</select></div></div></div>'}).join('')+
-    '</div><div class="row" style="margin-top:10px"><button class="btn pri" id="impOk">Metti sulla mappa</button><button class="btn" id="impNo">Annulla</button></div>'}
+  if(IMP){const nuovi=IMP.righe.filter(r=>!r.gia).length;
+    h+='<p class="muted" style="margin-top:10px">'+IMP.righe.length+' eserciti ('+nuovi+' nuovi, '+(IMP.righe.length-nuovi)+' già nell’elenco), '+IMP.scartate+' righe scartate perché non sono eserciti. Togli la spunta a quelli che non vuoi caricare.</p><div class="ul">'+
+    IMP.righe.map((r,i)=>'<label class="ui" style="cursor:pointer;display:flex;gap:8px;align-items:flex-start"><input type="checkbox" data-ii="'+i+'"'+(r.ok?' checked':'')+' style="margin-top:3px"><span><b>'+esc(r.nome)+'</b> <span class="tag">'+(r.gia?'già nell’elenco':'nuovo')+'</span><br><span class="muted">'+esc(r.comandante)+(r.zona?' · '+esc(r.zona):'')+'</span></span></label>').join('')+
+    '</div><div class="row" style="margin-top:10px"><button class="btn pri" id="impOk">Carica nell’elenco</button><button class="btn" id="impNo">Annulla</button></div>'}
   return h+'</div>'}
 function posDaTesto(v){v=String(v||'').trim();if(!v)return null;const n=/^(?:nodo\s*)?(\d+)/i.exec(v);if(n&&P[n[1]])return n[1];const k=chiave(v);return perChiave[k]||(NOMI_CITTA.find(([c])=>c.startsWith(k))||[])[1]||null}
-function bindImp(){const m=document.getElementById('impM');
+function bindImp(){
   const leggi=txt=>{const e=preparaImp(txt);if(e){IMP=null;render();document.getElementById('impM').textContent='⚠️ '+e}else render()};
   document.getElementById('impF').onchange=async e=>{const f=e.target.files[0];if(f)leggi(await f.text())};
   document.getElementById('impL').onclick=()=>leggi(document.getElementById('impT').value);
   if(!IMP)return;
-  const mn=document.getElementById('impMenu');if(mn)mn.onchange=()=>{IMP.menu=mn.value;render()};
-  pane.querySelectorAll('[data-i]').forEach(el=>el.addEventListener('input',()=>{const r=IMP.righe[+el.dataset.i];r[el.dataset.k]=el.type==='checkbox'?el.checked:el.value}));
-  pane.querySelectorAll('[data-k=ok]').forEach(el=>el.addEventListener('change',()=>{IMP.righe[+el.dataset.i].ok=el.checked}));
+  pane.querySelectorAll('[data-ii]').forEach(el=>el.addEventListener('change',()=>{IMP.righe[+el.dataset.ii].ok=el.checked}));
   document.getElementById('impNo').onclick=()=>{IMP=null;render()};
-  document.getElementById('impOk').onclick=async()=>{const sc=IMP.righe.filter(r=>r.ok&&(!IMP.menu||r.menu===IMP.menu));let nuovi=0,agg=0,senza=0;
-    for(const r of sc){const pos=r.posT!=null?posDaTesto(r.posT):r.pos;if(!pos)senza++;
-      let u=tuttiU.find(x=>x.id===r.id);if(u){agg++}else{u=blank();u.id=r.id;tuttiU.push(u);units.push(u);nuovi++}
-      Object.assign(u,{nome:r.nome.trim().slice(0,80),soldati:String(r.soldati||'').replace(/\D/g,'').slice(0,8),tipo:r.tipo,lato:r.lato});if(pos)u.pos=pos;
-      if(!u.note)u.note='Dal gioco: '+r.testo.slice(0,300);await save(u)}
-    IMP=null;drawUnits();render();document.getElementById('impM').textContent='✅ '+nuovi+' nuovi, '+agg+' aggiornati'+(senza?' · '+senza+' senza posizione: aprili in Unità e premi Sposta sulla mappa':'')+'.'}}
+  document.getElementById('impOk').onclick=async()=>{const sc=IMP.righe.filter(r=>r.ok).map(r=>({id:r.id,testo:r.testo,nome:r.nome,comandante:r.comandante,zona:r.zona||''}));
+    const b=document.getElementById('impOk');b.disabled=true;b.textContent='Caricamento…';
+    const {data,error}=await db.rpc('tattica_importa_eserciti',{p_righe:sc});
+    if(error){b.disabled=false;b.textContent='Carica nell’elenco';document.getElementById('impM').textContent='⚠️ Caricamento non riuscito: '+error.message;return}
+    IMP=null;await caricaEserciti();render();document.getElementById('impM').textContent='✅ '+data+' eserciti caricati nell’elenco comune. Li trovi nella scheda Eserciti.'}}
 const gate=(t,html)=>{document.getElementById('gate').classList.remove('nascosto');document.getElementById('gateT').innerHTML=html||esc(t)};
 (async()=>{
   try{db=supabase.createClient(REGISTRO_URL,REGISTRO_KEY,{auth:{persistSession:true,detectSessionInUrl:false,flowType:'pkce'}})}catch(e){gate('Impossibile caricare il sistema di accesso. Ricarica la pagina.');return}
@@ -615,7 +734,7 @@ const gate=(t,html)=>{document.getElementById('gate').classList.remove('nascosto
   const mp=await db.rpc('miei_permessi');
   const io=mp.data&&mp.data[0];
   if(mp.error||!io||!(io.admin||(io.permessi||[]).includes('tattica'))){gate('','Il tuo account non ha il permesso per la mappa tattica.<br><br><a class="btn" href="/amministrazione.html" style="display:inline-flex;align-items:center;text-decoration:none">← Torna al pannello</a>');return}
-  puoPed=io.admin||(io.permessi||[]).includes('pedinamento');ioAdmin=!!io.admin;mioId=session.user&&session.user.id;
+  puoPed=io.admin||(io.permessi||[]).includes('pedinamento');ioAdmin=!!io.admin;puoCaricare=!!io.admin||(io.permessi||[]).includes('caricamento');mioId=session.user&&session.user.id;
   if(ioAdmin){const sv=document.getElementById('selVista');sv.classList.remove('nascosto');
     const au=await db.rpc('tattica_autori');for(const r of au.data||[]){AUT[r.id]=r.nome;if(r.id!==mioId)sv.insertAdjacentHTML('beforeend','<option value="'+esc(r.id)+'">Mappa di '+esc(r.nome)+'</option>')}
     try{const v=localStorage.getItem('tattica_vista');if(v&&[...sv.options].some(o=>o.value===v))vista=v}catch(e){}sv.value=vista;
@@ -624,10 +743,30 @@ const gate=(t,html)=>{document.getElementById('gate').classList.remove('nascosto
   if(puoPed){document.getElementById('tabPed').classList.remove('nascosto');document.getElementById('lPed').classList.remove('nascosto')}
   map.invalidateSize();render();
   const vaiHash=()=>{const m=/^#nodo-(\d+)$/.exec(location.hash);if(m&&P[m[1]]){map.setView(ll(m[1]),6.7);nodeClick(m[1])}};vaiHash();window.addEventListener('hashchange',vaiHash);
-  await caricaUnita();caricaPed();caricaGC();
+  await caricaUnita();caricaPed();caricaGC();caricaEserciti();
+  db.channel('tattica_eserciti').on('postgres_changes',{event:'*',schema:'public',table:'tattica_eserciti'},()=>{clearTimeout(window.__re);window.__re=setTimeout(caricaEserciti,400)}).subscribe();
+  setInterval(caricaEserciti,5*60*1000);
   db.channel('tattica').on('postgres_changes',{event:'*',schema:'public',table:'tattica_unita'},()=>{clearTimeout(window.__rt);window.__rt=setTimeout(caricaUnita,400)}).subscribe();
   setInterval(caricaPed,5*60*1000);
 })();
+})();
+</script>
+<script>
+/* app installabile: solo sul sito, non nelle anteprime o aprendo il file dal computer */
+(function(){
+  const sito=location.hostname==='viceprefetto.github.io';
+  if('serviceWorker' in navigator&&sito)addEventListener('load',()=>navigator.serviceWorker.register('/tattica-sw.js',{scope:'/tattica.html'}).catch(e=>console.warn('App installabile non attivata:',e)));
+  const b=document.getElementById('installa');if(!b||!sito)return;
+  const giaApp=matchMedia('(display-mode: standalone)').matches||navigator.standalone;if(giaApp)return;
+  let richiesta=null;
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  addEventListener('beforeinstallprompt',e=>{e.preventDefault();richiesta=e;b.classList.remove('nascosto')});
+  addEventListener('appinstalled',()=>{b.classList.add('nascosto');richiesta=null});
+  if(ios)b.classList.remove('nascosto');
+  b.addEventListener('click',async()=>{
+    if(richiesta){richiesta.prompt();const r=await richiesta.userChoice;richiesta=null;if(r.outcome==='accepted')b.classList.add('nascosto');return}
+    if(ios)alert('Per installare la mappa su iPhone o iPad: tocca il pulsante Condividi di Safari, poi "Aggiungi alla schermata Home".');
+  });
 })();
 </script>
 </body>
