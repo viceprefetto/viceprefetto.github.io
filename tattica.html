@@ -34,7 +34,7 @@ aside{background:var(--panel);border-left:1px solid var(--line);display:flex;fle
 .head a{color:var(--gold)}
 .tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:8px 10px;border-bottom:1px solid var(--line)}
 .tabs button{background:transparent;border:1px solid transparent;border-radius:8px;padding:0 6px;min-height:38px;cursor:pointer;color:var(--mute);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.leaflet-tooltip.nt{background:rgba(31,22,10,.96);color:var(--ink);border:1px solid var(--gold);border-radius:6px;font:600 12px 'Source Sans 3',sans-serif;box-shadow:0 3px 8px rgba(0,0,0,.5)}
+.leaflet-tooltip.nt{background:rgba(31,22,10,.96);color:var(--ink);border:1px solid var(--gold);border-radius:6px;font:600 11px 'Source Sans 3',sans-serif;padding:2px 6px;box-shadow:0 3px 8px rgba(0,0,0,.5)}
 .leaflet-tooltip.nt::before{border-top-color:var(--gold)}
 .tabs button[aria-selected=true]{background:var(--panel2);border-color:var(--line);color:var(--ink)}
 .body{overflow:auto;padding:12px 14px 24px;flex:1}
@@ -97,6 +97,8 @@ aside{background:var(--panel);border-left:1px solid var(--line);display:flex;fle
 .kv{display:grid;grid-template-columns:110px minmax(0,1fr);gap:4px 10px;font-size:14px;margin:10px 0}
 .kv dt{color:var(--mute)}.kv dd{margin:0}
 .ttl{display:flex;gap:10px;align-items:center}.ttl img{width:40px;height:40px}
+.ttl h2.nodo{font-size:15px}.ttl .tra{display:block;font:600 12px 'Source Sans 3',sans-serif;color:var(--mute);letter-spacing:0;margin-top:2px}
+.vicini .btn{font-size:12px;min-height:30px;padding:0 8px;font-weight:600}
 .maniglia{position:absolute;z-index:600;right:10px;bottom:22px;display:none;max-width:calc(100% - 20px);background:rgba(31,22,10,.95);border:1px solid var(--gold);color:var(--gold);border-radius:20px;padding:8px 14px;font:600 14px 'Source Sans 3',sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.5);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .app.chiuso{grid-template-columns:minmax(0,1fr) 0}.app.chiuso aside{display:none}.app.chiuso .maniglia{display:block}
 #liv{display:none}
@@ -142,6 +144,7 @@ aside{background:var(--panel);border-left:1px solid var(--line);display:flex;fle
       <label title="Quanto colore mettere sulle province"><span>Colore</span><input type="range" id="velo" min="0" max="0.4" step="0.02" style="width:70px;accent-color:var(--gold)" aria-label="Intensità del colore delle province"></label>
       <label><input type="checkbox" id="tFr" checked>Franche</label>
       <label><input type="checkbox" id="tGrid">Griglia</label>
+      <select id="selVista" class="nascosto" aria-label="Di chi è la mappa" style="max-width:170px;font:inherit;background:#2a2014;color:#f1e4c4;border:1px solid #6b5631;border-radius:6px;padding:2px 4px"><option value="mia">Mappa: la mia</option><option value="tutte">Mappa: tutte</option></select>
       <select id="selRis" aria-label="Risorse sulla mappa"><option value="">Risorse: nessuna</option></select>
       <label id="lPed" class="nascosto"><input type="checkbox" id="tPed" checked>Pedinati</label>
     </div>
@@ -257,7 +260,7 @@ document.getElementById('towns').innerHTML=tlist.map(([id,t])=>'<option value="'
 document.getElementById('q').addEventListener('change',e=>{const v=chiave(e.target.value);const f=tlist.find(([,t])=>chiave(t[0])===v)||tlist.find(([,t])=>chiave(t[0]).startsWith(v));if(f){map.flyTo(ll(f[0]),5.7);nodeClick(f[0])}});
 
 /* stato */
-let units=[],peds=[],sel=null,mode=null,route={a:null,b:null},curNode=null,tab='units',db=null,puoPed=false,ioAdmin=false,GC={},ultimoCambio='';
+let units=[],tuttiU=[],AUT={},vista='mia',mioId=null,peds=[],sel=null,mode=null,route={a:null,b:null},curNode=null,tab='units',db=null,puoPed=false,ioAdmin=false,GC={},ultimoCambio='';
 const uid=()=>(Date.now().toString(36)+Math.random().toString(36).slice(2,8)).replace(/[^a-z0-9]/g,'');
 function jumps(u){return +u.salti||(u.tipo==='Personaggio'?(u.abbo?3:2):2)}
 function eta(u){if(!u.pos||!u.dest)return null;const p=path(u.pos,u.dest);if(!p)return null;const j=p.length-1;return{j,days:Math.ceil(j/jumps(u)),p}}
@@ -297,12 +300,12 @@ MAN.addEventListener('click',()=>pannello(true));
 document.getElementById('liv').addEventListener('click',()=>document.querySelector('.top').classList.toggle('aperto'));
 map.on('click',()=>document.querySelector('.top').classList.remove('aperto'));
 function nodeClick(id){
-  MAN.textContent='▲ '+label(id)+' · apri scheda';
+  MAN.textContent='▲ '+(G.t[id]?G.t[id][0]:'Nodo '+id)+' · apri scheda';
   if(mode){const [k,v]=mode.split(':');mode=null;setHint('');
     if(k==='a'||k==='b'){route[k]=id;drawRoute();setTab('route');return}
     const u=units.find(x=>x.id===v);if(u){if(k==='pos')u.pos=id;if(k==='dest')u.dest=id;save(u);sel=u.id;showRange(u);drawUnits();setTab('units')}return}
   curNode=id;setTab('node');try{history.replaceState(null,'','#nodo-'+id)}catch(e){}
-  map.openTooltip(L.tooltip({className:'nt',direction:'top',offset:[0,-8]}).setLatLng(ll(id)).setContent(esc(label(id))));
+  map.openTooltip(L.tooltip({className:'nt',direction:'top',offset:[0,-8]}).setLatLng(ll(id)).setContent(esc(G.t[id]?G.t[id][0]:'Nodo '+id)));
 }
 function drawRoute(){
   gX.clearLayers();
@@ -330,13 +333,13 @@ function render(){
     if(!curNode){pane.innerHTML='<p class="empty">Tocca una città o un nodo sulla mappa per vederne i dati.</p>';return}
     const here=units.filter(u=>u.pos===curNode),hp=peds.filter(p=>pedNodo(p)===curNode),t=G.t[curNode];
     const near=adj[curNode].map(v=>'<button class="btn sm" data-go="'+esc(v)+'">'+esc(label(v))+'</button>').join(' ');
-    pane.innerHTML='<div class="ttl">'+(t?'<img src="'+STEMMA(t[2])+'" alt="">':'')+'<h2 style="font-size:20px">'+esc(label(curNode))+'</h2></div>'+nodeInfo(curNode)+
-    '<p class="muted">Collegato a un salto:</p><div class="row">'+near+'</div>'+
+    pane.innerHTML='<div class="ttl">'+(t?'<img src="'+STEMMA(t[2])+'" alt=""><h2 style="font-size:20px">'+esc(label(curNode))+'</h2>':(()=>{const v=vicine(String(curNode));return '<h2 class="nodo">Nodo '+esc(curNode)+(v.length?'<span class="tra">tra '+esc(v.join(' e '))+'</span>':'')+'</h2>'})())+'</div>'+nodeInfo(curNode)+
+    '<p class="muted">Collegato a un salto:</p><div class="row vicini">'+near+'</div>'+
     (hp.length?'<p class="muted" style="margin-top:12px">Pedinati visti qui:</p><div class="ul">'+hp.map(pedCard).join('')+'</div>':'')+
     (here.length?'<p class="muted" style="margin-top:12px">Unità qui:</p><div class="ul">'+here.map(uCard).join('')+'</div>':'')+
     '<div class="row" style="margin-top:10px"><button class="btn sm" id="lk">🔗 Copia link del nodo</button><span class="muted" id="lkm"></span></div>'+'<div class="row" style="margin-top:14px"><button class="btn pri" id="nu">Nuova unità qui</button><button class="btn" id="ra">Partenza</button><button class="btn" id="rb">Arrivo</button></div>';
     pane.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{curNode=b.dataset.go;map.panTo(ll(curNode));render()}));
-    document.getElementById('nu').onclick=()=>{const u=blank();u.pos=curNode;units.push(u);sel=u.id;save(u);drawUnits();showRange(u);setTab('units')};
+    document.getElementById('nu').onclick=()=>{const u=blank();u.pos=curNode;units.push(u);tuttiU.push(u);sel=u.id;save(u);drawUnits();showRange(u);setTab('units')};
     document.getElementById('lk').onclick=async()=>{const u=location.origin+location.pathname+'#nodo-'+curNode;try{await navigator.clipboard.writeText(u);document.getElementById('lkm').textContent='Copiato: '+u}catch(e){document.getElementById('lkm').textContent=u}};
     document.getElementById('ra').onclick=()=>{route.a=curNode;drawRoute();setTab('route')};
     document.getElementById('rb').onclick=()=>{route.b=curNode;drawRoute();setTab('route')};
@@ -361,21 +364,22 @@ function render(){
     const frHtml='<div style="border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:14px"><h2 style="font-size:17px;color:var(--gold)">🏳 Città franche</h2>'+(GC.__n?'<p class="muted">Secondo i dati del gioco del '+esc(new Date(GC.__agg).toLocaleString('it-IT',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}))+'.</p>'+(ultimoCambio?'<p style="color:var(--gold)">'+esc(ultimoCambio)+'</p>':'')+(FRANCHE.length?'<div class="ul">'+FRANCHE.map(id=>{const g=gcDi(id);return '<div class="ui" data-fr="'+esc(id)+'" style="cursor:pointer"><div class="t"><span>🏳 '+esc(G.t[id][0])+'</span><span class="muted">'+esc(g&&g.regno||'')+'</span></div><div class="muted">Sindaco: '+esc(g&&g.sindaco||'nessuno')+' · popolazione '+esc(g&&g.popolazione!=null?g.popolazione:'?')+'</div></div>'}).join('')+'</div>':'<p class="empty">Nessuna città franca in questo momento.</p>'):'<p class="muted">Carica i dati del gioco qui sotto per vedere quali città sono franche.</p>')+'</div>';
     pane.innerHTML=frHtml+'<p class="muted">Copia di sicurezza delle unità. Copia il testo per conservarlo, oppure incolla un testo salvato e premi Importa.</p><div class="f"><textarea id="dx" rows="8" aria-label="Dati delle unità"></textarea></div><div class="row" style="margin-top:8px"><button class="btn" id="dc">Copia</button><button class="btn pri" id="di">Importa</button></div><p class="muted" id="dm"></p><p class="muted" style="margin-top:18px">Rete: '+Object.keys(P).length+' nodi, '+G.e.length+' strade, '+Object.keys(G.t).length+' città. Province disegnate dalle città di ciascuna.</p>'+(ioAdmin?'<div style="margin-top:18px;border-top:1px solid var(--line);padding-top:14px"><h2 style="font-size:17px;color:var(--gold)">Aggiorna le città dal gioco</h2><p class="muted">Nel gioco apri Fuori della città → Città dei regni e premi il segnalibro <b>Copia città RK</b>: salva il file citta-rk.json. Poi sceglilo qui sotto. Aggiorna popolazione, sindaco e lingua di tutte le città.</p><div class="row" style="margin-top:8px"><label class="btn pri" style="display:inline-flex;align-items:center;cursor:pointer">📂 Scegli il file citta-rk.json<input type="file" id="gf" accept=".json,application/json,text/plain" style="display:none"></label></div><p class="muted" style="margin-top:10px">Oppure incolla il testo copiato:</p><div class="f" style="margin-top:4px"><textarea id="gx" rows="3" placeholder="Incolla qui i dati copiati dal gioco" aria-label="Dati copiati dal gioco"></textarea></div><div class="row" style="margin-top:8px"><button class="btn" id="gi">Aggiorna dal testo incollato</button><span class="muted" id="gm">'+((GC.__n||0)?(GC.__n||0)+' città dal gioco nel Registro':'Nessun dato del gioco ancora')+'</span></div></div>':'');
     pane.querySelectorAll('[data-fr]').forEach(c=>c.addEventListener('click',()=>{map.flyTo(ll(c.dataset.fr),5.4);nodeClick(c.dataset.fr)}));
-    const dx=document.getElementById('dx');dx.value=JSON.stringify(units,null,1);
+    const dx=document.getElementById('dx');dx.value=JSON.stringify(units.map(pulita),null,1);
     document.getElementById('dc').onclick=async()=>{try{await navigator.clipboard.writeText(dx.value);document.getElementById('dm').textContent='Copiato.'}catch(e){dx.select();document.getElementById('dm').textContent='Seleziona e copia a mano.'}};
     const gi=document.getElementById('gi');if(gi)gi.onclick=()=>importaGioco();
     const gf=document.getElementById('gf');if(gf)gf.onchange=async()=>{const f=gf.files[0];if(!f)return;document.getElementById('gm').textContent='Lettura del file…';importaGioco(await f.text())};
-    document.getElementById('di').onclick=()=>{try{const a=JSON.parse(dx.value);if(!Array.isArray(a))throw 0;for(const x of a){const u=Object.assign(blank(),x);if(!/^[a-z0-9]{4,40}$/.test(u.id))u.id=uid();const i=units.findIndex(y=>y.id===u.id);i>=0?units[i]=u:units.push(u);save(u)}drawUnits();document.getElementById('dm').textContent='Importate '+a.length+' unità.'}catch(e){document.getElementById('dm').textContent='Testo non valido.'}};return}
+    document.getElementById('di').onclick=()=>{try{const a=JSON.parse(dx.value);if(!Array.isArray(a))throw 0;for(const x of a){const u=Object.assign(blank(),x);if(!/^[a-z0-9]{4,40}$/.test(u.id))u.id=uid();const i=units.findIndex(y=>y.id===u.id);if(i>=0){u._aut=units[i]._aut;units[i]=u}else{u._aut=mioId;units.push(u);tuttiU.push(u)}save(u)}drawUnits();document.getElementById('dm').textContent='Importate '+a.length+' unità.'}catch(e){document.getElementById('dm').textContent='Testo non valido.'}};return}
   const u=units.find(x=>x.id===sel);
   let h='<div class="row"><button class="btn pri" id="add">Nuova unità</button><span class="muted">Tocca una scheda per vedere fin dove arriva.</span></div>';
   h+='<div class="leg"><span><i style="background:'+DAYC[0]+'"></i>1° giorno</span><span><i style="background:'+DAYC[1]+'"></i>2°</span><span><i style="background:'+DAYC[2]+'"></i>3°</span></div>';
   if(u)h+=form(u);
   h+=units.length?'<div class="ul">'+units.filter(x=>x.id!==sel).map(uCard).join('')+'</div>':'<p class="empty" style="margin-top:10px">Nessuna unità sulla mappa. Premi Nuova unità, oppure tocca una città e scegli Nuova unità qui.</p>';
   pane.innerHTML=h;
-  document.getElementById('add').onclick=()=>{const n=blank();units.push(n);sel=n.id;mode='pos:'+n.id;setHint('Tocca il nodo dove si trova la nuova unità');render()};
+  document.getElementById('add').onclick=()=>{const n=blank();units.push(n);tuttiU.push(n);sel=n.id;mode='pos:'+n.id;setHint('Tocca il nodo dove si trova la nuova unità');render()};
   if(u)bindForm(u);bindCards();
 }
-function uCard(u){const e=eta(u);return '<div class="ui '+esc(u.lato)+(sel===u.id?' sel':'')+'" data-u="'+esc(u.id)+'"><div class="t"><span>'+esc(u.nome||'Senza nome')+'</span><span class="stars">'+'★'.repeat(+u.stelle||0)+'</span></div><div class="muted">'+esc(u.tipo)+' · '+esc(u.soldati||'?')+' soldati · '+esc(u.stato)+' · '+esc(LATI[u.lato])+'</div><div class="muted">'+esc(u.pos?label(u.pos):'senza posizione')+(e?' → '+esc(label(u.dest))+' in '+e.days+' g':'')+'</div></div>'}
+const diChi=u=>ioAdmin&&u._aut&&u._aut!==mioId?' <span class="tag">di '+esc(AUT[u._aut]||'?')+'</span>':'';
+function uCard(u){const e=eta(u);return '<div class="ui '+esc(u.lato)+(sel===u.id?' sel':'')+'" data-u="'+esc(u.id)+'"><div class="t"><span>'+esc(u.nome||'Senza nome')+diChi(u)+'</span><span class="stars">'+'★'.repeat(+u.stelle||0)+'</span></div><div class="muted">'+esc(u.tipo)+' · '+esc(u.soldati||'?')+' soldati · '+esc(u.stato)+' · '+esc(LATI[u.lato])+'</div><div class="muted">'+esc(u.pos?label(u.pos):'senza posizione')+(e?' → '+esc(label(u.dest))+' in '+e.days+' g':'')+'</div></div>'}
 function bindCards(){pane.querySelectorAll('[data-u]').forEach(c=>c.addEventListener('click',()=>selUnit(c.dataset.u)))}
 const opt=(a,v)=>a.map(x=>'<option'+(x===v?' selected':'')+'>'+esc(x)+'</option>').join('');
 function form(u){const e=eta(u);return '<form class="f" id="uf" style="background:var(--panel2);border:1px solid var(--gold);border-radius:12px;padding:12px">'+
@@ -398,16 +402,18 @@ function bindForm(u){const f=document.getElementById('uf');
  document.getElementById('ds').onclick=()=>{mode='dest:'+u.id;setHint('Tocca il nodo di destinazione')};
  const x0=document.getElementById('dx0');if(x0)x0.onclick=()=>{u.pos=u.dest;u.dest=null;save(u);drawUnits();showRange(u);render()};
  document.getElementById('cl').onclick=()=>{sel=null;gX.clearLayers();drawUnits();render()};
- const rm=document.getElementById('rm');rm.onclick=()=>{if(rm.dataset.ok){units=units.filter(x=>x.id!==u.id);sel=null;del(u);gX.clearLayers();drawUnits();render()}else{rm.dataset.ok=1;rm.textContent='Conferma eliminazione'}};
+ const rm=document.getElementById('rm');rm.onclick=()=>{if(rm.dataset.ok){units=units.filter(x=>x.id!==u.id);tuttiU=tuttiU.filter(x=>x.id!==u.id);sel=null;del(u);gX.clearLayers();drawUnits();render()}else{rm.dataset.ok=1;rm.textContent='Conferma eliminazione'}};
 }
-function blank(){return{id:uid(),nome:'',tipo:'Esercito',lato:'ally',capo:'',soldati:'',stato:'Fermo',stelle:0,salti:'',abbo:false,giorni:'',note:'',pos:null,dest:null}}
+function blank(){return{_aut:mioId,id:uid(),nome:'',tipo:'Esercito',lato:'ally',capo:'',soldati:'',stato:'Fermo',stelle:0,salti:'',abbo:false,giorni:'',note:'',pos:null,dest:null}}
 
 /* archivio: tabella tattica_unita del Registro */
 const sync=t=>document.getElementById('sync').textContent=t;
-async function save(u){if(!db)return;const {error}=await db.from('tattica_unita').upsert({id:u.id,dati:u});sync(error?'⚠️ Salvataggio non riuscito':'Salvato · '+units.length+' unità')}
+const pulita=u=>{const o=Object.assign({},u);delete o._aut;return o};
+async function save(u){if(!db)return;if(!u._aut)u._aut=mioId;const {error}=await db.from('tattica_unita').upsert({id:u.id,dati:pulita(u)});sync(error?'⚠️ Salvataggio non riuscito':'Salvato · '+units.length+' unità')}
 async function del(u){if(!db)return;const {error}=await db.from('tattica_unita').delete().eq('id',u.id);if(error)sync('⚠️ Eliminazione non riuscita')}
-async function caricaUnita(){const {data,error}=await db.from('tattica_unita').select('id,dati');if(error){sync('⚠️ Unità non disponibili');return}
-  units=data.map(r=>Object.assign(blank(),r.dati,{id:r.id}));sync(units.length+' unità sulla mappa');drawUnits();if(sel)showRange(units.find(x=>x.id===sel));
+function filtra(){units=ioAdmin&&vista!=='mia'?tuttiU.filter(u=>vista==='tutte'||u._aut===vista):tuttiU.filter(u=>u._aut===mioId||!ioAdmin)}
+async function caricaUnita(){const {data,error}=await db.from('tattica_unita').select('id,dati,autore');if(error){sync('⚠️ Unità non disponibili');return}
+  tuttiU=data.map(r=>Object.assign(blank(),r.dati,{id:r.id,_aut:r.autore}));filtra();sync(units.length+' unità sulla mappa'+(ioAdmin&&vista!=='mia'?' · '+(vista==='tutte'?'tutte le mappe':'mappa di '+(AUT[vista]||'?')):''));drawUnits();if(sel)showRange(units.find(x=>x.id===sel));
   if(!document.activeElement||!pane.contains(document.activeElement))render()}
 async function caricaPed(){if(!puoPed)return;const {data,error}=await db.rpc('tattica_pedinamenti');if(error)return;peds=data||[];drawPeds();if(tab==='ped')render()}
 const ent=s=>{const a=document.createElement('textarea');a.innerHTML=String(s??'');return a.value};
@@ -456,7 +462,11 @@ const gate=(t,html)=>{document.getElementById('gate').classList.remove('nascosto
   const mp=await db.rpc('miei_permessi');
   const io=mp.data&&mp.data[0];
   if(mp.error||!io||!(io.admin||(io.permessi||[]).includes('tattica'))){gate('','Il tuo account non ha il permesso per la mappa tattica.<br><br><a class="btn" href="/amministrazione.html" style="display:inline-flex;align-items:center;text-decoration:none">← Torna al pannello</a>');return}
-  puoPed=io.admin||(io.permessi||[]).includes('pedinamento');ioAdmin=!!io.admin;
+  puoPed=io.admin||(io.permessi||[]).includes('pedinamento');ioAdmin=!!io.admin;mioId=session.user&&session.user.id;
+  if(ioAdmin){const sv=document.getElementById('selVista');sv.classList.remove('nascosto');
+    const au=await db.rpc('tattica_autori');for(const r of au.data||[]){AUT[r.id]=r.nome;if(r.id!==mioId)sv.insertAdjacentHTML('beforeend','<option value="'+esc(r.id)+'">Mappa di '+esc(r.nome)+'</option>')}
+    try{const v=localStorage.getItem('tattica_vista');if(v&&[...sv.options].some(o=>o.value===v))vista=v}catch(e){}sv.value=vista;
+    sv.addEventListener('change',()=>{vista=sv.value;try{localStorage.setItem('tattica_vista',vista)}catch(e){}sel=null;gX.clearLayers();caricaUnita().then(()=>render())})}
   document.getElementById('gate').classList.add('nascosto');
   if(puoPed){document.getElementById('tabPed').classList.remove('nascosto');document.getElementById('lPed').classList.remove('nascosto')}
   map.invalidateSize();render();
