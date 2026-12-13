@@ -155,8 +155,11 @@ aside{background:var(--panel);border-left:1px solid var(--line);display:flex;fle
  .top{overflow:visible}
  .leaflet-control-attribution{font-size:9px}
 }
+html.mob .app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 46vh}html.mob aside{border-left:0;border-top:1px solid var(--line)}html.mob .top{left:48px;top:6px;right:6px;max-width:none;flex-wrap:nowrap;overflow-x:auto;gap:5px;scrollbar-width:none}html.mob .top::-webkit-scrollbar{display:none}html.mob .chip{flex:none;min-height:30px;padding:0 8px;gap:8px;border-radius:8px}html.mob .chip label{font-size:12px;gap:4px}html.mob .chip input[type=checkbox]{width:13px;height:13px}html.mob .chip input[type=search]{width:96px;font-size:14px}html.mob .leaflet-control-zoom a{width:28px!important;height:28px!important;line-height:28px!important}html.mob .app{grid-template-rows:minmax(0,1fr) 40vh}html.mob .head{padding:6px 10px 4px}html.mob .head h1{font-size:15px}html.mob .head p{font-size:11px;margin-top:1px}html.mob .head .btn.sm{min-height:28px;font-size:11px;padding:0 8px}html.mob .tabs{display:flex;overflow-x:auto;gap:3px;padding:4px 6px;scrollbar-width:none}html.mob .tabs::-webkit-scrollbar{display:none}html.mob .tabs button{flex:none;min-height:30px;font-size:12px;padding:0 9px}html.mob .body{padding:8px 10px 16px}html.mob .app.chiuso{grid-template-rows:minmax(0,1fr) 0}html.mob #liv{display:flex}html.mob .top .chip.livelli{display:none;position:fixed;left:48px;right:6px;top:44px;flex-wrap:wrap;padding:8px;gap:10px 14px}html.mob .top.aperto .chip.livelli{display:flex}html.mob .top{overflow:visible}html.mob .leaflet-control-attribution{font-size:9px}
+html.mob .top,html.mob aside,html.mob .maniglia,html.mob .leaflet-control-zoom,html.mob .leaflet-tooltip{zoom:var(--uiz,1)}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>try{var mq=matchMedia('(pointer:coarse)').matches,sw=Math.min(screen.width,screen.height);if(mq&&sw<820){var d=document.documentElement;d.classList.add('mob');var k=innerWidth/sw;if(k>1.3)d.style.setProperty('--uiz',Math.min(k,3).toFixed(2))}}catch(e){}</script>
 </head>
 <body>
 <div class="gate" id="gate"><div><h1>Mappa tattica</h1><p id="gateT">Controllo dell'accesso…</p></div></div>
@@ -371,7 +374,7 @@ function setHint(t){document.getElementById('hintT').textContent=t||'';document.
 document.getElementById('hintX').addEventListener('click',()=>{mode=null;setHint('')});
 const APP=document.querySelector('.app'),MAN=document.getElementById('maniglia');
 function pannello(aperto){APP.classList.toggle('chiuso',!aperto);try{localStorage.setItem('tattica_pannello',aperto?'1':'0')}catch(e){}setTimeout(()=>map.invalidateSize(),60)}
-(function(){let v=null;try{v=localStorage.getItem('tattica_pannello')}catch(e){}pannello(v===null?innerWidth>820:v==='1')})();
+(function(){let v=null;try{v=localStorage.getItem('tattica_pannello')}catch(e){}pannello(v===null?(innerWidth>820&&!document.documentElement.classList.contains('mob')):v==='1')})();
 document.getElementById('chiudi').addEventListener('click',()=>pannello(false));
 MAN.addEventListener('click',()=>pannello(true));
 document.getElementById('liv').addEventListener('click',()=>document.querySelector('.top').classList.toggle('aperto'));
@@ -552,7 +555,7 @@ async function del(u){if(!db)return;const {error}=await db.from('tattica_unita')
 const doppione=u=>/^rk\d+$/.test(u.id)&&ESEID.has(u.id.slice(2));
 function filtra(){tuttiU=tuttiU.filter(u=>!doppione(u));units=ioAdmin&&vista!=='mia'?tuttiU.filter(u=>vista==='tutte'||u._aut===vista):tuttiU.filter(u=>u._aut===mioId||!ioAdmin)}
 async function caricaUnita(){const {data,error}=await db.from('tattica_unita').select('id,dati,autore');if(error){sync('⚠️ Unità non disponibili');return}
-  tuttiU=data.map(r=>Object.assign(blank(),r.dati,{id:r.id,_aut:r.autore}));filtra();sync(units.length+' unità sulla mappa'+(ioAdmin&&vista!=='mia'?' · '+(vista==='tutte'?'tutte le mappe':'mappa di '+(AUT[vista]||'?')):''));drawUnits();if(sel)showRange(units.find(x=>x.id===sel));
+  tuttiU=data.map(r=>{const u=Object.assign(blank(),r.dati,{id:r.id,_aut:r.autore});if(typeof u.nome==='string')u.nome=u.nome.replace(/\\+(["'])/g,'$1');return u});filtra();sync(units.length+' unità sulla mappa'+(ioAdmin&&vista!=='mia'?' · '+(vista==='tutte'?'tutte le mappe':'mappa di '+(AUT[vista]||'?')):''));drawUnits();if(sel)showRange(units.find(x=>x.id===sel));
   if(!document.activeElement||!pane.contains(document.activeElement))render()}
 /* elenco comune degli eserciti del gioco: lo vedono tutti quelli che hanno la mappa */
 const LATI_E={ally:'Alleato',foe:'Nemico',neu:'Neutrale',unk:'Non so'};
