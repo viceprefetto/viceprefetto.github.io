@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
 /* Tavolo da guerra nei colori del pannello: cuoio scuro, oro, pergamena */
-:root{--bg:#150f04;--sea:#1b2c38;--panel:#1f160a;--panel2:#2a1e0d;--line:#4d3a1a;--ink:#f4e8cc;--mute:#c8a96e;--road:#b39463;--gold:#e8bf6a;--ally:#4d93e0;--foe:#e0503f;--neu:#a9a9a0}
+:root{--bg:#150f04;--sea:#1b2c38;--panel:#1f160a;--panel2:#2a1e0d;--line:#4d3a1a;--ink:#f4e8cc;--mute:#c8a96e;--road:#b39463;--gold:#e8bf6a;--ally:#2b9bff;--foe:#ff2d1f;--neu:#d0d0c4}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Source Sans 3",system-ui,sans-serif;overflow:hidden}
@@ -49,10 +49,10 @@ aside{background:var(--panel);border-left:1px solid var(--line);display:flex;fle
 .gate{position:fixed;inset:0;z-index:2000;background:var(--bg);display:grid;place-items:center;padding:24px;text-align:center}
 .gate div{max-width:420px}.gate h1{color:var(--gold);font-size:26px;margin-bottom:10px}
 .gate a{color:var(--gold)}
-.card{background:rgba(31,22,10,.93);border:1px solid var(--line);border-left:3px solid var(--neu);border-radius:5px;padding:2px 6px;max-width:130px;color:var(--ink);font:11px/1.2 "Source Sans 3",sans-serif;box-shadow:0 3px 8px rgba(0,0,0,.5);cursor:pointer;white-space:nowrap}
+.card{background:rgba(31,22,10,.93);border:1px solid var(--line);border:2px solid var(--neu);border-left-width:6px;border-radius:5px;padding:2px 6px;max-width:130px;color:var(--ink);font:11px/1.2 "Source Sans 3",sans-serif;box-shadow:0 3px 8px rgba(0,0,0,.5);cursor:pointer;white-space:nowrap}
 .card.ally{border-left-color:var(--ally)}.card.foe{border-left-color:var(--foe)}
-.card.sel{outline:2px solid var(--gold)}
-.card b{font-size:11.5px;display:block;overflow:hidden;text-overflow:ellipsis}
+.card.sel{outline:2px solid #fff;outline-offset:1px}
+.card b{text-shadow:0 1px 2px #000;font-size:11.5px;display:block;overflow:hidden;text-overflow:ellipsis}
 .card .l{color:var(--mute);font-size:10.5px;overflow:hidden;text-overflow:ellipsis}
 .card .r{display:flex;justify-content:space-between;gap:5px;margin-top:1px}
 .card.mini{padding:1px 5px;font-weight:700}
@@ -82,7 +82,7 @@ aside{background:var(--panel);border-left:1px solid var(--line);display:flex;fle
 .ul{display:grid;gap:8px;margin-top:10px}
 .ui{background:var(--panel2);border:1px solid var(--line);border-left:4px solid var(--neu);border-radius:10px;padding:10px 12px;cursor:pointer}
 .ui.ally{border-left-color:var(--ally)}.ui.foe{border-left-color:var(--foe)}.ui.ped{border-left-color:var(--gold)}
-.ui.sel{border-color:var(--gold)}
+.ui.sel{outline:2px solid #fff;outline-offset:1px}
 .ui .t{display:flex;justify-content:space-between;gap:8px;font-weight:700}
 .f{display:grid;gap:10px;margin-top:12px}
 .f label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
@@ -316,9 +316,10 @@ function jumps(u){return +u.salti||(u.tipo==='Personaggio'?(u.abbo?3:2):2)}
 function eta(u){if(!u.pos||!u.dest)return null;const p=path(u.pos,u.dest);if(!p)return null;const j=p.length-1;return{j,days:Math.ceil(j/jumps(u)),p}}
 const pedNodo=p=>p.citta?perChiave[chiave(p.citta)]:null;
 
-const LATOC={ally:'#4d93e0',foe:'#e0503f',neu:'#a9a9a0'};
+const LATOC={ally:'#2b9bff',foe:'#ff2d1f',neu:'#d0d0c4'};
 const colU=u=>/^#[0-9a-f]{6}$/i.test(u.colore||'')?u.colore:(LATOC[u.lato]||LATOC.neu);
-const PALETTE=['#4d93e0','#e0503f','#5fc27a','#e8bf6a','#b06ad8','#e8893a','#3ac8c0','#f2f2f2','#222222','#d85a9b'];
+const PALETTE=['#2b9bff','#ff2d1f','#2fe06a','#ffd21f','#c45cff','#ff8a1a','#1fe0d6','#ffffff','#222222','#ff3fa4'];
+const tinta=c=>'border-color:'+c+';background:color-mix(in srgb,'+c+' 38%,#1f160a);box-shadow:0 0 0 1px rgba(0,0,0,.6),0 0 10px '+c+'99,0 3px 8px rgba(0,0,0,.5)';
 const BANDIERE=RG.filter(r=>r.regno>=0).map(r=>[String(r.id),r.nome]).sort((a,b)=>a[1].localeCompare(b[1]));BANDIERE.push(['100','Città franca']);
 const flag=(u,px)=>u.bandiera!==''&&u.bandiera!=null&&/^\d+$/.test(String(u.bandiera))?'<img src="'+STEMMA(+u.bandiera)+'" alt="" title="'+esc((BANDIERE.find(b=>b[0]===String(u.bandiera))||['',''])[1])+'" style="width:'+px+'px;height:'+px+'px;vertical-align:-3px;margin-right:3px">':'';
 const chiusi=new Set();
@@ -328,9 +329,9 @@ function drawUnits(){
   for(const u of units){if(!u.pos||!P[u.pos])continue;
     const k=at[u.pos]=(at[u.pos]||0)+1;
     const full=(map.getZoom()-ZO>=6.5&&!chiusi.has(u.id))||sel===u.id,cu=colU(u);
-    const html=!full?'<div class="card mini '+esc(u.lato)+'" style="border-left-color:'+cu+'">'+flag(u,14)+'<b>'+esc((u.nome||'?').slice(0,14))+'</b> · '+esc(u.soldati||'?')+'</div>':'<div class="card '+esc(u.lato)+(sel===u.id?' sel':'')+'" style="border-left-color:'+cu+'"><b>'+flag(u,15)+esc(u.nome||'Senza nome')+'</b>'+(u.capo?'<div class="l">Capo: '+esc(u.capo)+'</div>':'')+'<div class="r"><span>'+esc(u.soldati||'?')+' soldati</span><span class="tag">'+esc(u.stato)+'</span></div><div class="r"><span class="l">'+esc(u.tipo)+' · '+esc(LATI[u.lato]||'')+'</span><span class="stars">'+'★'.repeat(+u.stelle||0)+'</span></div></div>';
+    const html=!full?'<div class="card mini '+esc(u.lato)+'" style="'+tinta(cu)+'">'+flag(u,14)+'<b>'+esc((u.nome||'?').slice(0,14))+'</b> · '+esc(u.soldati||'?')+'</div>':'<div class="card '+esc(u.lato)+(sel===u.id?' sel':'')+'" style="'+tinta(cu)+'"><b>'+flag(u,15)+esc(u.nome||'Senza nome')+'</b>'+(u.capo?'<div class="l">Capo: '+esc(u.capo)+'</div>':'')+'<div class="r"><span>'+esc(u.soldati||'?')+' soldati</span><span class="tag">'+esc(u.stato)+'</span></div><div class="r"><span class="l">'+esc(u.tipo)+' · '+esc(LATI[u.lato]||'')+'</span><span class="stars">'+'★'.repeat(+u.stelle||0)+'</span></div></div>';
     L.marker(ll(u.pos),{zIndexOffset:1000,icon:L.divIcon({className:'',html,iconSize:null,iconAnchor:[-12,(k-1)*(full?-46:-18)+(full?22:8)]})}).on('click',()=>clicUnita(u.id,full)).addTo(gU);
-    L.circleMarker(ll(u.pos),{radius:9,color:cu,weight:3,fill:false,interactive:false}).addTo(gU);
+    L.circleMarker(ll(u.pos),{radius:10,color:cu,weight:4,fill:true,fillColor:cu,fillOpacity:.35,interactive:false}).addTo(gU);
     const e=eta(u);if(e)L.polyline(e.p.map(ll),{color:cu,weight:3,dashArray:'6 6',opacity:.9,interactive:false}).addTo(gU);
   }
 }
@@ -476,7 +477,7 @@ function render(){
   if(u)bindForm(u);bindCards();
 }
 const diChi=u=>ioAdmin&&u._aut&&u._aut!==mioId?' <span class="tag">di '+esc(AUT[u._aut]||'?')+'</span>':'';
-function uCard(u){const e=eta(u);return '<div class="ui '+esc(u.lato)+(sel===u.id?' sel':'')+'" data-u="'+esc(u.id)+'" style="border-left-color:'+colU(u)+'"><div class="t"><span>'+flag(u,16)+esc(u.nome||'Senza nome')+diChi(u)+'</span><span class="stars">'+'★'.repeat(+u.stelle||0)+'</span></div><div class="muted">'+esc(u.tipo)+' · '+esc(u.soldati||'?')+' soldati · '+esc(u.stato)+' · '+esc(LATI[u.lato])+'</div><div class="muted">'+esc(u.pos?label(u.pos):'senza posizione')+(e?' → '+esc(label(u.dest))+' in '+e.days+' g':'')+'</div></div>'}
+function uCard(u){const e=eta(u);return '<div class="ui '+esc(u.lato)+(sel===u.id?' sel':'')+'" data-u="'+esc(u.id)+'" style="'+tinta(colU(u))+';border-left-width:6px"><div class="t"><span>'+flag(u,16)+esc(u.nome||'Senza nome')+diChi(u)+'</span><span class="stars">'+'★'.repeat(+u.stelle||0)+'</span></div><div class="muted">'+esc(u.tipo)+' · '+esc(u.soldati||'?')+' soldati · '+esc(u.stato)+' · '+esc(LATI[u.lato])+'</div><div class="muted">'+esc(u.pos?label(u.pos):'senza posizione')+(e?' → '+esc(label(u.dest))+' in '+e.days+' g':'')+'</div></div>'}
 function bindCards(){pane.querySelectorAll('[data-u]').forEach(c=>c.addEventListener('click',()=>selUnit(c.dataset.u)))}
 const opt=(a,v)=>a.map(x=>'<option'+(x===v?' selected':'')+'>'+esc(x)+'</option>').join('');
 function form(u){const e=eta(u);return '<form class="f" id="uf" style="background:var(--panel2);border:1px solid var(--gold);border-radius:12px;padding:12px">'+
