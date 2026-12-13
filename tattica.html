@@ -5,13 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>Mappa tattica — Area riservata</title>
-<link rel="icon" href="/icona-tattica.svg?v=1" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/icona-tattica-192.png?v=1">
-<link rel="manifest" href="/tattica.webmanifest">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Mappa tattica">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="/icona-amministrazione.svg" type="image/svg+xml">
 <meta name="theme-color" content="#150f04">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -65,11 +59,10 @@ aside{background:var(--panel);border-left:1px solid var(--line);display:flex;fle
 .card.mini b{display:inline;font-size:11px}
 .tag{background:#3a2a12;border-radius:4px;padding:0 4px;font-size:10px}
 .stars{color:var(--gold);letter-spacing:1px;font-size:11px}
-/* lo stemma copre esattamente quello disegnato nella carta di base (centro 18 punti a sinistra e 18 sopra la città, largo 41 a zoom 7) */
-.town{position:relative;width:0;height:0;pointer-events:auto;cursor:pointer}
-.leaflet-container .leaflet-marker-pane .town img{position:absolute;left:calc(-18.2px*var(--s,1));top:calc(-17.8px*var(--s,1));width:max(12px,calc(42px*var(--s,1)));height:auto;transform:translate(-50%,-50%);max-width:none}
-.town span{position:absolute;left:0;top:calc(6px*var(--s,1));transform:translateX(-50%);font:600 12px/1.1 "Source Sans 3",sans-serif;color:#f6e7bf;text-shadow:0 0 3px #000,0 0 3px #000,0 0 2px #000;white-space:nowrap}
-.z-lo .town span{display:none}
+.town{display:flex;flex-direction:column;align-items:center;pointer-events:auto;cursor:pointer}
+.town img{width:26px;height:26px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.7))}
+.town span{font:600 12px/1.1 "Source Sans 3",sans-serif;color:#f6e7bf;text-shadow:0 0 3px #000,0 0 3px #000,0 0 2px #000;white-space:nowrap;margin-top:1px}
+.z-lo .town img{width:16px;height:16px}.z-lo .town span{display:none}
 .z-hi .town span{display:none}
 .fr{width:max-content;transform:translate(-50%,-34px);background:#f3d36b;color:#2a1c08;font:800 11px/1 'Source Sans 3',sans-serif;padding:3px 6px;border-radius:10px;border:2px solid #2a1c08;white-space:nowrap;box-shadow:0 0 0 3px rgba(243,211,107,.45),0 2px 6px rgba(0,0,0,.6);animation:frp 2s ease-in-out infinite;cursor:pointer}
 @keyframes frp{50%{box-shadow:0 0 0 7px rgba(243,211,107,.15),0 2px 6px rgba(0,0,0,.6)}}
@@ -174,7 +167,7 @@ aside{background:var(--panel);border-left:1px solid var(--line);display:flex;fle
   <div class="hint" id="hint"><span id="hintT"></span> <button class="btn sm" id="hintX">Annulla</button></div>
 </div>
 <aside>
-  <div class="head"><div class="row" style="justify-content:space-between"><h1>Mappa tattica</h1><span class="row" style="gap:6px"><button class="btn sm pri nascosto" id="installa" type="button" title="Installa la mappa come app">⬇ Installa</button><button class="btn sm" id="chiudi" type="button" title="Nascondi il pannello">✕ Chiudi</button><a class="btn sm" href="/amministrazione.html" style="display:inline-flex;align-items:center;text-decoration:none">← Torna al pannello</a></span></div><p id="sync">Caricamento…</p></div>
+  <div class="head"><div class="row" style="justify-content:space-between"><h1>Mappa tattica</h1><span class="row" style="gap:6px"><button class="btn sm" id="chiudi" type="button" title="Nascondi il pannello">✕ Chiudi</button><a class="btn sm" href="/amministrazione.html" style="display:inline-flex;align-items:center;text-decoration:none">← Torna al pannello</a></span></div><p id="sync">Caricamento…</p></div>
   <div class="tabs" role="tablist">
     <button role="tab" data-t="units" aria-selected="true">Unità</button>
     <button role="tab" data-t="ped" aria-selected="false" id="tabPed" class="nascosto">Pedinamenti</button>
@@ -256,7 +249,7 @@ function itinerario(punti,J,modo,extra){const key=JSON.stringify([punti,J,modo,e
 const map=L.map('map',{crs:L.CRS.Simple,minZoom:1.5,maxZoom:9.25,zoomSnap:.25,zoomDelta:.5,preferCanvas:true,attributionControl:false,renderer:L.canvas({padding:.3,tolerance:7})});
 map.setView(K(172,200),4.2);
 const R=map.options.renderer;
-const gBase=L.tileLayer('https://raw.githubusercontent.com/kmanev/RKMap/master/{z}/{x}/{y}.png',{crossOrigin:true,tileSize:512,zoomOffset:-1,minNativeZoom:1,maxNativeZoom:7,noWrap:true,keepBuffer:4,updateWhenZooming:false,bounds:[[-21200/128,0],[0,19200/128]]}).addTo(map);
+const gBase=L.tileLayer('https://raw.githubusercontent.com/kmanev/RKMap/master/{z}/{x}/{y}.png',{tileSize:512,zoomOffset:-1,minNativeZoom:1,maxNativeZoom:7,noWrap:true,keepBuffer:4,updateWhenZooming:false,bounds:[[-21200/128,0],[0,19200/128]]}).addTo(map);
 const gNumeri=L.layerGroup(),gReg=L.layerGroup().addTo(map),gRegL=L.layerGroup().addTo(map),gR=L.layerGroup().addTo(map),gN=L.layerGroup().addTo(map),gT=L.layerGroup().addTo(map),gHit=L.layerGroup().addTo(map),gX=L.layerGroup().addTo(map),gP=L.layerGroup().addTo(map),gU=L.layerGroup().addTo(map);
 map.createPane('etichette').style.zIndex=450;
 let VELO=.12;try{const v=parseFloat(localStorage.getItem('tattica_velo'));if(v>=0&&v<=.5)VELO=v}catch(e){}
@@ -269,7 +262,7 @@ for(const id in P){if(G.t[id])continue;
 for(const id in P){L.circleMarker(ll(id),{renderer:R,radius:G.t[id]?11:7,stroke:false,fill:true,fillOpacity:0}).on('click',()=>nodeClick(id)).addTo(gHit)}
 for(const id in P){if(G.t[id])continue;L.marker(ll(id),{interactive:false,icon:L.divIcon({className:'',html:'<div class="nn">'+id+'</div>',iconSize:[0,0]})}).addTo(gNumeri)}
 for(const id in G.t){const t=G.t[id];
-  L.marker(ll(id),{icon:L.divIcon({className:'',html:'<div class="town"><img data-st="'+id+'" src="'+STEMMA(t[2])+'" alt="" loading="lazy"><span>'+esc(t[0])+'</span></div>',iconSize:[0,0]})}).on('click',()=>nodeClick(id)).addTo(gT)}
+  L.marker(ll(id),{icon:L.divIcon({className:'',html:'<div class="town" style="transform:translate(-50%,-13px)"><img data-st="'+id+'" src="'+STEMMA(t[2])+'" alt="" loading="lazy"><span>'+esc(t[0])+'</span></div>',iconSize:[0,0]})}).on('click',()=>nodeClick(id)).addTo(gT)}
 const gFr=L.layerGroup().addTo(map),gRis=L.layerGroup().addTo(map),RIS_ICO={p:'⚓',m:'⛏',x:'✦'},RIS_GR={p:'Porti',m:'Miniere',x:'Beni di lusso'};
 (function(){const sel=document.getElementById('selRis');let h='';
   for(const g of ['p','m','x']){const tot=new Set(RIS[g].flatMap(r=>r[2])).size;h+='<optgroup label="'+RIS_GR[g]+'"><option value="'+g+'">'+RIS_GR[g]+': tutti ('+tot+')</option>'+RIS[g].map((r,i)=>'<option value="'+g+i+'">'+esc(r[0])+' ('+r[2].length+')</option>').join('')+'</optgroup>'}
@@ -278,12 +271,11 @@ function drawRis(){gRis.clearLayers();const v=document.getElementById('selRis').
   RIS[g].forEach((r,i)=>{if(only!==null&&i!==only)return;for(const id of r[2]){const dark=['#ffffff','#e6c200','#b8b8b8','#9fc9e0','#c77dff'].includes(r[1]);
     L.marker(ll(String(id)),{zIndexOffset:500,icon:L.divIcon({className:'',html:'<div class="ris'+(g==='m'?' c':'')+'" title="'+esc(r[0])+'" style="background:'+r[1]+';color:'+(dark?'#1f160a':'#fff')+'">'+RIS_ICO[g]+'</div>',iconSize:[0,0]})}).bindTooltip(esc(r[0])+' · '+esc(label(id)),{direction:'top',offset:[0,-10]}).on('click',()=>nodeClick(String(id))).addTo(gRis)}})}
 const risInfo=id=>{const l=RISN[id];if(!l)return'';const by={p:[],m:[],x:[]};l.forEach(([g,i])=>by[g].push(RIS[g][i][0]));return ['p','m','x'].filter(g=>by[g].length).map(g=>'<dt>'+({p:'Porto',m:'Miniera',x:'Beni di lusso'})[g]+'</dt><dd>'+esc(by[g].join(', '))+'</dd>').join('')};
-const zoomCls=()=>{map.getContainer().style.setProperty('--s',Math.pow(2,map.getZoom()-7));const z=map.getZoom()-ZO;map.getContainer().classList.toggle('z-lo',z<4.25);map.getContainer().classList.toggle('z-hi',map.getZoom()>=6.5);
+const zoomCls=()=>{const z=map.getZoom()-ZO;map.getContainer().classList.toggle('z-lo',z<4.25);map.getContainer().classList.toggle('z-hi',map.getZoom()>=6.5);
   map.getContainer().style.setProperty('--rl',Math.round(Math.min(20,Math.max(9,8*Math.pow(1.3,z-2.5))))+'px');
   if(document.getElementById('tReg').checked&&z>=1.75)map.addLayer(gRegL);else map.removeLayer(gRegL)
   if(document.getElementById('tNodes').checked&&z>=5.25)map.addLayer(gNumeri);else map.removeLayer(gNumeri)};
 map.on('zoomend',()=>{zoomCls();drawUnits()});zoomCls();
-map.on('zoomanim',e=>map.getContainer().style.setProperty('--s',Math.pow(2,e.zoom-7)));
 /* griglia delle coordinate navali (stesso sistema della carta di Mr Groar: x da sinistra | y dall'alto, una casella = un'unità) */
 const gGrid=L.layerGroup(),CW=80/128,GX0=60,GX1=300,GY0=25,GY1=290;
 const cella=ll2=>({x:Math.floor(ll2.lng/CW)+GX0,y:Math.floor(-ll2.lat/CW)+GY0});
@@ -636,24 +628,6 @@ const gate=(t,html)=>{document.getElementById('gate').classList.remove('nascosto
   db.channel('tattica').on('postgres_changes',{event:'*',schema:'public',table:'tattica_unita'},()=>{clearTimeout(window.__rt);window.__rt=setTimeout(caricaUnita,400)}).subscribe();
   setInterval(caricaPed,5*60*1000);
 })();
-})();
-</script>
-<script>
-/* app installabile: solo sul sito, non nelle anteprime o aprendo il file dal computer */
-(function(){
-  const sito=location.hostname==='viceprefetto.github.io';
-  if('serviceWorker' in navigator&&sito)addEventListener('load',()=>navigator.serviceWorker.register('/tattica-sw.js',{scope:'/tattica.html'}).catch(e=>console.warn('App installabile non attivata:',e)));
-  const b=document.getElementById('installa');if(!b||!sito)return;
-  const giaApp=matchMedia('(display-mode: standalone)').matches||navigator.standalone;if(giaApp)return;
-  let richiesta=null;
-  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-  addEventListener('beforeinstallprompt',e=>{e.preventDefault();richiesta=e;b.classList.remove('nascosto')});
-  addEventListener('appinstalled',()=>{b.classList.add('nascosto');richiesta=null});
-  if(ios)b.classList.remove('nascosto');
-  b.addEventListener('click',async()=>{
-    if(richiesta){richiesta.prompt();const r=await richiesta.userChoice;richiesta=null;if(r.outcome==='accepted')b.classList.add('nascosto');return}
-    if(ios)alert('Per installare la mappa su iPhone o iPad: tocca il pulsante Condividi di Safari, poi "Aggiungi alla schermata Home".');
-  });
 })();
 </script>
 </body>
