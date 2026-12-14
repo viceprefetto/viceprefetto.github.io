@@ -100,7 +100,17 @@ aside{background:var(--panel);border-left:1px solid var(--line);display:flex;fle
 @keyframes frp{50%{box-shadow:0 0 0 7px rgba(243,211,107,.15),0 2px 6px rgba(0,0,0,.6)}}
 .ris{transform:translate(-50%,-50%);width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font:700 11px/1 sans-serif;border:2px solid #1f160a;box-shadow:0 1px 3px rgba(0,0,0,.6);cursor:pointer}
 .ris.c{border-radius:4px}
-#selRis{max-width:170px;font:inherit;background:#2a2014;color:#f1e4c4;border:1px solid #6b5631;border-radius:6px;padding:2px 4px}
+#risBtn{max-width:190px;font:inherit;background:#2a2014;color:#f1e4c4;border:1px solid #6b5631;border-radius:6px;padding:2px 6px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#risBtn.on{border-color:#e8bf6a;color:#e8bf6a}
+#risPan{position:fixed;z-index:3000;background:#2a2014;color:#f1e4c4;border:1px solid #6b5631;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.6);width:250px;max-height:70vh;overflow-y:auto;padding:6px 0;font:14px/1.25 "Source Sans 3",sans-serif}
+#risPan[hidden]{display:none}
+#risPan .rh{display:flex;justify-content:space-between;align-items:center;padding:2px 10px 6px;border-bottom:1px solid #6b5631;margin-bottom:4px}
+#risPan .rh button{font:inherit;font-size:12px;background:none;border:1px solid #6b5631;color:#e8bf6a;border-radius:6px;padding:1px 8px;cursor:pointer}
+#risPan label{display:flex;align-items:center;gap:8px;padding:5px 12px 5px 26px;cursor:pointer;margin:0}
+#risPan label.gr{padding-left:10px;font-weight:700;margin-top:4px}
+#risPan label:hover{background:rgba(232,191,106,.12)}
+#risPan input{width:17px;height:17px;accent-color:#e8bf6a;flex:none;margin:0}
+#risPan .pt{width:12px;height:12px;border-radius:50%;flex:none;border:1px solid rgba(0,0,0,.5)}
 .nn{transform:translate(5px,-15px);font:700 10px/1 'Source Sans 3',sans-serif;color:#ffe9b0;background:rgba(31,22,10,.8);border-radius:3px;padding:1px 3px;white-space:nowrap;pointer-events:none}
 .ese{transform:translate(-50%,10px);display:flex;gap:3px;white-space:nowrap;cursor:pointer}
 .ese span{font:800 11px/1 'Source Sans 3',sans-serif;padding:3px 6px;border-radius:9px;border:1.5px solid #e8bf6a;background:rgba(31,22,10,.92);color:#ffe9b0;box-shadow:0 2px 6px rgba(0,0,0,.6)}
@@ -202,7 +212,7 @@ html.mob .top,html.mob aside,html.mob .maniglia,html.mob .leaflet-control-zoom,h
       <label><input type="checkbox" id="tGrid">Griglia</label>
       <label><input type="checkbox" id="tEse" checked>Eserciti</label>
       <select id="selVista" class="nascosto" aria-label="Di chi è la mappa" style="max-width:170px;font:inherit;background:#2a2014;color:#f1e4c4;border:1px solid #6b5631;border-radius:6px;padding:2px 4px"><option value="mia">Mappa: la mia</option><option value="tutte">Mappa: tutte</option></select>
-      <select id="selRis" aria-label="Risorse sulla mappa"><option value="">Risorse: nessuna</option></select>
+      <button type="button" id="risBtn" aria-haspopup="true" aria-expanded="false">Risorse: nessuna ▾</button>
       <label id="lPed" class="nascosto"><input type="checkbox" id="tPed" checked>Pedinati</label>
     </div>
   </div>
@@ -312,12 +322,28 @@ for(const id in P){if(G.t[id])continue;L.marker(ll(id),{interactive:false,icon:L
 for(const id in G.t){const t=G.t[id];
   L.marker(ll(id),{icon:L.divIcon({className:'',html:'<div class="town"><img data-st="'+id+'" src="'+STEMMA(t[2])+'" alt="" loading="lazy"><span>'+esc(t[0])+'</span></div>',iconSize:[0,0]})}).on('click',()=>nodeClick(id)).addTo(gT)}
 const gFr=L.layerGroup().addTo(map),gRis=L.layerGroup().addTo(map),RIS_ICO={p:'⚓',m:'⛏',x:'✦'},RIS_GR={p:'Porti',m:'Miniere',x:'Beni di lusso'};
-(function(){const sel=document.getElementById('selRis');let h='';
-  for(const g of ['p','m','x']){const tot=new Set(RIS[g].flatMap(r=>r[2])).size;h+='<optgroup label="'+RIS_GR[g]+'"><option value="'+g+'">'+RIS_GR[g]+': tutti ('+tot+')</option>'+RIS[g].map((r,i)=>'<option value="'+g+i+'">'+esc(r[0])+' ('+r[2].length+')</option>').join('')+'</optgroup>'}
-  sel.insertAdjacentHTML('beforeend',h);sel.addEventListener('change',drawRis)})();
-function drawRis(){gRis.clearLayers();const v=document.getElementById('selRis').value;if(!v)return;const g=v[0],only=v.length>1?+v.slice(1):null;
-  RIS[g].forEach((r,i)=>{if(only!==null&&i!==only)return;for(const id of r[2]){const dark=['#ffffff','#e6c200','#b8b8b8','#9fc9e0','#c77dff'].includes(r[1]);
-    L.marker(ll(String(id)),{zIndexOffset:500,icon:L.divIcon({className:'',html:'<div class="ris'+(g==='m'?' c':'')+'" title="'+esc(r[0])+'" style="background:'+r[1]+';color:'+(dark?'#1f160a':'#fff')+'">'+RIS_ICO[g]+'</div>',iconSize:[0,0]})}).bindTooltip(esc(r[0])+' · '+esc(label(id)),{direction:'top',offset:[0,-10]}).on('click',()=>nodeClick(String(id))).addTo(gRis)}})}
+const RIS_SEL=new Set();try{for(const k of JSON.parse(localStorage.getItem('tattica_risorse')||'[]'))if(RIS[k[0]]&&RIS[k[0]][+k.slice(1)])RIS_SEL.add(k)}catch(e){}
+(function(){const btn=document.getElementById('risBtn'),pan=document.createElement('div');pan.id='risPan';pan.hidden=true;pan.setAttribute('role','dialog');pan.setAttribute('aria-label','Risorse sulla mappa');
+  let h='<div class="rh"><b>Risorse</b><button type="button" data-rnone>Togli tutte</button></div>';
+  for(const g of ['p','m','x']){const tot=new Set(RIS[g].flatMap(r=>r[2])).size;
+    h+='<label class="gr"><input type="checkbox" data-rg="'+g+'">'+RIS_GR[g]+': tutti ('+tot+')</label>'+RIS[g].map((r,i)=>'<label><input type="checkbox" data-rk="'+g+i+'"><span class="pt" style="background:'+r[1]+'"></span>'+esc(r[0])+' ('+r[2].length+')</label>').join('')}
+  pan.innerHTML=h;document.body.appendChild(pan);
+  const sync=()=>{pan.querySelectorAll('[data-rk]').forEach(c=>c.checked=RIS_SEL.has(c.dataset.rk));
+    pan.querySelectorAll('[data-rg]').forEach(c=>{const g=c.dataset.rg,n=RIS[g].filter((r,i)=>RIS_SEL.has(g+i)).length;c.checked=n===RIS[g].length;c.indeterminate=n>0&&n<RIS[g].length});
+    const l=[...RIS_SEL];btn.textContent=(l.length===0?'Risorse: nessuna':l.length===1?'Risorse: '+RIS[l[0][0]][+l[0].slice(1)][0]:'Risorse: '+l.length+' scelte')+' ▾';btn.classList.toggle('on',l.length>0);
+    try{localStorage.setItem('tattica_risorse',JSON.stringify(l))}catch(e){}drawRis()};
+  pan.addEventListener('change',e=>{const c=e.target;if(c.dataset.rk){c.checked?RIS_SEL.add(c.dataset.rk):RIS_SEL.delete(c.dataset.rk)}
+    else if(c.dataset.rg){const g=c.dataset.rg;RIS[g].forEach((r,i)=>c.checked?RIS_SEL.add(g+i):RIS_SEL.delete(g+i))}sync()});
+  pan.querySelector('[data-rnone]').addEventListener('click',()=>{RIS_SEL.clear();sync()});
+  const chiudi=()=>{pan.hidden=true;btn.setAttribute('aria-expanded','false')};
+  btn.addEventListener('click',e=>{e.stopPropagation();if(!pan.hidden)return chiudi();const r=btn.getBoundingClientRect();
+    pan.style.left=Math.max(6,Math.min(r.left,innerWidth-256))+'px';pan.style.top=(r.bottom+4)+'px';pan.style.maxHeight=Math.max(200,innerHeight-r.bottom-14)+'px';pan.hidden=false;btn.setAttribute('aria-expanded','true')});
+  document.addEventListener('pointerdown',e=>{if(!pan.hidden&&!pan.contains(e.target)&&e.target!==btn)chiudi()});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')chiudi()});
+  setTimeout(sync,0)})();
+function drawRis(){gRis.clearLayers();if(!RIS_SEL.size)return;const qui={};
+  for(const k of RIS_SEL){const g=k[0],r=RIS[g][+k.slice(1)];if(!r)continue;for(const id of r[2]){const dark=['#ffffff','#e6c200','#b8b8b8','#9fc9e0','#c77dff'].includes(r[1]);
+    L.marker(ll(String(id)),{zIndexOffset:500,icon:L.divIcon({className:'',html:'<div class="ris'+(g==='m'?' c':'')+'" title="'+esc(r[0])+'" style="'+((qui[id]=(qui[id]||0)+1)>1?'margin-left:'+((qui[id]-1)*16)+'px;':'')+'background:'+r[1]+';color:'+(dark?'#1f160a':'#fff')+'">'+RIS_ICO[g]+'</div>',iconSize:[0,0]})}).bindTooltip(esc(r[0])+' · '+esc(label(id)),{direction:'top',offset:[0,-10]}).on('click',()=>nodeClick(String(id))).addTo(gRis)}}}
 const risInfo=id=>{const l=RISN[id];if(!l)return'';const by={p:[],m:[],x:[]};l.forEach(([g,i])=>by[g].push(RIS[g][i][0]));return ['p','m','x'].filter(g=>by[g].length).map(g=>'<dt>'+({p:'Porto',m:'Miniera',x:'Beni di lusso'})[g]+'</dt><dd>'+esc(by[g].join(', '))+'</dd>').join('')};
 const zoomCls=()=>{map.getContainer().style.setProperty('--s',Math.pow(2,map.getZoom()-7));const z=map.getZoom()-ZO;map.getContainer().classList.toggle('z-lo',z<4.25);map.getContainer().classList.toggle('z-hi',map.getZoom()>=6.5);
   map.getContainer().style.setProperty('--rl',Math.round(Math.min(20,Math.max(9,8*Math.pow(1.3,z-2.5))))+'px');
