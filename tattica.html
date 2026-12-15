@@ -724,28 +724,31 @@ function calcFranche(){FRANCHE=Object.keys(G.t).filter(id=>isFranca(gcDi(id)));g
   document.querySelectorAll('img[data-st]').forEach(im=>{const v=stemmaDi(im.dataset.st);if(im.getAttribute('src')!==v)im.src=v})}
 /* Popolazione: confronto con il giorno prima (un forte aumento può voler dire esercito o lance/reggimenti in arrivo) */
 const SOGLIA_AVVISO=15;
-const POP={soglia:(()=>{try{const v=+localStorage.getItem('tattica_soglia');return v>=1&&v<=1000?v:15}catch(e){return 15}})(),giorno:'',giorni:null,righe:null,msg:''};
+const POP={soglia:(()=>{try{const v=+localStorage.getItem('tattica_soglia');return v>=1&&v<=1000?v:15}catch(e){return 15}})(),max:(()=>{try{const v=+localStorage.getItem('tattica_soglia_max');return v>=1&&v<=100000?v:''}catch(e){return ''}})(),giorno:'',giorni:null,righe:null,msg:''};
 function nodoDiCittaGC(cid){for(const id of Object.keys(G.t)){const r=gcDi(id);if(r&&r.id===cid)return id}return null}
 async function caricaIncr(){POP.msg='Calcolo…';if(tab==='pop')renderPop();
   if(!POP.giorni){const g=await db.rpc('tattica_giorni_popolazione');POP.giorni=g.error?[]:(g.data||[])}
-  const {data,error}=await db.rpc('tattica_incrementi',{p_soglia:POP.soglia,p_giorno:POP.giorno||null});
+  const {data,error}=await db.rpc('tattica_incrementi',{p_soglia:POP.soglia,p_giorno:POP.giorno||null,p_massimo:POP.max===''?null:POP.max});
   POP.righe=error?null:(data||[]);POP.msg=error?'⚠️ Calcolo non riuscito: '+error.message:'';if(tab==='pop')renderPop()}
 function renderPop(){
   const giorni=POP.giorni||[],fmt=d=>{const [y,m,g]=String(d).split('-');return g+'/'+m+'/'+y};
   let h='<p class="muted">Confronta la popolazione delle città con l’ultimo caricamento del giorno prima. Un aumento forte può voler dire che è arrivato un esercito o delle lance/reggimenti. I dati vengono dai caricamenti della scheda Dati (un valore al giorno: vale l’ultimo caricamento).</p>'+
-    '<div class="f"><label>Aumento minimo: <b id="popV">+'+POP.soglia+'</b> abitanti<input type="range" id="popR" min="1" max="1000" value="'+POP.soglia+'" style="width:100%"></label>'+
-    '<div class="g2"><label>Numero esatto<input id="popN" type="number" min="1" max="1000" value="'+POP.soglia+'" inputmode="numeric"></label>'+
+    '<div class="f"><label>Aumento da: <b id="popV">+'+POP.soglia+'</b> abitanti<input type="range" id="popR" min="1" max="1000" value="'+POP.soglia+'" style="width:100%"></label>'+
+    '<div class="g2"><label>Da (minimo)<input id="popN" type="number" min="1" max="1000" value="'+POP.soglia+'" inputmode="numeric"></label>'+
+    '<label>A (massimo)<input id="popM" type="number" min="1" max="100000" value="'+POP.max+'" placeholder="nessun limite" inputmode="numeric"></label></div>'+
+    '<div class="g2">'+
     '<label>Giorno<select id="popG"><option value="">Ultimo caricato</option>'+giorni.map(x=>'<option value="'+esc(x.giorno)+'"'+(POP.giorno===x.giorno?' selected':'')+'>'+fmt(x.giorno)+' ('+x.citta+' città)</option>').join('')+'</select></label></div></div>';
   if(POP.msg)h+='<p class="muted">'+esc(POP.msg)+'</p>';
   else if(POP.righe==null)h+='<p class="muted">Calcolo…</p>';
-  else if(!POP.righe.length)h+='<p class="empty" style="margin-top:10px">'+(giorni.length<2?'Serve almeno un caricamento in due giorni diversi per fare il confronto: domani, dopo il prossimo caricamento, compariranno qui gli aumenti.':'Nessuna città è cresciuta di '+POP.soglia+' abitanti o più.')+'</p>';
-  else h+='<p class="muted">'+POP.righe.length+' città con almeno +'+POP.soglia+' abitanti ('+fmt(POP.righe[0].giorno)+' rispetto al giorno prima):</p><div class="ul">'+POP.righe.map(r=>{const n=nodoDiCittaGC(r.citta_id);
+  else if(!POP.righe.length)h+='<p class="empty" style="margin-top:10px">'+(giorni.length<2?'Serve almeno un caricamento in due giorni diversi per fare il confronto: domani, dopo il prossimo caricamento, compariranno qui gli aumenti.':(POP.max===''?'Nessuna città è cresciuta di '+POP.soglia+' abitanti o più.':'Nessuna città è cresciuta tra +'+POP.soglia+' e +'+Math.max(POP.soglia,POP.max)+' abitanti.'))+'</p>';
+  else h+='<p class="muted">'+POP.righe.length+' città con '+(POP.max===''?'almeno +'+POP.soglia:'da +'+POP.soglia+' a +'+Math.max(POP.soglia,POP.max))+' abitanti ('+fmt(POP.righe[0].giorno)+' rispetto al giorno prima):</p><div class="ul">'+POP.righe.map(r=>{const n=nodoDiCittaGC(r.citta_id);
       return '<div class="ui'+(r.differenza>=SOGLIA_AVVISO?' foe':'')+'"'+(n?' data-popn="'+esc(n)+'" style="cursor:pointer"':'')+'><div class="t"><span>'+esc(r.nome)+'</span><span style="font-weight:800;color:'+(r.differenza>=SOGLIA_AVVISO?'#e05a4a':'inherit')+'">+'+r.differenza+'</span></div><div class="muted">'+esc([r.provincia,r.regno].filter(Boolean).join(' · '))+'</div><div class="muted">'+r.popolazione_prima+' ('+fmt(r.giorno_prima)+') → '+r.popolazione+' ('+fmt(r.giorno)+')'+(n?'':' · non trovata sulla mappa')+'</div></div>'}).join('')+'</div>';
   pane.innerHTML=h;
   const imposta=v=>{v=Math.max(1,Math.min(1000,Math.round(+v)||1));POP.soglia=v;try{localStorage.setItem('tattica_soglia',v)}catch(e){}};
   const R=document.getElementById('popR'),N=document.getElementById('popN'),V=document.getElementById('popV');
   R.oninput=()=>{N.value=R.value;V.textContent='+'+R.value};R.onchange=()=>{imposta(R.value);caricaIncr()};
   N.onchange=()=>{imposta(N.value);caricaIncr()};
+  document.getElementById('popM').onchange=e=>{const v=String(e.target.value).trim();POP.max=v===''?'':Math.max(1,Math.min(100000,Math.round(+v)||1));try{localStorage.setItem('tattica_soglia_max',POP.max)}catch(e){}caricaIncr()};
   document.getElementById('popG').onchange=e=>{POP.giorno=e.target.value;caricaIncr()};
   pane.querySelectorAll('[data-popn]').forEach(c=>c.addEventListener('click',()=>{const n=c.dataset.popn;map.setView(ll(n),Math.max(map.getZoom(),6.7));nodeClick(n)}));
   if(POP.righe==null&&!POP.msg)caricaIncr()}
