@@ -858,14 +858,78 @@ function leggiResoconti(testo) {
   });
 }
 
+// ── Report ducali (riepilogo di più città: arrivi, partenze, briganti, stranieri) ──
+// Ogni città diventa un rapporto a parte, salvato come "parziale": va nella traccia delle persone
+// ma non sostituisce la situazione attuale della città e non blocca il resoconto completo dello stesso giorno.
+function leggiReportDucali(testo) {
+  const TESTA = /^(.+?)\s+▲\s*\S*\s+▼\s*\S*\s*$/;
+  const grezze = (testo || '').split(/\r?\n/);
+  const righe = grezze.map(r => bbInTesto(r).replace(/ /g, ' ').trim());
+  const capi = []; righe.forEach((r, i) => { if (TESTA.test(r)) capi.push(i); });
+  if (!capi.length) return [];
+  // data: prima riga tipo "Milano, 15 dicembre 1474"
+  let dataG = '';
+  for (const r of righe) { const m = r.match(/(\d{1,2}\s+[a-zà-ù]+\s+\d{3,4})\s*$/i); if (m && dataRealeDa(m[1])) { dataG = m[1]; break; } }
+  const fineRep = righe.findIndex(r => /^RIEPILOGO\b/i.test(r));
+  const titoloCitta = x => x.replace(/\s+Capitale$/i, '').trim().toLowerCase().replace(/(^|[\s'’-])([a-zà-ù])/g, (a, b, c) => b + c.toUpperCase());
+  const SEZ = { nati: /^NUOVI NATI\b/i, arrivi: /^ARRIVI\b/i, partenze: /^PARTENZE\b/i, briganti: /^BRIGANTI\b/i };
+  const vuota = r => !r || r === '//' || /^[-_=]{5,}$/.test(r) || /^non pervenut/i.test(r);
+  // riepilogo finale: stranieri (nome - origine (città)) e da monitorare (nome (città))
+  const extra = {};
+  if (fineRep >= 0) {
+    let s = null;
+    righe.slice(fineRep + 1).forEach(r => {
+      if (/^STRANIERI PRESENTI\b/i.test(r)) { s = 'str'; return; }
+      if (/^DA MONITORARE\b/i.test(r)) { s = 'mon'; return; }
+      if (/^NATI\b/i.test(r) || /^In fede/i.test(r)) { s = null; return; }
+      if (!s || vuota(r) || /^\(/.test(r)) return;
+      const m = r.match(/^(.+?)\s*(?:-\s*(.+?))?\s*\(([^()]+)\)\s*(.*)$/);
+      if (!m) return;
+      const c = titoloCitta(m[3]).toLowerCase(), e = (extra[c] = extra[c] || []);
+      e.push({ nome: m[1].trim(), det: s === 'str' ? 'straniero' + (m[2] ? ', da ' + m[2].trim() : '') + (m[4] ? ' ' + m[4].replace(/^⚠\s*/, '⚠ ') : '') : 'da monitorare' });
+    });
+  }
+  const out = [];
+  capi.forEach((i, k) => {
+    const fine = k + 1 < capi.length ? capi[k + 1] : (fineRep >= 0 ? fineRep : righe.length);
+    const citta = titoloCitta(righe[i].match(TESTA)[1]);
+    const voci = new Map(), ordine = [];
+    const metti = (nome, det) => { const key = nome.toLowerCase(); if (!voci.has(key)) { voci.set(key, { tipo: 'cittadino', nome, dettaglio: [] }); ordine.push(key); } const v = voci.get(key); if (det && !v.dettaglio.includes(det)) v.dettaglio.push(det); };
+    let sez = null, ultimo = null;
+    righe.slice(i + 1, fine).forEach(r => {
+      const s = Object.keys(SEZ).find(x => SEZ[x].test(r));
+      if (s) { sez = s; ultimo = null; return; }
+      if (!sez || vuota(r)) return;
+      if (/^\(.*\)$/.test(r)) { if (sez === 'briganti' && ultimo) for (const n of ultimo) metti(n, r.slice(1, -1)); return; }
+      const m = r.match(/^(.+?)(?:\s+-\s+(.+))?$/), nome = m[1].trim(), da = m[2] ? m[2].trim() : '';
+      const det = { nati: 'nuovo nato', arrivi: 'arrivato' + (da ? ' da ' + da : ''), partenze: 'partito' + (da ? ' per ' + da : ''), briganti: 'brigante' + (da ? ', ' + da : '') }[sez];
+      metti(nome, det);
+      if (sez === 'briganti') { if (!ultimo || ultimo._sez !== 'b') { ultimo = []; ultimo._sez = 'b'; } ultimo.push(nome); }
+    });
+    for (const e of (extra[citta.toLowerCase()] || [])) {
+      const v = voci.get(e.nome.toLowerCase()), o = (e.det.match(/^straniero, da (.+?)(?: ⚠|$)/) || [])[1];
+      metti(e.nome, v && o && v.dettaglio.some(d => d.endsWith(' da ' + o)) ? e.det.replace(', da ' + o, '') : e.det);
+    }
+    const lista = ordine.map(key => { const v = voci.get(key); return { tipo: v.tipo, nome: v.nome, dettaglio: ('report ducale · ' + v.dettaglio.join(' · ')).slice(0, 300) }; });
+    if (!lista.length) return;   // città "non pervenuta" o senza movimenti: niente da salvare
+    const data = dataG ? dataG + ' (report ducale)' : '';
+    const bb = '[rp]\n[center][b][size=18][color=darkred]' + citta + '[/color][/size]\n[size=18][color=darkred]Report ducale del ' + dataG + '[/color][/size]\n[/b][/center]\n' +
+      grezze.slice(i, fine).join('\n').trim() + '\n[/rp]';
+    const n = t => lista.filter(v => v.dettaglio.includes(t)).length;
+    out.push({ citta, data, quando: dataRealeDa(dataG), voci: lista, bbcode: bb, parziale: true,
+      conteggi: { cittadini: lista.length, eserciti: 0, gruppi: 0, navi: 0, milizia: false, arrivi: n('arrivato'), partenze: n('partito'), briganti: n('brigante') } });
+  });
+  return out;
+}
+
 let resocontiLetti = [];
 function leggiIncollati() {
   const box = document.getElementById('anteprima-import');
   const stato = document.getElementById('stato-import');
   box.innerHTML = '';
-  resocontiLetti = leggiResoconti(document.getElementById('testo-import').value || '');
+  { const tx = document.getElementById('testo-import').value || ''; resocontiLetti = leggiResoconti(tx).concat(leggiReportDucali(tx)); }
   document.getElementById('btn-importa').classList.toggle('nascosto', !resocontiLetti.length);
-  if (!resocontiLetti.length) { scrivi(stato, 'Nessun resoconto trovato: controlla che ci sia la riga "Resoconto del giorno …".'); return; }
+  if (!resocontiLetti.length) { scrivi(stato, 'Nessun resoconto trovato: controlla che ci sia la riga "Resoconto del giorno …" (o, nei report ducali, i nomi delle città con ▲ ▼).'); return; }
   scrivi(stato, resocontiLetti.length === 1 ? '1 resoconto trovato: controlla e premi Importa.' : '{n} resoconti trovati: controlla e premi Importa.', { n: resocontiLetti.length });
   resocontiLetti.forEach((r, i) => {
     const valido = !!(r.citta && r.quando);
@@ -876,7 +940,8 @@ function leggiIncollati() {
     testo.appendChild(el('div', 'nome', r.citta || '?'));
     testo.appendChild(el('div', 'dove', r.data));
     const c = r.conteggi;
-    testo.appendChild(elT('div', 'meta', '👤 {c} · ⚔️ {e} · 🏴 {g} · ⚓ {n} · milizia: {m}', { c: c.cittadini, e: c.eserciti, g: c.gruppi, n: c.navi, m: { k: c.milizia ? 'sì' : 'no' } }));
+    if (r.parziale) testo.appendChild(elT('div', 'meta', '📜 report ducale · 👤 {c} persone ({a} arrivi, {p} partenze, {b} briganti) · solo traccia, la situazione della città non cambia', { c: c.cittadini, a: c.arrivi, p: c.partenze, b: c.briganti }));
+    else testo.appendChild(elT('div', 'meta', '👤 {c} · ⚔️ {e} · 🏴 {g} · ⚓ {n} · milizia: {m}', { c: c.cittadini, e: c.eserciti, g: c.gruppi, n: c.navi, m: { k: c.milizia ? 'sì' : 'no' } }));
     if (!valido) testo.appendChild(elT('div', 'meta', '⚠️ città o data non riconosciute: questo resoconto non può essere importato'));
     const esito = el('div', 'meta'); esito.id = 'esito-import-' + i; testo.appendChild(esito);
     riga.appendChild(testo);
@@ -892,7 +957,7 @@ async function importaScelti() {
     const r = resocontiLetti[+cb.dataset.i];
     const esito = document.getElementById('esito-import-' + cb.dataset.i);
     scrivi(esito, 'Importazione…');
-    const { data, error } = await db.rpc('importa_rapporto', { p_citta: r.citta, p_data: r.data, p_quando: r.quando, p_voci: r.voci, p_bbcode: r.bbcode });
+    const { data, error } = await db.rpc(r.parziale ? 'importa_rapporto_parziale' : 'importa_rapporto', { p_citta: r.citta, p_data: r.data, p_quando: r.quando, p_voci: r.voci, p_bbcode: r.bbcode });
     if (error) { err++; scrivi(esito, '⚠️ non importato: {e}', { e: error.message }); }
     else if (data === -1) { gia++; scrivi(esito, '⏭️ già presente nel registro'); }
     else { ok++; scrivi(esito, '✅ importato: {n} voci', { n: data }); }
