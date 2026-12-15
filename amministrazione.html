@@ -141,6 +141,8 @@
   /* torna su */
   #torna-su{position:fixed;right:1rem;bottom:1.2rem;z-index:50;padding:.5rem .8rem;border-radius:20px;border:1px solid var(--gold);background:linear-gradient(155deg,#2e1e08,#150f04);color:var(--gold2);font-family:'Cinzel',serif;font-size:.75rem;font-weight:700;letter-spacing:.1em;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .25s}
   #torna-su.vis{opacity:.92;pointer-events:auto}
+  #torna-su-sx{position:fixed;left:1rem;bottom:1.2rem;z-index:50;padding:.5rem .8rem;border-radius:20px;border:1px solid var(--gold);background:linear-gradient(155deg,#2e1e08,#150f04);color:var(--gold2);font-family:'Cinzel',serif;font-size:.75rem;font-weight:700;letter-spacing:.1em;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .25s}
+  #torna-su-sx.vis{opacity:.92;pointer-events:auto}
 </style>
 </head>
 <body class="pagina-registro">
@@ -2231,10 +2233,11 @@ if ('serviceWorker' in navigator && location.hostname === 'viceprefetto.github.i
 }
 </script>
 <button id="torna-su" type="button" aria-label="Torna in cima" onclick="window.scrollTo({top:0,behavior:'smooth'})">⬆ TOP</button>
+<button id="torna-su-sx" type="button" aria-label="Torna in cima" onclick="window.scrollTo({top:0,behavior:'smooth'})">⬆ TOP</button>
 <script>
 (function () {
-  var b = document.getElementById('torna-su');
-  function v() { b.classList.toggle('vis', (window.scrollY || document.documentElement.scrollTop) > 400); }
+  var b = document.getElementById('torna-su'), b2 = document.getElementById('torna-su-sx');
+  function v() { var on = (window.scrollY || document.documentElement.scrollTop) > 400; b.classList.toggle('vis', on); b2.classList.toggle('vis', on); }
   window.addEventListener('scroll', v, { passive: true }); v();
 })();
 </script>
