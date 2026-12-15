@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Deposito">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/sessione.js?v=1"></script>
+<script src="/sessione.js?v=2"></script>
 <style>
   :root { --bg:#150f04; --parchment:#f4e8cc; --parchment2:#e8d8ae; --ink:#2c1a06; --red:#8b1a1a; --gold:#c9973a; --gold2:#e8bf6a; --border:#7a5c28; --shadow:rgba(0,0,0,0.55); }
   *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
@@ -379,9 +379,11 @@ function esci() { db.auth.signOut().then(() => location.reload()); }
 
 let avviato = false;
 async function avvia(sessione) {
-  if (!sessione) { mostra('vista-login'); document.getElementById('box-utente').classList.add('nascosto'); return; }
+  if (!sessione) { if (window.VP_AVVISO_SCADUTO && VP_AVVISO_SCADUTO()) { const v = document.getElementById('vista-login'), m = document.createElement('p'); m.className = 'hint'; m.style.cssText = 'color:#8b1a1a;font-weight:700;text-align:center'; m.textContent = '⏳ Accesso scaduto: dopo 12 ore bisogna rientrare con Discord.'; v.insertBefore(m, v.firstChild); }
+    mostra('vista-login'); document.getElementById('box-utente').classList.add('nascosto'); return; }
   if (avviato) return;
   avviato = true;
+  if (window.VP_SCADUTO && await VP_SCADUTO(db)) { avviato = false; return; }
 
   const meta = sessione.user.user_metadata || {};
   document.getElementById('box-utente').classList.remove('nascosto');

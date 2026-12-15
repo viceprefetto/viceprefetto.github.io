@@ -48,6 +48,23 @@
       cTogli(k);
     }
   };
+  // Per chi non è amministratore l'accesso dura 12 ore dal login (lo controlla il server).
+  // Se è scaduto si esce e si torna alla richiesta di accesso; controllato anche ogni 10 minuti a pagina aperta.
+  var controllo = null;
+  window.VP_SCADUTO = async function (db) {
+    try {
+      var r = await db.rpc('accesso_scaduto');
+      if (r.data === true) { try { sessionStorage.setItem('vp.scaduto', '1'); } catch (e) {} await db.auth.signOut(); return true; }
+    } catch (e) {}
+    if (!controllo) controllo = setInterval(function () {
+      db.rpc('accesso_scaduto').then(function (r) { if (r.data === true) { try { sessionStorage.setItem('vp.scaduto', '1'); } catch (e) {} db.auth.signOut().then(function () { location.reload(); }); } });
+    }, 10 * 60 * 1000);
+    return false;
+  };
+  window.VP_AVVISO_SCADUTO = function () {
+    try { if (sessionStorage.getItem('vp.scaduto') === '1') { sessionStorage.removeItem('vp.scaduto'); return true; } } catch (e) {}
+    return false;
+  };
   // da chiamare quando si sa chi è entrato
   window.VP_RICORDA = function (admin) {
     try {
