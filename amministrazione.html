@@ -1695,10 +1695,28 @@ function leggiReportDucali(testo) {
     const bb = '[rp]\n[center][b][size=18][color=darkred]' + citta + '[/color][/size]\n[size=18][color=darkred]Report ducale del ' + dataG + '[/color][/size]\n[/b][/center]\n' +
       grezze.slice(i, fine).join('\n').trim() + '\n[/rp]';
     const n = t => lista.filter(v => v.dettaglio.includes(t)).length;
-    out.push({ citta, data, quando: dataRealeDa(dataG), voci: lista, bbcode: bb, parziale: true,
+    out.push({ citta, data, quando: dataRealeDa(dataG), voci: lista, bbcode: bb, parziale: true, _voci: voci,
       conteggi: { cittadini: lista.length, eserciti: 0, gruppi: 0, navi: 0, milizia: false, arrivi: n('arrivato'), partenze: n('partito'), briganti: n('brigante') } });
   });
-  return out;
+  // chi nello stesso report parte da una città e arriva in un'altra ha fatto UN viaggio:
+  // si tiene solo l'arrivo con la provenienza, così nella traccia non risulta in due città lo stesso giorno
+  const arrivi = {};
+  out.forEach(o => o._voci.forEach((v, k) => { if (v.dettaglio.some(d => d.startsWith('arrivato'))) (arrivi[k] = arrivi[k] || []).push(o); }));
+  out.forEach(o => o._voci.forEach((v, k) => {
+    if (!v.dettaglio.includes('partito')) return;
+    const dest = (arrivi[k] || []).filter(x => x !== o);
+    if (dest.length !== 1) return;
+    const w = dest[0]._voci.get(k), i = w.dettaglio.findIndex(d => d.startsWith('arrivato'));
+    w.dettaglio[i] = w.dettaglio[i] === 'arrivato' ? 'arrivato da ' + o.citta : w.dettaglio[i] + ' (partito da ' + o.citta + ')';
+    v.dettaglio = v.dettaglio.filter(d => d !== 'partito'); if (!v.dettaglio.some(d => /^(arrivato|brigante|nuovo nato|straniero)/.test(d))) o._voci.delete(k);
+  }));
+  const fatti = out.filter(o => o._voci.size).map(o => {
+    o.voci = [...o._voci.values()].map(v => ({ tipo: v.tipo, nome: v.nome, dettaglio: ('report ducale · ' + v.dettaglio.join(' · ')).slice(0, 300) }));
+    const n = t => o.voci.filter(v => v.dettaglio.includes(t)).length;
+    Object.assign(o.conteggi, { cittadini: o.voci.length, arrivi: n('arrivato'), partenze: n('partito'), briganti: n('brigante') });
+    delete o._voci; return o;
+  });
+  return fatti;
 }
 
 let resocontiLetti = [];
