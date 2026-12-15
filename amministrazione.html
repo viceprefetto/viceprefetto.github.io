@@ -1520,6 +1520,10 @@ const TITOLI_RESOCONTO = {
 const MESI_RESOCONTO = ['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
 const CODE_GRUPPI = /\s+-\s+(è alle porte della città|è in città|sta reclutando|non sta reclutando|ha il controllo di un nodo|ammissione libera|con autorizzazione)\s*$/i;
 
+function senzaEntita(t) {
+  const NOMI = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', egrave: 'è', eacute: 'é', agrave: 'à', ograve: 'ò', ugrave: 'ù', igrave: 'ì' };
+  return String(t || '').replace(/&#x([0-9a-f]+);/gi, (m, h) => String.fromCodePoint(parseInt(h, 16))).replace(/&#(\d+);/g, (m, d) => String.fromCodePoint(+d)).replace(/&([a-z]+);/gi, (m, n) => NOMI[n.toLowerCase()] ?? m);
+}
 function bbInTesto(t) {
   // toglie solo i codici BBCode veri (così "[RoN]" nel nome di un esercito resta)
   return t.replace(/\[img\][\s\S]*?\[\/img\]/gi, '').replace(/\[\/?(b|i|u|s|color|size|center|left|right|rp|char|url|quote|font|list|spoiler|\*)(=[^\]]*)?\]/gi, '');
@@ -1551,6 +1555,7 @@ function nomeGruppo(riga) {
 
 // testo incollato → [{ citta, data, quando, voci, bbcode, conteggi }]
 function leggiResoconti(testo) {
+  testo = senzaEntita(testo);
   const conBB = /\[(char|b|color|size|center|rp)\b/i.test(testo);
   const righe = (conBB ? bbInTesto(testo) : testo).split(/\r?\n/).map(r => r.replace(/[\t\u00a0]+/g, ' ').trim());
   const inizi = [], intest = {};
@@ -1631,6 +1636,7 @@ function leggiResoconti(testo) {
 // Ogni città diventa un rapporto a parte, salvato come "parziale": va nella traccia delle persone
 // ma non sostituisce la situazione attuale della città e non blocca il resoconto completo dello stesso giorno.
 function leggiReportDucali(testo) {
+  testo = senzaEntita(testo);
   const TESTA = /^(.+?)\s+▲\s*\S*\s+▼\s*\S*\s*$/;
   const grezze = (testo || '').split(/\r?\n/);
   const righe = grezze.map(r => bbInTesto(r).replace(/ /g, ' ').trim());
@@ -1652,9 +1658,11 @@ function leggiReportDucali(testo) {
       if (/^DA MONITORARE\b/i.test(r)) { s = 'mon'; return; }
       if (/^NATI\b/i.test(r) || /^In fede/i.test(r)) { s = null; return; }
       if (!s || vuota(r) || /^\(/.test(r)) return;
+      const avv = /⚠/.test(r); r = r.replace(/\s*⚠\s*/g, ' ').trim();
       const m = r.match(/^(.+?)\s*(?:-\s*(.+?))?\s*\(([^()]+)\)\s*(.*)$/);
       if (!m) return;
       const c = titoloCitta(m[3]).toLowerCase(), e = (extra[c] = extra[c] || []);
+      if (avv) e.push({ nome: m[1].trim(), det: '⚠ segnalato' });
       e.push({ nome: m[1].trim(), det: s === 'str' ? 'straniero' + (m[2] ? ', da ' + m[2].trim() : '') + (m[4] ? ' ' + m[4].replace(/^⚠\s*/, '⚠ ') : '') : 'da monitorare' });
     });
   }
@@ -1670,7 +1678,9 @@ function leggiReportDucali(testo) {
       if (s) { sez = s; ultimo = null; return; }
       if (!sez || vuota(r)) return;
       if (/^\(.*\)$/.test(r)) { if (sez === 'briganti' && ultimo) for (const n of ultimo) metti(n, r.slice(1, -1)); return; }
+      const avv = /⚠/.test(r); r = r.replace(/\s*⚠\s*/g, ' ').trim();
       const m = r.match(/^(.+?)(?:\s+-\s+(.+))?$/), nome = m[1].trim(), da = m[2] ? m[2].trim() : '';
+      if (avv) metti(nome, '⚠ segnalato');
       const det = { nati: 'nuovo nato', arrivi: 'arrivato' + (da ? ' da ' + da : ''), partenze: 'partito' + (da ? ' per ' + da : ''), briganti: 'brigante' + (da ? ', ' + da : '') }[sez];
       metti(nome, det);
       if (sez === 'briganti') { if (!ultimo || ultimo._sez !== 'b') { ultimo = []; ultimo._sez = 'b'; } ultimo.push(nome); }
