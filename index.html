@@ -74,6 +74,8 @@
 
   .rapporto{background:rgba(255,255,255,.5);border:1px solid var(--border);border-radius:3px;padding:1rem 1.2rem;max-height:650px;overflow-y:auto;line-height:1.5;font-size:.95rem;word-break:break-word}
   .rapporto .pg{font-weight:700;color:#5a3d12}
+  .rapporto a.pg{text-decoration:none;border-bottom:1px dotted rgba(90,61,18,.45)}
+  .rapporto a.pg:hover{color:#8b1a1a;border-bottom-style:solid}
   .rapporto img{max-width:160px;max-height:160px}
   .riga-rapporto{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;margin-bottom:.8rem}
   .riga-rapporto select{background:rgba(255,255,255,.44);border:1px solid var(--border);border-radius:3px;padding:.45rem .6rem;font-family:'Courier New',monospace;font-size:.85rem;color:var(--ink)}
@@ -715,7 +717,11 @@ function bbInHtml(src) {
     [/\[center\]/gi, '<div style="text-align:center">'], [/\[\/center\]/gi, '</div>'],
     [/\[color=([#a-z0-9]{1,20})\]/gi, '<span style="color:$1">'], [/\[\/color\]/gi, '</span>'],
     [/\[size=(\d{1,2})\]/gi, (m, n) => '<span style="font-size:' + (Math.min(Math.max(+n, 8), 28) / 12).toFixed(2) + 'em">'], [/\[\/size\]/gi, '</span>'],
-    [/\[char\]([\s\S]*?)\[\/char\]/gi, '<span class="pg">$1</span>'],
+    // nome del personaggio: apre la sua scheda nel gioco
+    [/\[char\]([\s\S]*?)\[\/char\]/gi, (m, n) => {
+      const vero = n.replace(/&quot;/g, '"').replace(/&gt;/g, '>').replace(/&lt;/g, '<').replace(/&amp;/g, '&').trim();
+      return vero ? '<a class="pg" href="https://www.renaissancekingdoms.com/FichePersonnage.php?login=' + encodeURIComponent(vero) + '" target="_blank" rel="noopener" title="Apri la scheda nel gioco">' + n + '</a>' : n;
+    }],
     [/\[img\](https:\/\/[^\s\[\]"<>]+?)\[\/img\]/gi, '<img src="$1" alt="">'],
   ];
   regole.forEach(([r, v]) => { h = h.replace(r, v); });
