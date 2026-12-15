@@ -952,7 +952,7 @@ function leggiIncollati() {
   box.innerHTML = '';
   { const tx = document.getElementById('testo-import').value || ''; resocontiLetti = leggiResoconti(tx).concat(leggiReportDucali(tx)); }
   document.getElementById('btn-importa').classList.toggle('nascosto', !resocontiLetti.length);
-  if (!resocontiLetti.length) { scrivi(stato, 'Nessun resoconto trovato: controlla che ci sia la riga "Resoconto del giorno …" (o, nei report ducali, i nomi delle città con ▲ ▼).'); return; }
+  if (!resocontiLetti.length) { scrivi(stato, 'Nessun resoconto trovato: servono la data (es. 15 dicembre 1474) e la lista dei presenti, oppure, nei report ducali, i nomi delle città con ▲ ▼.'); return; }
   scrivi(stato, resocontiLetti.length === 1 ? '1 resoconto trovato: controlla e premi Importa.' : '{n} resoconti trovati: controlla e premi Importa.', { n: resocontiLetti.length });
   resocontiLetti.forEach((r, i) => {
     const valido = !!(r.citta && r.quando);
