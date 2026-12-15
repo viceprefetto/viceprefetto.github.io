@@ -808,16 +808,29 @@ function leggiResoconti(testo) {
   const conBB = /\[(char|b|color|size|center|rp)\b/i.test(testo);
   const righe = (conBB ? bbInTesto(testo) : testo).split(/\r?\n/).map(r => r.replace(/[\t\u00a0]+/g, ' ').trim());
   const inizi = [], intest = {};
-  // formato del generatore: "Città" poi "Resoconto del giorno …"; formato libero: "Città, 15 dicembre 1474" seguito dalla lista dei presenti
-  const CITTA_DATA = /^([^,\d]{2,60}),\s*(\d{1,2}\s+[a-zà-ù]+\s+\d{3,4})\.?$/i;
+  // 1) formato del generatore: "Città" poi "Resoconto del giorno …"
+  // 2) formato libero, anche senza la parola "resoconto": la riga con la data (es. "Lodi, 15 dicembre 1474",
+  //    "Rapporto di Lodi del 15 dicembre 1474", oppure la città sulla riga sopra) più vicina alla lista dei presenti
+  const RESO = /^Resoconto del giorno\s+\S/i;
+  const DATA_IN = /(\d{1,2})\s*(?:°|º)?\s+([a-zà-ù]+)\s*,?\s+(?:a\.?\s*d\.?\s*)?(\d{3,4})\s*\.?\s*$/i;
+  const PAROLE = /\b(resoconto|rapporto|report|cronaca|bollettino|giornale|registro|censimento|situazione|quotidiano|giornaliero|ducale|comunale|municipale|cittadino|della città|del comune|del municipio|di|del|della|dei|delle|giorno|data|oggi|lì|li|addì|il|in|a|da)\b/gi;
+  const date = [];
   righe.forEach((r, i) => {
-    if (/^Resoconto del giorno\s+\S/i.test(r)) { inizi.push(i); return; }
-    const m = r.match(CITTA_DATA);
-    if (m && dataRealeDa(m[2])) {
-      const dopo = righe.slice(i + 1); const prossimo = dopo.findIndex(x => CITTA_DATA.test(x) || /^Resoconto del giorno\s+\S/i.test(x));
-      if ((prossimo < 0 ? dopo : dopo.slice(0, prossimo)).some(x => TITOLI_RESOCONTO.lista.test(x))) { inizi.push(i); intest[i] = { citta: m[1].trim(), data: m[2].replace(/\s+/g, ' ').toLowerCase() }; }
-    }
+    if (RESO.test(r)) { inizi.push(i); return; }
+    const m = r.match(DATA_IN);
+    if (m && dataRealeDa(m[1] + ' ' + m[2] + ' ' + m[3])) date.push({ i, m });
   });
+  date.forEach(({ i, m }, k) => {
+    const L = righe.findIndex((x, j) => j > i && TITOLI_RESOCONTO.lista.test(x));
+    if (L < 0) return;
+    if (k + 1 < date.length && date[k + 1].i < L) return;               // c'è una data più vicina alla lista
+    if (inizi.some(s => s > i && s < L) || inizi.some(s => s < i && !righe.slice(s, i).some(x => TITOLI_RESOCONTO.lista.test(x)))) return;   // già coperto da "Resoconto del giorno"
+    let citta = righe[i].slice(0, m.index).replace(PAROLE, ' ').replace(/[,;:·\-–—|()\[\]]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!citta || citta.length > 60 || /\d/.test(citta)) { let j = i - 1; while (j >= 0 && !righe[j]) j--; citta = j >= 0 ? righe[j].replace(PAROLE, ' ').replace(/[,;:·\-–—|()\[\]]/g, ' ').replace(/\s+/g, ' ').trim() : ''; }
+    if (citta.length > 60 || /\d/.test(citta)) citta = '';
+    inizi.push(i); intest[i] = { citta, data: (m[1] + ' ' + m[2] + ' ' + m[3]).toLowerCase() };
+  });
+  inizi.sort((a, b) => a - b);
   return inizi.map((i, k) => {
     let j = i - 1; while (j >= 0 && !righe[j]) j--;
     const citta = intest[i] ? intest[i].citta : (j >= 0 ? righe[j].replace(/\s+/g, ' ') : '');
