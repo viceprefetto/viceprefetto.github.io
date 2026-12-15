@@ -1,6 +1,6 @@
 {
-  "version": 12,
-  "release_date": "2026-12-08",
-  "message": "Lettura dei dati copiati dal gioco: municipio, banchine, gruppi ed eserciti.",
+  "version": 13,
+  "release_date": "2026-12-15",
+  "message": "Gruppi ed eserciti sopra la milizia, firma in fondo al rapporto, pulsante TOP anche a sinistra.",
   "url": "https://viceprefetto.github.io/"
 }
