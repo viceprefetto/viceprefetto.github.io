@@ -1510,7 +1510,8 @@ function bottoneRapporto(citta, quando, testo) {
 
 // ── Lettore dei vecchi resoconti (BBCode del generatore oppure testo copiato dal forum) ──
 const TITOLI_RESOCONTO = {
-  info: /^Informazioni sul municipio/i, citt: /^LISTA CITTADINI$/i, nobilta: /^L'alta nobiltà della città$/i,
+  info: /^Informazioni sul municipio/i, citt: /^LISTA CITTADINI$/i, nobilta: /^(Lista dell')?(L')?alta nobiltà della città$/i,
+  censimento: /^Censimento$/i, trasf: /^Trasferiment[oi] in (entrata|uscita):?$/i,
   lista: /^Lista di coloro che attualmente si trovano in città/i, arrivi: /^ARRIVI$/i, partenze: /^PARTENZE$/i,
   furtivo: /^Presenti ma con furtivo$/i, nati: /^NUOVI NATI$/i, milizia: /^(RAPPORTO MILIZIA|RAPPORTI DELLA MILIZIA E DELLA DIFESA)$/i,
   porto: /^Porto, le banchine$/i, ge: /^Gruppi ed eserciti$/i, eserciti: /^Eserciti qui presenti:?$/i,
@@ -1521,7 +1522,7 @@ const CODE_GRUPPI = /\s+-\s+(è alle porte della città|è in città|sta recluta
 
 function bbInTesto(t) {
   // toglie solo i codici BBCode veri (così "[RoN]" nel nome di un esercito resta)
-  return t.replace(/\[img\][\s\S]*?\[\/img\]/gi, '').replace(/\[\/?(b|i|u|s|color|size|center|left|right|rp|char|url|quote|font|list|\*)(=[^\]]*)?\]/gi, '');
+  return t.replace(/\[img\][\s\S]*?\[\/img\]/gi, '').replace(/\[\/?(b|i|u|s|color|size|center|left|right|rp|char|url|quote|font|list|spoiler|\*)(=[^\]]*)?\]/gi, '');
 }
 // data del gioco → data reale (anno + 552), a mezzogiorno
 function dataRealeDa(dataGioco) {
@@ -1551,21 +1552,30 @@ function nomeGruppo(riga) {
 // testo incollato → [{ citta, data, quando, voci, bbcode, conteggi }]
 function leggiResoconti(testo) {
   const conBB = /\[(char|b|color|size|center|rp)\b/i.test(testo);
-  const righe = (conBB ? bbInTesto(testo) : testo).split(/\r?\n/).map(r => r.trim());
-  const inizi = [];
-  righe.forEach((r, i) => { if (/^Resoconto del giorno\s+\S/i.test(r)) inizi.push(i); });
+  const righe = (conBB ? bbInTesto(testo) : testo).split(/\r?\n/).map(r => r.replace(/[\t\u00a0]+/g, ' ').trim());
+  const inizi = [], intest = {};
+  // formato del generatore: "Città" poi "Resoconto del giorno …"; formato libero: "Città, 15 dicembre 1474" seguito dalla lista dei presenti
+  const CITTA_DATA = /^([^,\d]{2,60}),\s*(\d{1,2}\s+[a-zà-ù]+\s+\d{3,4})\.?$/i;
+  righe.forEach((r, i) => {
+    if (/^Resoconto del giorno\s+\S/i.test(r)) { inizi.push(i); return; }
+    const m = r.match(CITTA_DATA);
+    if (m && dataRealeDa(m[2])) {
+      const dopo = righe.slice(i + 1); const prossimo = dopo.findIndex(x => CITTA_DATA.test(x) || /^Resoconto del giorno\s+\S/i.test(x));
+      if ((prossimo < 0 ? dopo : dopo.slice(0, prossimo)).some(x => TITOLI_RESOCONTO.lista.test(x))) { inizi.push(i); intest[i] = { citta: m[1].trim(), data: m[2].replace(/\s+/g, ' ').toLowerCase() }; }
+    }
+  });
   return inizi.map((i, k) => {
     let j = i - 1; while (j >= 0 && !righe[j]) j--;
-    const citta = j >= 0 ? righe[j].replace(/\s+/g, ' ') : '';
+    const citta = intest[i] ? intest[i].citta : (j >= 0 ? righe[j].replace(/\s+/g, ' ') : '');
     let fine = righe.length;
     if (k + 1 < inizi.length) { fine = inizi[k + 1] - 1; while (fine > i && !righe[fine]) fine--; }
-    const data = righe[i].replace(/^Resoconto del giorno\s+/i, '').trim();
+    const data = intest[i] ? intest[i].data : righe[i].replace(/^Resoconto del giorno\s+/i, '').trim();
     const sez = {}, intro = [];
     let attuale = null;
     righe.slice(i + 1, fine).forEach(r => {
       const titolo = Object.keys(TITOLI_RESOCONTO).find(k => TITOLI_RESOCONTO[k].test(r));
       if (titolo) { attuale = titolo; sez[titolo] = sez[titolo] || []; if (titolo === 'zona') sez.zona.push(r); return; }
-      if (!r) return;
+      if (!r || r === '-' || r === '//') return;
       if (attuale) sez[attuale].push(r); else intro.push(r);
     });
     const voci = [], visti = new Set();
