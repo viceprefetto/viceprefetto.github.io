@@ -13,6 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Deposito">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/sessione.js?v=1"></script>
 <style>
   :root { --bg:#150f04; --parchment:#f4e8cc; --parchment2:#e8d8ae; --ink:#2c1a06; --red:#8b1a1a; --gold:#c9973a; --gold2:#e8bf6a; --border:#7a5c28; --shadow:rgba(0,0,0,0.55); }
   *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
@@ -326,7 +327,7 @@ function applicaLingua(l) {
 
 let db = null;
 try {
-  db = supabase.createClient(REGISTRO_URL, REGISTRO_KEY, { auth: { persistSession: true, detectSessionInUrl: true, flowType: 'pkce' } });
+  db = supabase.createClient(REGISTRO_URL, REGISTRO_KEY, { auth: { persistSession: true, detectSessionInUrl: true, flowType: 'pkce', storage: window.VP_STORAGE } });
 } catch (e) { /* gestito sotto */ }
 
 let ioAdmin = false, ioVede = false;
@@ -398,6 +399,7 @@ async function avvia(sessione) {
     mostra('vista-attesa'); return;
   }
   ioAdmin = !!io.admin;
+  if (window.VP_RICORDA) VP_RICORDA(ioAdmin);
   ioVede = !!(io.admin || io.vede_invii);
   document.querySelectorAll('.solo-admin').forEach(e => e.classList.toggle('nascosto', !ioAdmin));
   document.querySelectorAll('.solo-vista').forEach(e => e.classList.toggle('nascosto', ioAdmin));
