@@ -1466,8 +1466,24 @@ async function apriRapporto(nome, scelto) {
 }
 
 function mostraRapporto() {
-  const r = rapportiCitta[+document.getElementById('scelta-rapporto').value || 0];
-  document.getElementById('testo-rapporto').innerHTML = r ? bbInHtml(r.bbcode) : '';
+  const r = rapportiCitta[+document.getElementById('scelta-rapporto').value || 0], box = document.getElementById('testo-rapporto');
+  box.innerHTML = r ? bbInHtml(r.bbcode) : '';
+  // pezzo di un report diviso per città (es. report ducale): si può aprire il report completo
+  if (r && /\(report/i.test(r.data_rapporto || '')) {
+    const b = elT('button', 'btn piccolo', '📜 Vedi il report ducale completo');
+    b.type = 'button'; b.style.cssText = 'display:block;margin:.8rem auto 0';
+    b.onclick = async () => {
+      b.disabled = true;
+      const { data, error } = await db.rpc('report_intero', { p_invio: r.id });
+      if (error || !data) { b.disabled = false; scrivi(b, '⚠️ Report completo non disponibile'); return; }
+      box.innerHTML = bbInHtml(senzaEntita(data));
+      const t = elT('button', 'btn piccolo', '← Torna a {c}', { c: cittaAperta || '' });
+      t.type = 'button'; t.style.cssText = 'display:block;margin:0 auto .8rem';
+      t.onclick = mostraRapporto; box.insertBefore(t, box.firstChild);
+      box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+    box.appendChild(b);
+  }
 }
 
 function copiaBB() {
@@ -1642,6 +1658,11 @@ function leggiResoconti(testo) {
 // Ogni città diventa un rapporto a parte, salvato come "parziale": va nella traccia delle persone
 // ma non sostituisce la situazione attuale della città e non blocca il resoconto completo dello stesso giorno.
 function leggiReportDucali(testo) {
+  // testo intero del report (il blocco [rp]…[/rp] che contiene le città con ▲ ▼), salvato a parte e collegato ai pezzi
+  const intero = (() => {
+    const t = String(testo || ''), blocchi = t.match(/\[rp\][\s\S]*?\[\/rp\]/gi) || [];
+    return (blocchi.find(b => /▲|&#9650;/.test(b)) || t).trim();
+  })();
   testo = senzaEntita(testo);
   const TESTA = /^(.+?)\s+▲\s*\S*\s+▼\s*\S*\s*$/;
   const grezze = (testo || '').split(/\r?\n/);
@@ -1701,7 +1722,7 @@ function leggiReportDucali(testo) {
     const bb = '[rp]\n[center][b][size=18][color=darkred]' + citta + '[/color][/size]\n[size=18][color=darkred]Report ducale del ' + dataG + '[/color][/size]\n[/b][/center]\n' +
       grezze.slice(i, fine).join('\n').trim() + '\n[/rp]';
     const n = t => lista.filter(v => v.dettaglio.includes(t)).length;
-    out.push({ citta, data, quando: dataRealeDa(dataG), voci: lista, bbcode: bb, parziale: true, _voci: voci,
+    out.push({ citta, data, quando: dataRealeDa(dataG), voci: lista, bbcode: bb, parziale: true, intero, _voci: voci,
       conteggi: { cittadini: lista.length, eserciti: 0, gruppi: 0, navi: 0, milizia: false, arrivi: n('arrivato'), partenze: n('partito'), briganti: n('brigante') } });
   });
   // chi nello stesso report parte da una città e arriva in un'altra ha fatto UN viaggio:
@@ -1760,7 +1781,7 @@ async function importaScelti() {
     const r = resocontiLetti[+cb.dataset.i];
     const esito = document.getElementById('esito-import-' + cb.dataset.i);
     scrivi(esito, 'Importazione…');
-    const { data, error } = await db.rpc(r.parziale ? 'importa_rapporto_parziale' : 'importa_rapporto', { p_citta: r.citta, p_data: r.data, p_quando: r.quando, p_voci: r.voci, p_bbcode: r.bbcode });
+    const { data, error } = await db.rpc(r.parziale ? 'importa_rapporto_parziale' : 'importa_rapporto', { p_citta: r.citta, p_data: r.data, p_quando: r.quando, p_voci: r.voci, p_bbcode: r.bbcode, ...(r.parziale ? { p_intero: r.intero || null } : {}) });
     if (error) { err++; scrivi(esito, '⚠️ non importato: {e}', { e: error.message }); }
     else if (data === -1) { gia++; scrivi(esito, '⏭️ già presente nel registro'); }
     else { ok++; scrivi(esito, '✅ importato: {n} voci', { n: data }); }
