@@ -1,6 +1,6 @@
 {
-  "version": 15,
+  "version": 16,
   "release_date": "2026-12-16",
-  "message": "Avviso se negli appunti ci sono banchine, gruppi o diario già letti per un altro personaggio.",
+  "message": "Dopo Genera restano città, stemma, risorsa, liste e firma; gli altri campi si svuotano (con pulsante Ripristina). Anteprima della firma.",
   "url": "https://viceprefetto.github.io/"
 }
