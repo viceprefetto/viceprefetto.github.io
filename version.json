@@ -1,6 +1,6 @@
 {
-  "version": 13,
-  "release_date": "2026-12-15",
-  "message": "Gruppi ed eserciti sopra la milizia, firma in fondo al rapporto, pulsante TOP anche a sinistra.",
+  "version": 14,
+  "release_date": "2026-12-16",
+  "message": "Il rapporto non si genera se manca il nome della città o la lista dei cittadini di oggi.",
   "url": "https://viceprefetto.github.io/"
 }
