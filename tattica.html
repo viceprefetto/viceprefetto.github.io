@@ -639,21 +639,28 @@ const ALIAS_CITTA={mantova:'mantua'};/* nomi italiani del Registro diversi da qu
 const capitaleDi=z=>z&&CAPITALI[z]&&P[CAPITALI[z]]?CAPITALI[z]:null;
 const quandoT=q=>{if(!q)return'';const d=new Date(q);return isNaN(d)?'':d.toLocaleDateString('it-IT',{day:'numeric',month:'short'})+' '+d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})};
 const giorniDa=q=>{const d=q?Date.parse(q):NaN;return isNaN(d)?null:Math.max(0,Math.floor((Date.now()-d)/864e5))};
+const AVV_MAX=30;/* giorni oltre i quali un avvistamento non serve più a posizionare un esercito */
 const etaT=g=>g==null?'':g===0?'oggi':g===1?'ieri':g+' giorni fa';
 function posEsercito(e){
   const nodoDi=c=>{if(!c)return null;const k=chiave(c);return perChiave[k]||perChiave[ALIAS_CITTA[k]]||null};
-  const cand=[];
-  const nA=nodoDi(e.avv_citta);if(nA)cand.push({nodo:nA,t:Date.parse(e.avv_quando)||0,forza:3,stato:'vista',q:e.avv_quando,
+  const cand=[],scarti=[];
+  /* un avvistamento non vale più se un resoconto completo più recente della stessa città non riporta l'esercito
+     (se n'è andato), o se ha più di AVV_MAX giorni */
+  const vale=(q,smentito,dove)=>{const g=giorniDa(q);
+    if(smentito){scarti.push({t:Date.parse(q)||0,txt:'visto a '+dove+' il '+quandoT(q).split(' ').slice(0,2).join(' ')+', ma il resoconto di '+dove+' del '+smentito+' non lo riporta più'});return false}
+    if(g!=null&&g>AVV_MAX){scarti.push({t:Date.parse(q)||0,txt:'ultimo avvistamento a '+dove+' '+g+' giorni fa: troppo vecchio'});return false}
+    return true};
+  const nA0=nodoDi(e.avv_citta),nA=nA0&&vale(e.avv_quando,e.avv_smentito,townName(nA0)||e.avv_citta)?nA0:null;if(nA)cand.push({nodo:nA,t:Date.parse(e.avv_quando)||0,forza:3,stato:'vista',q:e.avv_quando,
     info:g=>'👁 Esercito visto a '+(townName(nA)||e.avv_citta)+' · '+etaT(g)+' ('+(e.avv_data||quandoT(e.avv_quando))+')'+(e.avv_fonte==='milizia'?' (milizia)':' (rapporto)')+(e.avv_dettaglio?' · '+e.avv_dettaglio:'')});
-  const nC=nodoDi(e.cmd_citta);if(nC)cand.push({nodo:nC,t:Date.parse(e.cmd_quando)||0,forza:2,stato:'vista',q:e.cmd_quando,
+  const nC0=nodoDi(e.cmd_citta),nC=nC0&&vale(e.cmd_quando,e.cmd_smentito,townName(nC0)||e.cmd_citta)?nC0:null;if(nC)cand.push({nodo:nC,t:Date.parse(e.cmd_quando)||0,forza:2,stato:'vista',q:e.cmd_quando,
     info:g=>'👤 Comandante '+e.comandante+' visto '+(e.cmd_come||'')+' a '+(townName(nC)||e.cmd_citta)+' · '+etaT(g)+' ('+(e.cmd_data||quandoT(e.cmd_quando))+')'});
   if(e.pos&&P[e.pos])cand.push({nodo:e.pos,t:Date.parse(e.pos_quando)||0,forza:1,stato:'manuale',q:e.pos_quando,
     info:g=>'📍 Posizionato a '+label(e.pos)+(e.pos_chi?' da '+e.pos_chi:'')+' · '+etaT(g)+' ('+quandoT(e.pos_quando)+')'});
   if(cand.length){const giorno=x=>Math.floor(x.t/864e5);cand.sort((a,b)=>giorno(b)-giorno(a)||b.forza-a.forza||b.t-a.t);
     const c=cand[0],g=giorniDa(c.q);return{nodo:c.nodo,stato:c.stato,g,vecchio:g!=null&&g>2,info:c.info(g)}}
-  const cz=capitaleDi(e.zona);
-  if(cz)return{nodo:cz,stato:'presunta',info:'? Posizione presunta: '+townName(cz)+', capitale di '+e.zona};
-  return{nodo:null,stato:'ignota',info:'Da posizionare: non si sa da dove viene'};
+  const cz=capitaleDi(e.zona),nota=scarti.length?' · 🕰 '+scarti.sort((a,b)=>b.t-a.t)[0].txt:'';
+  if(cz)return{nodo:cz,stato:'presunta',info:'? Posizione presunta: '+townName(cz)+', capitale di '+e.zona+nota};
+  return{nodo:null,stato:'ignota',info:'Da posizionare: non si sa dove sia'+nota};
 }
 async function caricaEserciti(){if(!db)return;const {data,error}=await db.rpc('tattica_eserciti');if(error)return;
   ESE=(data||[]).map(e=>Object.assign(e,{_p:posEsercito(e)}));ESEID=new Set(ESE.map(e=>String(e.id)));
