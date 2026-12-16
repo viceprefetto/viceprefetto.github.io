@@ -1807,6 +1807,9 @@ function leggiMiliziaIncollata() {
   const box = document.getElementById('anteprima-milizia');
   const btn = document.getElementById('btn-milizia');
   box.innerHTML = ''; btn.classList.add('nascosto'); miliziaLetta = null;
+  // testo da segnalibro del diario: la prima riga dice città e personaggio
+  const sg = document.getElementById('testo-milizia').value.match(/^\s*RK-SEGNALIBRO\|[a-z]+\|([^|\n]*)\|[^\n]*\n?/);
+  if (sg) { document.getElementById('testo-milizia').value = document.getElementById('testo-milizia').value.slice(sg[0].length); if (!document.getElementById('citta-milizia').value.trim() && sg[1].trim()) document.getElementById('citta-milizia').value = sg[1].trim(); }
   const citta = document.getElementById('citta-milizia').value.trim();
   const testo = document.getElementById('testo-milizia').value.trim();
   const giorni = leggiMilizia(testo).filter(g => g.giorno && giornoGioco(g.giorno) != null);

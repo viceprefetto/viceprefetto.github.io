@@ -1,6 +1,6 @@
 {
-  "version": 16,
+  "version": 17,
   "release_date": "2026-12-16",
-  "message": "Dopo Genera restano città, stemma, risorsa, liste e firma; gli altri campi si svuotano (con pulsante Ripristina). Anteprima della firma.",
+  "message": "Legge i dati copiati dai segnalibri (banchine, gruppi ed eserciti, diario) e controlla che siano della città giusta.",
   "url": "https://viceprefetto.github.io/"
 }
