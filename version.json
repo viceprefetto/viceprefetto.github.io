@@ -1,6 +1,6 @@
 {
-  "version": 14,
+  "version": 15,
   "release_date": "2026-12-16",
-  "message": "Il rapporto non si genera se manca il nome della città o la lista dei cittadini di oggi.",
+  "message": "Avviso se negli appunti ci sono banchine, gruppi o diario già letti per un altro personaggio.",
   "url": "https://viceprefetto.github.io/"
 }
