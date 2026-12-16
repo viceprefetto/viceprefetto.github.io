@@ -473,7 +473,8 @@ function drawRoute(){
     r.tratte.forEach((t,i)=>{t.giorni.forEach((d,k)=>{linea.push(...d.w);g++;
         if(k<t.giorni.length-1)L.marker(ll(d.a),{zIndexOffset:800,interactive:false,icon:L.divIcon({className:'',html:'<div class="notte'+(isC(d.a)?'':' fuori')+'" title="Notte del giorno '+g+'">'+g+'</div>',iconSize:[0,0]})}).addTo(gX)});
       if(route.soste[i])g+=+route.soste[i].g||0});
-    if(linea.length>1)L.polyline(linea.map(ll),{color:'#e8bf6a',weight:5,opacity:.9,interactive:false}).addTo(gX)}
+    /* percorso pianificato in nero, con un leggero bordo chiaro per vederlo anche sulle zone scure */
+    if(linea.length>1){L.polyline(linea.map(ll),{color:'#fff8e6',weight:8,opacity:.55,interactive:false}).addTo(gX);L.polyline(linea.map(ll),{color:'#000000',weight:4.5,opacity:.95,interactive:false}).addTo(gX)}}
   const anello=(id,col,txt)=>{L.circleMarker(ll(id),{radius:12,color:col,weight:3,fill:false,interactive:false}).addTo(gX);if(txt)L.marker(ll(id),{zIndexOffset:850,interactive:false,icon:L.divIcon({className:'',html:'<div class="notte" style="background:'+col+';transform:translate(6px,-26px)">'+txt+'</div>',iconSize:[0,0]})}).addTo(gX)};
   if(route.a)anello(route.a,'#5fc27a');route.soste.forEach((x,i)=>anello(x.id,'#c77dff','S'+(i+1)));if(route.b)anello(route.b,'#e0503f');
 }
