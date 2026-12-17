@@ -121,6 +121,15 @@ aside{background:var(--panel);border-left:1px solid var(--line);display:flex;fle
 .pill{display:inline-block;border-radius:9px;padding:0 7px;font-size:11px;font-weight:700;line-height:18px;color:#1f160a}
 .pill.ally{background:#2b9bff}.pill.foe{background:#ff2d1f;color:#fff}.pill.neu{background:#d0d0c4}.pill.unk{background:#6b5631;color:#f4e8cc}
 .ped{font-size:18px;line-height:1;filter:drop-shadow(0 0 3px #000)}
+.barraR{position:absolute;z-index:700;left:50%;bottom:26px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 20px);background:rgba(31,22,10,.97);border:1px solid var(--gold);border-radius:12px;padding:8px 12px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:center;color:var(--ink);font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+.barraR button:disabled{opacity:.45;cursor:default}
+.disegno{cursor:crosshair!important}
+.disegno .leaflet-marker-pane *{pointer-events:none!important}
+.app:has(.disegno) .maniglia{display:none!important}
+.punto{width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;border:2.5px solid #fff;box-shadow:0 0 4px #000;background:var(--c,#ff8a1a);position:relative}
+.punto.ultimo{background:#f1c40f}.punto.primo{background:#27ae60}
+.punto.mov{cursor:grab}.punto.mov::after{content:'';position:absolute;inset:-11px}
+.punto.fermo{width:10px;height:10px;margin:-5px 0 0 -5px;border-width:1.5px}
 .gx,.gy{font:700 11px/1 'Source Sans 3',sans-serif;color:#f3d36b;text-shadow:0 0 3px #000,0 0 3px #000,0 0 2px #000;white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums}
 .gx{transform:translate(-50%,-20px)}.gy{transform:translate(6px,-50%)}
 .gx.mj,.gy.mj{font-size:12.5px;color:#ffe08a}
@@ -215,6 +224,8 @@ html.mob .top,html.mob aside,html.mob .maniglia,html.mob .leaflet-control-zoom,h
       <label><input type="checkbox" id="tGrid">Griglia</label>
       <label title="Griglia per le rotte: ogni casella è un passo della nave, con i numeri scritti dentro (bianco da sinistra, azzurro dall’alto)"><input type="checkbox" id="tRotta">Griglia rotta</label>
       <label title="Zona di mare vista dai capi porto: 4 caselle per lato attorno a ogni porto"><input type="checkbox" id="tCdp">Vista CdP</label>
+      <label title="Acque entro 3 miglia nautiche: 3 caselle dalla terra"><input type="checkbox" id="tMiglia">3 miglia</label>
+      <label title="Le tue rotte disegnate"><input type="checkbox" id="tRotte" checked>Rotte</label>
       <label><input type="checkbox" id="tEse" checked>Eserciti</label>
       <select id="selVista" class="nascosto" aria-label="Di chi è la mappa" style="max-width:170px;font:inherit;background:#2a2014;color:#f1e4c4;border:1px solid #6b5631;border-radius:6px;padding:2px 4px"><option value="mia">Mappa: la mia</option><option value="tutte">Mappa: tutte</option></select>
       <button type="button" id="risBtn" aria-haspopup="true" aria-expanded="false">Risorse: nessuna ▾</button>
@@ -222,6 +233,7 @@ html.mob .top,html.mob aside,html.mob .maniglia,html.mob .leaflet-control-zoom,h
     </div>
   </div>
   <button class="maniglia" id="maniglia" type="button">▲ Apri il pannello</button>
+  <div class="barraR nascosto" id="barraR" role="toolbar" aria-label="Disegno della rotta"><span id="brT"></span><span class="row" style="gap:6px"><button class="btn sm" id="brU" type="button">↶ Annulla punto</button><button class="btn sm" id="brK" type="button">⟳ Chiudi il giro</button><button class="btn sm pri" id="brF" type="button">✓ Fine</button></span></div>
   <div class="hint" id="hint"><span id="hintT"></span> <button class="btn sm" id="hintX">Annulla</button></div>
 </div>
 <aside>
@@ -235,6 +247,7 @@ html.mob .top,html.mob aside,html.mob .maniglia,html.mob .leaflet-control-zoom,h
     <button role="tab" data-t="ese" aria-selected="false">Eserciti</button>
     <button role="tab" data-t="data" aria-selected="false">Dati</button>
     <button role="tab" data-t="pop" aria-selected="false">Popolazione</button>
+    <button role="tab" data-t="rotte" aria-selected="false">Rotte</button>
   </div>
   <div class="body" id="pane"></div>
 </aside>
@@ -419,6 +432,24 @@ L.polygon(contornoCdp(),{renderer:cdpR,color:'#ff1f2d',weight:2.5,dashArray:'7 5
 function drawCdp(id){gCdp1.clearLayers();if(!PORTISET.has(String(id)))return;const [x,y]=P[id];
   L.rectangle([K(x-VCDP,y-VCDP),K(x+VCDP,y+VCDP)],{renderer:cdpR,color:'#fff',weight:2.5,dashArray:'2 5',fillColor:'#ff1f2d',fillOpacity:.16,interactive:false}).addTo(gCdp1)}
 const cdpInfo=id=>PORTISET.has(String(id))?'<dt>Vista CdP</dt><dd>da '+(P[id][0]-VCDP)+' a '+(P[id][0]+VCDP)+' | da '+(P[id][1]-VCDP)+' a '+(P[id][1]+VCDP)+'</dd>':'';
+/* terra e mare per casella, ricavati dalla carta: un bit per casella, 1 = terra (almeno mezza casella) */
+const NX=GX1-GX0,NY=GY1-GY0,TERRA=(()=>{const b=atob('AAAAAAAAAAAAAAAAAAAf///////////AAAf/////AAAAAAAAAAAAAAAAAAAf///////////gAAP/////AAAAAAAAAAAAAAAAAAB////////////gAAf/////AAAAAAAAAAAAAAAAAAAf///////////gPwf/////AAAAAAAAAAAAAAAAAAAf///////////jP///////AAAAAAAAAAAAAAAAAAD////////////wP///////AAAAAAAAAAAAAAAAAAB/////8P/////wH///////AAAAAAAAAAAAAAAAAAF/////gD/////4D///////AAAAAAAAAAAAAAAAAAG/////gA/////8Av//////AAAAAAAAAAAAAAAAAAH/////AA/////8AH//////AAAAAAAAAAAAAAAAAAD/////AA//////4D//////AAAAAAAAAAAAAAAAAAP////+AC//////8D//////AAAAAAAAAAAAAAAAAAH////+AE///////3//////AAAAAAAAAAAAAAAAAAz////+AB//////////////AAAAAAAAAAAAAAAAAAn////+AD//////////////AAAAAAAAAAAAAAAAABP////+AD//////////////AAAAAAAAAAAAAAAAAAf////+AH//////////////AAAAAAAAAAAAAAAAAA//////AH//////////////AAAAAAAAAAAAAAAAAG//////AH//////////////AAAAAAAAAAAAAAAAAP/////+AH//////////////AAAAAAAAAAAAAAAAAP/////+AP//////////////AAAAAAAAAAAAAAAAAf/////+B///////////////AAAAAAAAAAAAAAAAA8/////+B///////////////AAAAAAAAAAAAAAAAB9/////8B///////////////AAAAAAAAAAAAAAAAB5/////wD///////////////AAAAAAAAAAAAAAAAAR/////wD///////////////AAAAAAAAAAAAAAAADD/////AD///////////////AAAAAAAAAAAAAAAAfH/////AD///////////////AAAAAAAAAAAAAAAAf/////+AH///////////////AAAAAAAAAAAAAAAB//////4AH///////////////AAAAAAAAAAAAAAAE//////4AP///////////////AAAAAAAAAAAAAAABf/////4AP///////////////AAAAAAAAAAAAAAA///////wAH///////////////AAAAAAAAAAAAAAA///////wAH///////////////AAAAAAAAAAAAAAX///////gAD///////////////AAAAAAAAAAAAAA////////gAD///////////////AAAAAAAAAAAAAA////////gAD///////////////AAAAAAAAAAAAAA////////gAB///////////////AAAAAAAAAAAAAB////////AAB///////////////AAAAAAAAAAAAAA////////AAA///////////////AAAAAAAAAAAAAA////////AAA///////////////AAAAAAAAAAAAAB////////AAA///////////////AAAAAAAAAAAAAB5P//////AAA///////////////AAAAAAAAAAAAAAAP//////AAA///////////////AAAAAAAAAAAAAA/f//////AAA////7//////////AAAAAAAAAAAAAB////////gAAf///h//////////AAAAAAAAAAAAAA////////gAAf//8AT/////////AAAAAAAAAAAAABf///////wAAP//gAA/////////AAAAAAAAAAAAAAc///////4AAH//AAH/////////AAAAAAAAAAAAAAT///////+AADf4AA//////////AAAAAAAAAAAAAAX////////AwAfwAD//////////AAAAAAAAAAAAAAX////////gwB/AAD//////////AAAAAAAAAAAAAAP////////4AAYAAD//////////AAAAAAAAAAAAAAf////////4AAAA/f//////////AAAAAAAAAAAAACH//9/////8AAAH////////////AAAAAAAAAAAAAAf//1/////4AAAf////////////AAAAAAAAAAAAAA7//5////1wAAA/////////////AAAAAAAAAAAAAAX//5///+AAAAB/////////////AAAAAAAAAAAAAAP//4////wAAAD/////////////AAAAAAAAAAAAAAP//4/////wAAD/////////////AAAAAwMAAAAAAAj//Qf////gAA5/////////////AAAAAf+AAAAAAA3/+Af////gAAR/////////////AAADAf8AAAAAAAf/+AP///8AAAP/////////////AAADA/4AAAAAAAf/8AP///4AAA+P////////////AAAHA/wAAAAAAAP/4AP//8AAAA8B////////////AAAHA/gAAAAAAAD/wAP//zwAAAYB////////////AAAHD/AAAAAAAAA/gAP///wAAAQB////////////AAAED/AAAAAAAAAIAAH///wAAAAB////////////AAAAD/gAAAAAAAAAAAH///4BgAAB////////////AAAJH/v8AAAAAAAAAAB///gBgAMB////////////AAAB///+AAAAAAAAABB///wBgAeA////////////AAAA///+AAAAAAAAAAA///wDAAfg////////////AAAA///8AAAAAAAAAOB///4DgAfh////////////AAAI///8AAAAAAAAAeA///4DAAf7////////////AAAQf//8AAAAAAAAA+Qf//yDAA//////////////AAAAP//4AAAAAAAAP2Af//yCAA//////////////AAAAP//4AAAAAAAAYAAf//yAAA//////////////AAAAP//wAAAAAAAAZ8AP//0AAA//////////////AAAAP//wAAAAAAAAB8AH//0AAA//////////////AAAAP//gAAAAAAAAD8AD//0AAA//////////////AAAAH/+AAAAAAAAAf8AD//kAAA//////////////AAAAD/8AAAAAAAAA//gD//gAAA//////////////AAAAD/8AAAAAAAAA/+AD//gAAAf/////////////AAAAf//gAAAAAAAA/5AD/IAAAAf/////////////AAAAP//wAAAAAAAAf5gb/AAAAAf/////////////AAAAD//8AAAAAAAAf4AI+AAAAAP/////////////AAAADf/+AAAAAAAA/wGo/AAAAAP/////////////AAAACf/+AAAAAAAAf0H4/AAAAAH/////////////AAAAGP/+AAAAAAAAH3Hw/AAAAAj/////////////AAAAAP//AAAAAAAAHjn4MAAAABH/////////////AAAQgf//gAAAAAAAHxhwAMAAAD//////////////AAD5wf//gAAAAAAAHwAwAMAAAD//////////////AAP/wf//wAAAAAAAH0QAAAAAAA//////////////AAP/47v/4AAAAAAAHwDQAAADwD//////////////AAf/4of/4AAAAAAAD4BAAAAP4H//////////////AA//4Af/4AAAAAAAD4AAEAB/8f//////////////AAf/4Af/4AAAAAAAD4AAMAD//f//////////////AAf/8AP/+AAAAAAAD/wDoAH//f//////////////AA//8AP//AAAAAAAD/4H4A//////////////////A///4MP//gAAAAAAB/w/8j//////////////////B///wAP//gAAAAAAE/3/+H//////////////////D///wAf//gAAAAAAH////X//////////////////B///gAT//wAAAAAPv///////////////////////Af//gAD//wAAAAfn////////////////////////A///gAD//4AAAA/v////////////////////////B///gAD//4AAAB//////////////////////////A///gGH//4AAAB//////////////////////////AD//wH///4AAAAf/////////////////////////AB//wD///8AAAYf/////////////////////////AH//wH///+gAAcf/////////////////////////AH//4P////4AAe//////////////////////////AH//wH////8AA///////////////////////////Af//wD////8AA///////////////////////////Af//gB////8AA///////////////////////////Af//gB////+AB///////////////////////////B///gB////+AB///////////////////////////D//xAD////8AB///////////////////////////B/+AAf////8AB///////////////////////////B/8AAf////8AD///////////////////////////B/8AAP////wAD///////////////////////////A/gAAB////gAP///////////////////////////AMAAAAf///AAP///////////////////////////AAAAAAA///AA////////////////////////////AAAAAAf///4P////////////////////////////AAAAAA////4f////////////////////////////AAAAAH////h/////////////////////////////AAAAAH////D/////////////////////////////AAAAAP//P8D/////////////////////////////AAAAAP8EAAD/////////////////////////////AAAAAf8AAAD/////////////////////////////AAAAA/4AAAD/////////////////////////////AAAAB8AAAAD/////////////////////////////AAAADwAAAAX/////////////////////////////AAAAAAAAAA//////////////////////////////AAAAAAAAAH//////////////////////////////AAAAAAADgH//////////////////////////////AAAAAAABgH//////////////////////////////AAAAAAABwv//////////////////////////////AAAAAAAB////////////////////////////////AAAAAAAA////////////////////////////////AAAAAAAAf///////////////////////////////AAAAAAAAf///////////////////////////////AAAAAB+Af///////////////////////////////AAAAAD//////////////////////////////////AAAAAP//////////////////////////////////AAAAAP//////////////////////////////////AAAAAP//////////////////////////////////AAAAAP//////////////////////////////////AAAAAH//////////////////////////////////AAAAAAf/////////////////////////////////AAAAAAH/////////////////////////////////AAAAAAB/////////////////////////////////AAAAAAAf////////////////////////////////AAAAAAAP////////////////////////////////AAAAAAAB////////////////////////////////AAAAAAAD////////////////////////////////AAAAAAAD///////////////////////////////4AAAAAAAB///////////////////////////////wAAAAAAAB//////////////////////////+D//+AAAAAAAAB//////////////////////////8B//4AAAAAAAAAP/////////////////////////8H//AAAAAAAAAAP/////////////////////////4D/4AAAAAAAAAAP/////////////////////////4AA8AAAAAAAAAAH/////////////////////////wAA+AAAAAAAAAAP/////////////////////////gAD+AAAAAAAAAAP////////////////////////+AAH/AAAAAAAAAAD////////////////////////+AAP/ijAAAAAAAAL//////////8H////////////+AAf/n3AAAAAAAAP//////////4P/////////////AAD//vAAAAAAAAP//////////wP/////////////AAAfzjAAAAAAAAP//////////4H////////////+AAAfgAAAAAAAAAP//////////4H////////////gAAA/AAAAAAAAAAP//////////4Gj///////////gAAA8AAAAAAAAAAP//////////4Ar///////////gAAA4AAAAAAAAAAP//////////4AH///////////AAAAAAAAAAAAAAAf///////8//8AX///////////AAAAAAAAAAAAAAAf///////8H/+AT///////////AAAAAAAAAAAAAAAf///////wD//AA///////////AAAAAAAAAAAAAAAf///////AB//4D///////////AAAAAAAAAHjkAAAf//////+AA//4B//////////+AAAAAAAAAP//AAD///////8AA//4AP/////////+AAAAAAAAA//////////+D/8AA//8AN/////////4AAAAAAAAA//////////8AfwAA//8AAf////////wAAAAAAAAA//////////wAAgAAf/8AA7////////wAAAAAAAAA//////////gAAABgP/8AAD////////wAAAAAAAAAf/////////AAAABgH/+AAB////////gAAAAAAAAA//////////AAAAHgH/+AAAH///////gAAAAAAAAA//////////AAAAHgD//AAAD///////gAAAAAAAAAf/////////AAAAPgA//gAAB///////wAAAAAAAAAf////////+AAAAHgA//wAAA///////wAAAAwwAAAf////////+AAAAHgAf/8YAAf//////wAAAf/wAAAf////////8AAAAHgAP//8AAP//////4AAB//4AAAf////////8AAAADAAP//4AAH//////4AAD///AAAf////////8AAAABAAB//wAAP//////8AAH///AAAf////////8AAAAAAAA//4AAP///////gA////8AA////////4AAAAAAAAAD//AAP////////5/////AA////////gAAAAADgAAB//8AP//////wP//////AA////////gAAAAAfgAAAf/8AP///4H/AH//////AA////////AAAAAAfwAAAP//Af///EAGAf//////AA////////AAAAAAfwAAAH//gP///AIcAP//////AA///////8AAAAAAfwAAAD/nwH///gAf////////AA///////8AAAAAAPgAAAB/hwH//HgAf////////AA///////4AAOAAAPwAAAA/A4D//ngA/////////AA///////wAAOAAAPwAAAAPAYB//gAg/////////AA///////wAPkAAAPwAAAAPAAB//4AA/////////AA///////gAfgAAAPgAAAAPAAD//4AA/////////AB///////gADAAAAfgAAAAHwAB//4AB/////////AH///////gAAAAAAeAAAAAH4AA//8gA3////////AH///////gMAAAAAcAAAAAHwAA///AAH////////AH///////wIAAAAAMAAAAAHwAAf/+AAH////////AH///////4IAAAAAAAAAAAHwAAH//MAH////////AD///////wAAAAAAAAAAAAHAAAH/+gAH////////AB///////AAAAAAAAAAAAAHAAAT/+ACP////////AAf/////+AAAAAAAAAAAAAOAAAQ/+ACf////////AAf/////+AAAAAAAAAABwDMAAAx//UAH////////AAf/////8AAAAAAAAAAD+/MAAAB//gAH////////AAf/////8AAAAAAAAAAH/+AAAAZ/7gAH////////AAf/////8AAAAAAAAAAD/+AAAAI/84AD////////AAf/////8AAAAAAAAAAA/+AAAAA/8IRD//+/////AAf/////gAAAAAAAAYAAP+AAAAA/8KAB//8/////AA/n///+AAAAAAAAB+AAD+AAAAAf8AQF//8/////AAAB///8AAAAAAAAD+QAAeAAAAAfwAgD//8/////AAAA///8AAAAABGB/+4AAOAAAAAT4AAEP/8P////AAAAf4/4AAAAAD////4AAEAAAAADYMgAN/8H/8A/AAAAfgBgAAAH/P////gAAAAAAAACQAQEA/8D/4A/AAAAPgAAAAAf//////gAAAAAAAAAAAAAYP4A/wB/AAAAGAAAAAf///////AAAAAAAAAAIAAAYDAAAAB/AAAAAAAAAD////////AAAAAAAAAAAAAAwAAAAAB/AAAAAAAAAP////////AAAAAAAAAAAAAAAAAAAAB/AAAAAAAAA/////////wAAAAAAAAAAAAAAAAAAAB/AAAAMAAAB/////////4AAAAAAAAAAAAAAAAAAMD/AAAAPAAAP/////////4AAAAAAAAADwAAAAAAAwD/AAAAfgEAf/////////4AAAAAAAAAD//AAAAAfwB/AAAAf/+B//////////4AAAAAAAAAAf/gAAAB/gB/AAAAf/////////////wAAAAAAAAAADwAAAAB/gB/AAAA//////////////wAAAAAAAAAAAAAAAAA+AB/AAAA//////////////gAAAAAAAAAAAAAAAAAIAB/AAAA//////////////AAAAAAAAAAAAAAAAAAAAD/AAAD/////////////+AAAAAAAAAAAAAAAAAAAAD/AAAH/////////////+AAAAAAAAAAAAAAAAAAAAH/AAAH/////////////8AAAAAAAAAAAAAAAAAAAAH/AAAf/////////////+AAAAAAAAAAAAAAAAAAAAP/AAB///////////////wAAAAAAAAAAAAAAAAAAAf/AAH///////////////4AAAAAAAAAAAAAAAAAAAf/AAP////////////////AAAAAAAAAAAAAAAAAAA//AA/////////////////gAAAAAAAAAAAAAAAAAA//AB/////////////////8IAAAAAB+AAAAAAAAAA//AB///////////////////AAAAAH/gAAAAAAAAA//AD///////////////////4AAAA//wAAAAAAAAA//AD///////////////////8AAAB//4AAAAAAAAB//AH///////////////////8AAAD///AAAAAAAAB//AP////////////////////AAAD///8AAAAAAAB//Af////////////////////AAAD////AAAAAAAB//A/////////////////////AAAD////gAAAAAAD//A/////////////////////4AAD/////IAABwAH//A/////////////////////8AAB//////AA/4AP//A//////////////////////wAB//////wD/7////A//////////////////////+AB//////////////A///////////////////////gB//////////////B///////////////////////4D//////////////B///////////////////////8P//////////////D///////////////////////////////////////D///////////////////////////////////////H///////////////////////////////////////D///////////////////////////////////////'),o=new Uint8Array(NX*NY);for(let i=0;i<o.length;i++)o[i]=b.charCodeAt(i>>3)>>(7-(i&7))&1;return o})();
+const isTerra=(x,y)=>x>=GX0&&x<GX1&&y>=GY0&&y<GY1&&!!TERRA[(y-GY0)*NX+x-GX0];
+/* 3 miglia: caselle di mare fino a 3 caselle dalla terra */
+const MIGLIA=3,FASCIA=new Uint8Array(NX*NY);
+for(let y=0;y<NY;y++)for(let x=0;x<NX;x++)if(TERRA[y*NX+x])for(let j=Math.max(0,y-MIGLIA);j<=Math.min(NY-1,y+MIGLIA);j++)for(let i=Math.max(0,x-MIGLIA);i<=Math.min(NX-1,x+MIGLIA);i++)if(!TERRA[j*NX+i])FASCIA[j*NX+i]=1;
+const inMiglia=(x,y)=>x>=GX0&&x<GX1&&y>=GY0&&y<GY1&&!!FASCIA[(y-GY0)*NX+x-GX0];
+const gMiglia=L.layerGroup();
+(function(){const f=(x,y)=>x>=0&&y>=0&&x<NX&&y<NY?FASCIA[y*NX+x]:0,mare=(x,y)=>x>=0&&y>=0&&x<NX&&y<NY&&!FASCIA[y*NX+x]&&!TERRA[y*NX+x];
+  const q=(x,y)=>[-y*CW,x*CW],fine=[],bordo=[];
+  /* tratti uniti riga per riga: griglia della fascia e bordo verso il mare aperto */
+  const tratti=(n,m,val,seg)=>{for(let a=0;a<=n;a++){let da=-1,v0=0;for(let b=0;b<=m;b++){const v=b<m?val(a,b):0;if(v!==v0){if(v0)(v0===2?bordo:fine).push(seg(a,da,b));da=b;v0=v}}}};
+  const lato=(x1,y1,x2,y2)=>{const a=f(x1,y1),b=f(x2,y2);return a&&mare(x2,y2)||b&&mare(x1,y1)?2:a||b?1:0};
+  tratti(NY,NX,(y,x)=>lato(x,y-1,x,y),(y,a,b)=>[q(a,y),q(b,y)]);tratti(NX,NY,(x,y)=>lato(x-1,y,x,y),(x,a,b)=>[q(x,a),q(x,b)]);
+  L.polyline(fine,{renderer:cdpR,color:'#ffe83d',weight:1,opacity:.55,smoothFactor:0,interactive:false}).addTo(gMiglia);
+  L.polyline(bordo,{renderer:cdpR,color:'#ffe83d',weight:3,opacity:.95,smoothFactor:0,interactive:false}).addTo(gMiglia)})();
+(function(){const M=document.getElementById('tMiglia');try{M.checked=localStorage.getItem('tattica_miglia')==='1'}catch(e){}
+  const f=()=>{M.checked?map.addLayer(gMiglia):map.removeLayer(gMiglia)};M.addEventListener('change',()=>{try{localStorage.setItem('tattica_miglia',M.checked?'1':'0')}catch(e){}f()});f()})();
 map.on('moveend zoomend resize',drawRotta);
 (function(){const R=document.getElementById('tRotta'),C=document.getElementById('tCdp'),mem=(k,v)=>{try{localStorage.setItem(k,v?'1':'0')}catch(e){}};
   const rotta=()=>{document.getElementById('coordChip').classList.toggle('nascosto',!R.checked&&!document.getElementById('tGrid').checked);drawRotta()},cdp=()=>{C.checked?map.addLayer(gCdp):map.removeLayer(gCdp)};
@@ -434,6 +465,7 @@ document.getElementById('q').addEventListener('change',e=>{const v=chiave(e.targ
 /* stato */
 let ESE=[],ESEID=new Set(),puoCaricare=false,eseNodo=null,eseFiltro='tutti',eseQ='',eseAperto=null,eseMsg='';
 const CAPITALI={"Comté de Provence":"288","Duché d'Alençon":"434","Graafschap Holland":"1357","Duché d'Anjou":"157","Cúige Chonnacht":"1415","Comté d'Artois":"6","Comté d'Armagnac et de Comminges":"1100","Grafschaft von Augsburg":"544","Markgrafschaft von Baden":"457","Karesi Sancağı":"961","Principado de Cataluña":"591","Duché de Gascogne":"1074","Duché du Berry":"105","Duché de Guyenne":"767","Devon":"465","Markrabství Moravské":"1274","Comté de Flandres":"121","Reino de Castilla":"1361","Provincia di Terra di Lavoro":"1153","Kraljestvo Celje":"2151","Duché de Savoie":"266","Laighean":"1317","Duché du Bourbonnais-Auvergne":"135","Condado de Coimbra":"892","An Mumhain":"1054","Duché de Bourgogne":"64","Franche-Comté":"225","Kraljevina Hrvatska":"1362","Edirne Sancağı":"824","Magyar Királyság":"1018","Repubblica fiorentina":"1140","Schweizerische Eidgenossenschaft":"556","Kungadömet Sverige":"1407","Bursa Sancağı":"1249","Repubblica di Genova":"931","County of Glasgow":"1045","Herzogtum Steiermark":"1183","Sussex":"218","Kongeriget Danmark":"622","Westmorland":"710","Księstwo krakowskie":"1024","Provincia degli Abruzzi":"1198","Comté du Maine":"424","Principata e Kastriotit":"1314","Comté du Limousin et de La Marche":"199","Condado de Lisboa":"1158","Duché du Lyonnais-Dauphiné":"242","Fürstentum Mainz":"996","Ducato di Milano":"671","Ducato di Modena":"857","Comté du Languedoc":"311","Herzogtum von Bayern":"618","Duché de Lorraine":"516","Новгородская республика":"1013","Burggrafschaft von Nürnberg":"1009","Duché d'Orléans":"385","Comté de Béarn":"1085","Comté du Périgord":"344","Comté du Poitou":"168","Condado do Porto":"868","Księstwo wielkopolskie":"683","Suomen herttuakunta":"1405","Duché de Champagne":"20","Duché de Bretagne":"90","Comté de Rouergue":"1123","Duché de Normandie":"44","Ελλάδα":"666","Repubblica di Siena":"1232","Краљевина Србија":"1216","Grafschaft von Württemberg":"469","Principat de Valahia":"1039","Comté de Toulouse":"1110","Duché de Touraine":"147","Reino de Valencia":"808","България":"1354","Serenissima Repubblica di Venezia":"1335","Księstwo mazowieckie":"731","Erzherzogtum von Österreich":"698","County of Galloway":"760","Mercia":"487","Reino de Aragón":"535","Kraljevina Bosna":"1393","Reino de Portugal":"1158"};
+let rottaDis=null;
 let units=[],tuttiU=[],AUT={},vista='mia',mioId=null,peds=[],sel=null,mode=null,route={a:null,b:null,soste:[]},curNode=null,tab='units',db=null,puoPed=false,ioAdmin=false,GC={},ultimoCambio='';
 let VIAGGIO={j:2,modo:'veloce',extra:2};
 try{const v=JSON.parse(localStorage.getItem('tattica_viaggio')||'{}');if(v.j==2||v.j==3)VIAGGIO.j=+v.j;if(v.modo==='veloce'||v.modo==='citta')VIAGGIO.modo=v.modo;if(+v.extra>=0&&+v.extra<=5)VIAGGIO.extra=Math.floor(+v.extra)}catch(e){}
@@ -502,7 +534,7 @@ document.getElementById('chiudi').addEventListener('click',()=>pannello(false));
 MAN.addEventListener('click',()=>pannello(true));
 document.getElementById('liv').addEventListener('click',()=>document.querySelector('.top').classList.toggle('aperto'));
 map.on('click',()=>document.querySelector('.top').classList.remove('aperto'));
-function nodeClick(id){drawCdp(id);
+function nodeClick(id){if(rottaDis)return;drawCdp(id);
   MAN.textContent='▲ '+(G.t[id]?G.t[id][0]:'Nodo '+id)+' · apri scheda';
   if(mode){const [k,v]=mode.split(':');mode=null;setHint('');
     if(k==='a'||k==='b'){route[k]=id;salvaItin();setTab('route');return}
@@ -528,6 +560,88 @@ function drawRoute(){
 }
 
 /* pannelli */
+/* ── ROTTE: si tocca il mare un punto dopo l'altro e i punti si uniscono in un percorso continuo.
+   Punto verde = partenza, giallo = ultimo messo; si possono trascinare. Ogni punto sta al centro di una casella. */
+let ROTTE=[],rottaAperta=null,rottaMsg='';const TIPI_R=['Viaggio','Pattugliamento'],COL_R=['#ff8a1a','#ffffff','#2fe06a','#c45cff','#ff3fa4','#1fe0d6','#ffd21f','#ff2d1f'];
+map.createPane('rotte').style.zIndex=645;const gRotte=L.layerGroup().addTo(map);
+const rottaR=L.canvas({pane:'cdp',padding:.3});
+const rotteVis=()=>ROTTE.filter(r=>ioAdmin&&vista!=='mia'?(vista==='tutte'||r._aut===vista):r._aut===mioId);
+const rottaMia=r=>r._aut===mioId;
+const pulitaR=r=>({nome:r.nome,tipo:r.tipo,colore:r.colore,punti:r.punti,chiusa:!!r.chiusa,passo:r.passo||'',note:r.note||'',nascosta:!!r.nascosta});
+const tratteR=r=>{const p=r.punti,t=p.slice(1).map((b,i)=>[p[i],b]);if(r.chiusa&&p.length>2)t.push([p[p.length-1],p[0]]);return t};
+/* una casella in diagonale vale quanto una dritta */
+const lungo=(a,b)=>Math.max(Math.abs(a[0]-b[0]),Math.abs(a[1]-b[1]));
+function celleTratta(a,b){const n=lungo(a,b),o=[];for(let i=0;i<=n;i++)o.push([Math.round(a[0]+(b[0]-a[0])*i/(n||1)),Math.round(a[1]+(b[1]-a[1])*i/(n||1))]);return o}
+const vistaDaCdp=(()=>{let m=null;return(x,y)=>{if(!m){m=new Set();for(const id of PORTI){const [a,b]=P[id];for(let i=-VCDP;i<=VCDP;i++)for(let j=-VCDP;j<=VCDP;j++)m.add((a+i)+','+(b+j))}}return m.has(x+','+y)}})();
+function analisiR(r){const tr=tratteR(r),viste=new Set(),cdp=new Set(),mig=new Set();let tot=0;const terra=[];
+  tr.forEach(([a,b],i)=>{tot+=lungo(a,b);const c=celleTratta(a,b);if(c.slice(1,-1).some(q=>isTerra(...q)))terra.push(i);c.forEach(([x,y])=>{const k=x+','+y;viste.add(k);if(isTerra(x,y))return;if(vistaDaCdp(x,y))cdp.add(k);if(inMiglia(x,y))mig.add(k)})});
+  return{tot,terra,caselle:viste.size,cdp:cdp.size,mig:mig.size,giorni:+r.passo>0?Math.ceil(tot/+r.passo):null}}
+const colR=r=>/^#[0-9a-f]{6}$/i.test(r.colore||'')?r.colore:COL_R[0];
+function drawRotte(){gRotte.clearLayers();if(!document.getElementById('tRotte').checked&&!rottaDis)return;
+  for(const r of rotteVis()){const dis=rottaDis===r;if(r.nascosta&&!dis||!r.punti.length)continue;const c=colR(r),sel=rottaAperta===r.id||dis,an=analisiR(r);
+    tratteR(r).forEach(([a,b],i)=>{const t=[K(...a),K(...b)],male=an.terra.includes(i);
+      L.polyline(t,{renderer:rottaR,color:'#1f160a',weight:sel?7:5.5,opacity:.75,interactive:false}).addTo(gRotte);
+      L.polyline(t,{renderer:rottaR,color:male?'#ff2d1f':c,weight:sel?4:3,dashArray:male?'4 7':null,interactive:false}).addTo(gRotte);
+      /* freccia a metà tratta: direzione di marcia */
+      const g=Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI;
+      L.marker([(t[0][0]+t[1][0])/2,(t[0][1]+t[1][1])/2],{pane:'cdp',interactive:false,icon:L.divIcon({className:'',html:'<svg width="18" height="18" viewBox="-9 -9 18 18" style="position:absolute;left:-9px;top:-9px;transform:rotate('+g+'deg)"><path d="M-5-6L6 0-5 6-2 0z" fill="'+(male?'#ff2d1f':c)+'" stroke="#1f160a" stroke-width="1.5"/></svg>',iconSize:[0,0]})}).addTo(gRotte)});
+    r.punti.forEach((p,j)=>{const n=r.punti.length,cl=j===0?'primo':j===n-1&&dis?'ultimo':'',mov=dis;
+      const m=L.marker(K(...p),{pane:'rotte',draggable:mov,interactive:true,bubblingMouseEvents:false,icon:L.divIcon({className:'',html:'<div class="punto '+cl+(mov?' mov':sel?'':' fermo')+'" style="--c:'+c+'"></div>',iconSize:[0,0]})}).addTo(gRotte);
+      if(mov)m.on('dragend',e=>{const q=cella(e.target.getLatLng());ultMov=Date.now();if(q.x>=GX0&&q.x<GX1&&q.y>=GY0&&q.y<GY1)r.punti[j]=[q.x,q.y];cambiaR(r)});
+      else{m.bindTooltip(esc(r.nome||'Rotta')+' · '+(j+1)+'ª tappa · '+p[0]+'|'+p[1],{direction:'top',offset:[0,-8]});m.on('click',()=>{rottaAperta=r.id;setTab('rotte');drawRotte()})}})}}
+let ultMov=0;map.on('movestart move moveend zoomstart zoomend',()=>{ultMov=Date.now()});
+map.on('click',e=>{if(!rottaDis||Date.now()-ultMov<350)return;const q=cella(e.latlng),r=rottaDis;if(q.x<GX0||q.x>=GX1||q.y<GY0||q.y>=GY1)return;
+  const u=r.punti[r.punti.length-1];if(u&&u[0]===q.x&&u[1]===q.y)return;
+  if(r.punti.length>=300){barraR('Massimo 300 punti per rotta.');return}
+  if(r.chiusa)r.chiusa=false;r.punti.push([q.x,q.y]);cambiaR(r)});
+let tSalva={};
+function cambiaR(r){drawRotte();barraR();if(tab==='rotte')render();clearTimeout(tSalva[r.id]);tSalva[r.id]=setTimeout(()=>salvaR(r),700)}
+async function salvaR(r){clearTimeout(tSalva[r.id]);if(!db||!rottaMia(r)||!ROTTE.includes(r)||!r.punti.length)return;
+  const {error}=await db.from('tattica_rotte').upsert({id:r.id,dati:pulitaR(r)});const m=error?'⚠️ Rotta non salvata: '+error.message:'';if(m!==rottaMsg){rottaMsg=m;if(tab==='rotte')render()}}
+async function caricaRotte(){if(!db||rottaDis)return;const {data,error}=await db.from('tattica_rotte').select('id,dati,autore').order('aggiornato',{ascending:false});if(error){rottaMsg='⚠️ Rotte non disponibili.';return}
+  ROTTE=(data||[]).map(x=>Object.assign({nome:'',tipo:'Viaggio',colore:COL_R[0],chiusa:false,passo:'',note:''},x.dati,{id:x.id,_aut:x.autore,punti:(Array.isArray(x.dati&&x.dati.punti)?x.dati.punti:[]).filter(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite))}));
+  drawRotte();if(tab==='rotte'&&(!document.activeElement||!pane.contains(document.activeElement)))render()}
+function barraR(avviso){const b=document.getElementById('barraR');b.classList.toggle('nascosto',!rottaDis);map.getContainer().classList.toggle('disegno',!!rottaDis);if(!rottaDis)return;
+  const r=rottaDis,n=r.punti.length,a=analisiR(r),u=r.punti[n-1];
+  document.getElementById('brT').textContent=avviso||(!n?'Tocca la mappa dove parte la rotta':n===1?'Partenza '+u[0]+'|'+u[1]+': tocca il punto successivo':n+' punti · '+a.tot+' caselle · ora '+u[0]+'|'+u[1]+(a.terra.length?' · ⚠️ passa sulla terra':''));
+  document.getElementById('brU').disabled=!n;const k=document.getElementById('brK');k.disabled=n<3;k.textContent=r.chiusa?'⟳ Riapri il giro':'⟳ Chiudi il giro'}
+function disegnaR(r){sel=null;mode=null;setHint('');rottaDis=r;rottaAperta=r.id;map.doubleClickZoom.disable();if(matchMedia('(max-width:820px)').matches||document.documentElement.classList.contains('mob'))pannello(false);drawRotte();barraR();if(tab==='rotte')render()}
+function fineR(){const r=rottaDis;rottaDis=null;map.doubleClickZoom.enable();barraR();if(r){if(r.punti.length<2){ROTTE=ROTTE.filter(x=>x!==r);clearTimeout(tSalva[r.id]);if(db)db.from('tattica_rotte').delete().eq('id',r.id).then(()=>{});rottaAperta=null}else salvaR(r)}drawRotte();setTab('rotte')}
+document.getElementById('brU').onclick=()=>{const r=rottaDis;if(!r)return;if(r.chiusa)r.chiusa=false;else r.punti.pop();cambiaR(r)};
+document.getElementById('brK').onclick=()=>{const r=rottaDis;if(!r||r.punti.length<3)return;r.chiusa=!r.chiusa;cambiaR(r)};
+document.getElementById('brF').onclick=fineR;
+L.DomEvent.disableClickPropagation(document.getElementById('barraR'));
+document.getElementById('tRotte').addEventListener('change',()=>drawRotte());
+addEventListener('keydown',e=>{if(!rottaDis||/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||''))return;if(e.key==='Escape'||e.key==='Enter')fineR();if(e.key==='Backspace'||((e.ctrlKey||e.metaKey)&&e.key==='z')){e.preventDefault();document.getElementById('brU').click()}});
+function nuovaR(){const n=ROTTE.filter(rottaMia).length;const r={id:uid(),_aut:mioId,nome:'Rotta '+(n+1),tipo:'Viaggio',colore:COL_R[n%COL_R.length],punti:[],chiusa:false,passo:'',note:'',nascosta:false};
+  if(ioAdmin&&vista!=='mia'&&vista!=='tutte'){const s=document.getElementById('selVista');s.value='mia';s.dispatchEvent(new Event('change'))}
+  document.getElementById('tRotte').checked=true;ROTTE.unshift(r);disegnaR(r)}
+const testoR=r=>(r.nome||'Rotta')+' ('+r.tipo+'): '+r.punti.map(p=>p[0]+'|'+p[1]).join(' → ')+(r.chiusa&&r.punti.length>2?' → '+r.punti[0].join('|'):'')+' · '+analisiR(r).tot+' caselle';
+function renderRotte(){const l=rotteVis();
+  pane.innerHTML='<p class="muted">Disegna la rotta di un viaggio o di un pattugliamento: premi Nuova rotta e tocca il mare un punto dopo l’altro. Punto verde = partenza, giallo = ultimo messo; puoi trascinarli. Le tue rotte le vedi solo tu e l’amministratore.</p>'+
+    '<div class="row" style="margin:8px 0"><button class="btn pri" id="rN"'+(rottaDis?' disabled':'')+'>✏️ Nuova rotta</button></div>'+(rottaMsg?'<p class="muted" style="color:#ffb3a8">'+esc(rottaMsg)+'</p>':'')+
+    (l.length?'<div class="ul">'+l.map(r=>{const a=analisiR(r),ap=rottaAperta===r.id,mia=rottaMia(r),n=r.punti.length;
+      return '<div class="ui'+(ap?' sel':'')+'" data-r="'+esc(r.id)+'" style="border-left:6px solid '+colR(r)+'"><div class="t"><span>'+(r.tipo==='Pattugliamento'?'🛡️ ':'⛵ ')+esc(r.nome||'Rotta')+(r.nascosta?' <span class="muted">(nascosta)</span>':'')+'</span><span style="color:var(--gold)">'+a.tot+' caselle'+(a.giorni?' · '+a.giorni+' g':'')+'</span></div>'+
+        '<div class="muted">'+(n?r.punti[0].join('|')+' → '+(r.chiusa&&n>2?'giro chiuso':r.punti[n-1].join('|')):'ancora nessun punto')+' · '+n+' punti'+(!mia?' · di '+esc(AUT[r._aut]||'?'):'')+'</div>'+
+        (a.terra.length?'<div style="color:#ff8d80">⚠️ '+(a.terra.length===1?'Una tratta passa':a.terra.length+' tratte passano')+' sulla terra (in rosso)</div>':'')+
+        (ap?'<div class="f" data-stop="1" style="margin-top:8px"><dl class="kv"><dt>Viste dai CdP</dt><dd>'+a.cdp+' caselle su '+a.caselle+'</dd><dt>Entro 3 miglia</dt><dd>'+a.mig+' caselle su '+a.caselle+'</dd></dl>'+
+          (mia?'<label>Nome<input data-rk="nome" maxlength="60" value="'+esc(r.nome)+'"></label><label>Tipo<select data-rk="tipo">'+TIPI_R.map(t=>'<option'+(t===r.tipo?' selected':'')+'>'+t+'</option>').join('')+'</select></label>'+
+            '<label>Caselle al giorno della nave (per calcolare i giorni)<input data-rk="passo" type="number" min="1" max="100" inputmode="numeric" value="'+esc(r.passo)+'"></label>'+
+            '<label>Colore<span class="row" style="gap:4px">'+COL_R.map(c=>'<button type="button" data-rc="'+c+'" aria-label="Colore '+c+'" style="width:26px;height:26px;border-radius:50%;border:2px solid '+(colR(r)===c?'var(--gold)':'#1f160a')+';background:'+c+';cursor:pointer;padding:0"></button>').join('')+'</span></label>'+
+            '<label>Note<textarea data-rk="note" maxlength="1000">'+esc(r.note)+'</textarea></label>':r.note?'<p class="muted">'+esc(r.note)+'</p>':'')+
+          '<details><summary style="cursor:pointer">Tappe e coordinate</summary><ol style="margin:6px 0;padding-left:26px">'+r.punti.map((p,i)=>'<li>'+p[0]+'|'+p[1]+(i?' <span class="muted">+'+lungo(r.punti[i-1],p)+'</span>':'')+'</li>').join('')+'</ol></details>'+
+          '<div class="row" style="margin-top:8px">'+(rottaDis===r?'<button type="button" class="btn sm pri" data-ra="fine">✓ Fine</button>':(mia?'<button type="button" class="btn sm pri" data-ra="disegna">✏️ Continua o modifica</button>':'')+'<button type="button" class="btn sm" data-ra="vai">Mostra</button>')+
+          '<button type="button" class="btn sm" data-ra="copia">📋 Copia coordinate</button>'+(mia?'<button type="button" class="btn sm" data-ra="inverti">⇄ Inverti</button><button type="button" class="btn sm" data-ra="nascondi">'+(r.nascosta?'👁 Mostra sulla mappa':'🙈 Nascondi')+'</button><button type="button" class="btn sm" data-ra="elimina">🗑 Elimina</button>':'')+'</div></div>':'')+'</div>'}).join('')+'</div>':'<div class="empty">Nessuna rotta. Premi Nuova rotta per iniziare.</div>');
+  document.getElementById('rN').onclick=nuovaR;
+  const di=el=>ROTTE.find(r=>r.id===el.closest('[data-r]').dataset.r);
+  pane.querySelectorAll('[data-r]').forEach(c=>c.addEventListener('click',ev=>{if(ev.target.closest('[data-stop]')||rottaDis)return;rottaAperta=rottaAperta===c.dataset.r?null:c.dataset.r;render();drawRotte()}));
+  pane.querySelectorAll('[data-rk]').forEach(e=>e.addEventListener('change',()=>{const r=di(e);let v=e.value;if(e.dataset.rk==='passo')v=+v>0?Math.min(100,Math.floor(+v)):'';r[e.dataset.rk]=v;cambiaR(r)}));
+  pane.querySelectorAll('[data-rc]').forEach(b=>b.addEventListener('click',()=>{const r=di(b);r.colore=b.dataset.rc;cambiaR(r)}));
+  pane.querySelectorAll('[data-ra]').forEach(b=>b.addEventListener('click',async()=>{const r=di(b),a=b.dataset.ra;
+    if(a==='fine')fineR();if(a==='disegna'){r.nascosta=false;disegnaR(r)}if(a==='vai'&&r.punti.length)map.fitBounds(L.latLngBounds(r.punti.map(p=>K(...p))),{padding:[60,60],maxZoom:6});
+    if(a==='inverti'){r.punti.reverse();cambiaR(r)}if(a==='nascondi'){r.nascosta=!r.nascosta;cambiaR(r)}
+    if(a==='copia'){try{await navigator.clipboard.writeText(testoR(r));b.textContent='✅ Copiato'}catch(e){prompt('Copia le coordinate:',testoR(r))}}
+    if(a==='elimina'&&confirm('Eliminare la rotta «'+(r.nome||'Rotta')+'»?')){if(rottaDis===r){rottaDis=null;map.doubleClickZoom.enable();barraR()}clearTimeout(tSalva[r.id]);const {error}=await db.from('tattica_rotte').delete().eq('id',r.id);if(error)rottaMsg='⚠️ Non eliminata: '+error.message;else{rottaMsg='';ROTTE=ROTTE.filter(x=>x!==r)}render();drawRotte()}}))}
 function setTab(t){tab=t;for(const b of document.querySelectorAll('.tabs button'))b.setAttribute('aria-selected',b.dataset.t===t);render()}
 for(const b of document.querySelectorAll('.tabs button'))b.addEventListener('click',()=>setTab(b.dataset.t));
 const pane=document.getElementById('pane');
@@ -561,6 +675,7 @@ function render(){
     document.getElementById('rs').onclick=()=>{route.soste.push({id:curNode,g:0});salvaItin();setTab('route')};
     document.getElementById('rb').onclick=()=>{route.b=curNode;salvaItin();setTab('route')};
     bindCards();bindEse();return}
+  if(tab==='rotte'){renderRotte();return}
   if(tab==='route'){
     const breve=n=>isC(n)?'<b>'+esc(townName(n))+'</b>':'<span class="muted">nodo '+esc(n)+'</span>';
     const seg=(attr,val,lista)=>'<span class="seg">'+lista.map(([v,t])=>'<button type="button" data-'+attr+'="'+v+'" aria-pressed="'+(String(val)===String(v))+'">'+t+'</button>').join('')+'</span>';
@@ -950,13 +1065,13 @@ const gate=(t,html)=>{document.getElementById('gate').classList.remove('nascosto
   if(ioAdmin){const sv=document.getElementById('selVista');sv.classList.remove('nascosto');
     const au=await db.rpc('tattica_autori');for(const r of au.data||[]){AUT[r.id]=r.nome;if(r.id!==mioId)sv.insertAdjacentHTML('beforeend','<option value="'+esc(r.id)+'">Mappa di '+esc(r.nome)+'</option>')}
     try{const v=localStorage.getItem('tattica_vista');if(v&&[...sv.options].some(o=>o.value===v))vista=v}catch(e){}sv.value=vista;
-    sv.addEventListener('change',()=>{vista=sv.value;try{localStorage.setItem('tattica_vista',vista)}catch(e){}sel=null;gX.clearLayers();caricaUnita().then(()=>{caricaColoriEse();render()})})}
+    sv.addEventListener('change',()=>{vista=sv.value;try{localStorage.setItem('tattica_vista',vista)}catch(e){}sel=null;gX.clearLayers();caricaUnita().then(()=>{caricaColoriEse();drawRotte();render()})})}
   document.getElementById('gate').classList.add('nascosto');
   if(puoPed){document.getElementById('tabPed').classList.remove('nascosto');document.getElementById('lPed').classList.remove('nascosto')}
   map.invalidateSize();render();
   const vaiHash=()=>{const m=/^#nodo-(\d+)$/.exec(location.hash);if(m&&P[m[1]]){map.setView(ll(m[1]),6.7);nodeClick(m[1])}};vaiHash();window.addEventListener('hashchange',vaiHash);
   if(window.VP_BL&&(io.admin||(io.permessi||[]).includes('blacklist')))await VP_BL.carica(db).catch(()=>false);
-  await caricaUnita();caricaPed();caricaGC();caricaUltimi();caricaEserciti().then(caricaColoriEse);
+  await caricaUnita();caricaRotte();caricaPed();caricaGC();caricaUltimi();caricaEserciti().then(caricaColoriEse);
   db.channel('tattica_eserciti').on('postgres_changes',{event:'*',schema:'public',table:'tattica_eserciti'},()=>{clearTimeout(window.__re);window.__re=setTimeout(caricaEserciti,400)}).subscribe();
   setInterval(caricaEserciti,5*60*1000);
   db.channel('tattica').on('postgres_changes',{event:'*',schema:'public',table:'tattica_unita'},()=>{clearTimeout(window.__rt);window.__rt=setTimeout(caricaUnita,400)}).subscribe();
