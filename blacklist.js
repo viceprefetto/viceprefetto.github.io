@@ -1,5 +1,5 @@
 // Black List: lettura del testo incollato dal forum e riconoscimento dei nomi.
-// Usato dall'amministrazione e dalla mappa tattica. Qui non ci sono nomi: gli elenchi arrivano dal Registro, solo a chi ha il permesso.
+// Usato dalle pagine riservate. Qui non ci sono nomi: gli elenchi arrivano dal Registro, solo a chi ha il permesso.
 (function (radice) {
   'use strict';
   const MESI = { gennaio: 1, febbraio: 2, marzo: 3, aprile: 4, maggio: 5, giugno: 6, luglio: 7, agosto: 8, settembre: 9, ottobre: 10, novembre: 11, dicembre: 12,

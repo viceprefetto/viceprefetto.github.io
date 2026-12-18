@@ -2,7 +2,7 @@
    - Amministratore: nel browser in modo permanente (resta entrato anche dopo il riavvio del PC).
    - Tutti gli altri: in un "cookie di sessione", che il browser cancella quando viene chiuso
      (quindi dopo un riavvio bisogna rientrare). È condiviso fra le schede e le app del sito,
-     così registro e mappa tattica restano entrambi aperti finché il browser resta aperto. */
+     così le pagine restano aperte finché il browser resta aperto. */
 (function () {
   var FLAG = 'vp.accesso.persistente', PEZZO = 3000;
   function persistente() { try { return localStorage.getItem(FLAG) === '1'; } catch (e) { return false; } }
