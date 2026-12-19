@@ -120,11 +120,11 @@
     </div>
     <p class="hint" style="margin-top:.5rem">Se hai più personaggi in città diverse, crea un personaggio per ciascuno: ognuno ha i suoi dati salvati, separati dagli altri.</p>
   </div>
-
   <!-- ── DATI DALLA CITTÀ (dal gioco) ── -->
   <div class="sezione">
     <div class="sezione-title">📥 Dati dalla città</div>
     <p class="hint" style="margin-bottom:.6rem">Nel gioco apri Municipio → Informazioni sulla città, clicca in un punto vuoto del testo, premi Ctrl+A e Ctrl+C (sul telefono: Seleziona tutto e Copia), poi premi il pulsante qui sotto. Il generatore compila cariche, alta nobiltà e lista cittadini; se la lista di oggi è già piena, prima la sposta in Ieri. Lo stesso pulsante riconosce anche le pagine Le banchine, Gruppi ed eserciti e il Diario.</p>
+   <p class="hint" style="margin-top:-.2rem">⚡ <a href="/segnalibri.html" target="_blank" rel="noopener" style="color:var(--red)">Più veloce: con il segnalibro</a></p>
     <button type="button" class="btn-copy" style="margin-top:0" onclick="leggiDalGioco(null, this)">📥 Leggi i dati copiati dal gioco</button>
     <div id="incolla-citta" style="display:none;margin-top:.7rem">
       <p class="hint">Il browser non mi lascia leggere gli appunti: incolla qui il testo (Ctrl+V o tieni premuto e Incolla).</p>
@@ -566,6 +566,7 @@ function leggiPaginaCitta(testo) {
 const SEGNALIBRO = /^RK-SEGNALIBRO\|([a-z]+)\|([^|\n]*)\|([^|\n]*)\|[^\n]*\n?/;
 function tipoPagina(testo) {
   const sg = String(testo || '').match(SEGNALIBRO);
+    if (sg && sg[1] === 'municipio') return 'citta';
   if (sg && ['porto', 'gruppi', 'diario', 'citta'].includes(sg[1])) return sg[1];
   if (/si trovano in citt/i.test(testo)) return 'citta';
   if (/Il giorno \d{1,2} \S+ \d{4}/.test(testo) && /avete incontrato/i.test(testo)) return 'diario';
