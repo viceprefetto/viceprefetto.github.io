@@ -566,7 +566,7 @@ async function completaCartina() {
 async function caricaCartina() {
   const box = document.getElementById('cartina-mappa');
   // il disegno della cartina: prima dal sito (anche scavalcando la cache del browser), poi dalla copia su GitHub
-  const FONTI = [['/mappa.json?v=2', {}], ['/mappa.json?v=' + Date.now(), { cache: 'no-store' }],
+  const FONTI = [['/mappa.json?v=3', {}], ['/mappa.json?v=' + Date.now(), { cache: 'no-store' }],
     ['https://raw.githubusercontent.com/viceprefetto/viceprefetto.github.io/main/mappa.json', { cache: 'no-store' }]];
   let motivo = '';
   for (const [url, opz] of FONTI) {
@@ -738,7 +738,7 @@ function mostraCitta(n) {
   if (!s) return;
   evidenzia(s.provincia);
   info.innerHTML = '';
-  const h = el('div', 'cart-titolo', '🏰 ' + cittaTitolo(s));
+  const h = el('div', 'cart-titolo', ('🏰 ' + cittaTitolo(s)).replace('🏰 ⛪', '⛪'));
   info.appendChild(h);
   info.appendChild(el('div', 'meta', provNome(s.provincia)));
   info.appendChild(s.resoconti
@@ -751,6 +751,7 @@ function mostraCitta(n) {
     b.style.marginTop = '.5rem';
     info.appendChild(b);
   }
+  if (!s.provincia) return;            // es. un monastero senza provincia
   const p = elT('button', 'btn piccolo grigio', '🗺️ Tutta la provincia');
   p.style.margin = '.5rem 0 0 .4rem';
   p.onclick = () => mostraProvincia(provChiave(s.provincia));
