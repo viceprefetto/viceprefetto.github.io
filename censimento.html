@@ -17,6 +17,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Source Sans 
 h1,h2{font-family:Cinzel,Georgia,serif;font-weight:700;margin:0;letter-spacing:.02em}
 button,input,select,textarea{font:inherit;color:inherit}
 .nascosto{display:none!important}
+.vp-lingua{background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:8px;min-height:34px;font-size:13px;padding:0 4px;cursor:pointer}
 .bl{color:#ff6b5e!important;font-weight:700;cursor:help}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .app{display:grid;grid-template-columns:minmax(0,1fr) 380px;height:100vh;height:100dvh}
@@ -130,6 +131,7 @@ html.mob .top,html.mob aside,html.mob .maniglia,html.mob .leaflet-control-zoom,h
 .ab th button,.lk{background:none;border:0;padding:0;cursor:pointer;font-weight:600;color:inherit;white-space:nowrap}.lk{color:var(--gold);text-align:left}
 .ab .num{text-align:right;font-variant-numeric:tabular-nums}.ab button:focus-visible,.vo:focus-visible{outline:2px solid var(--gold)}
 .diff ul{margin:0;padding-left:18px}.area{width:100%;background:#140e05;border:1px solid var(--line);border-radius:8px;padding:8px;color:var(--ink);margin-top:4px;font-size:16px}
+.vp-lingua{background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:8px;min-height:34px;font-size:13px;padding:0 4px;cursor:pointer}
 .esito{border:1px solid var(--gold);border-radius:8px;padding:8px 10px}
 .legenda{position:absolute;z-index:500;left:12px;bottom:14px;max-width:calc(100% - 24px);background:rgba(31,22,10,.94);border:1px solid var(--line);border-radius:10px;padding:6px 12px;font-size:13px;display:flex;flex-wrap:wrap;gap:2px 8px;align-items:center}
 .scala{display:inline-flex}.scala i{width:16px;height:10px}
@@ -139,6 +141,7 @@ html.mob .top,html.mob aside,html.mob .maniglia,html.mob .leaflet-control-zoom,h
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/sessione.js?v=2"></script>
 <script src="/blacklist.js?v=1"></script>
+<script src="/lingua.js?v=1"></script>
 <script>try{var mq=matchMedia('(pointer:coarse)').matches,sw=Math.min(screen.width,screen.height);if(mq&&sw<820){var d=document.documentElement;d.classList.add('mob');var k=innerWidth/sw;if(k>1.3)d.style.setProperty('--uiz',Math.min(k,3).toFixed(2))}}catch(e){}</script>
 </head>
 <body>
@@ -154,7 +157,7 @@ html.mob .top,html.mob aside,html.mob .maniglia,html.mob .leaflet-control-zoom,h
   <div class="legenda" id="legenda"></div>
 </div>
 <aside>
-  <div class="head"><div class="row" style="justify-content:space-between"><h1>Censimento</h1><span class="row" style="gap:6px"><button class="btn sm" id="chiudi" type="button">✕ Chiudi</button><a class="btn sm" href="/amministrazione.html" style="display:inline-flex;align-items:center;text-decoration:none">← Pannello</a></span></div><p id="sync" role="status">Caricamento…</p></div>
+  <div class="head"><div class="row" style="justify-content:space-between"><h1>Censimento</h1><span class="row" style="gap:6px"><span data-lingua></span><button class="btn sm" id="chiudi" type="button">✕ Chiudi</button><a class="btn sm" href="/amministrazione.html" style="display:inline-flex;align-items:center;text-decoration:none">← Pannello</a></span></div><p id="sync" role="status">Caricamento…</p></div>
   <div class="tabs" role="tablist">
     <button role="tab" data-t="citta" aria-selected="true">Città</button><button role="tab" data-t="elenco" aria-selected="false">Elenco</button><button role="tab" data-t="persone" aria-selected="false">Persone</button><button role="tab" data-t="carica" aria-selected="false">Carica</button>
   </div>
@@ -244,7 +247,7 @@ function setTab(t){tab=t;document.querySelectorAll('.tabs button').forEach(b=>b.
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>setTab(b.dataset.t));
 const ord=(l)=>{const [k,s]=ordina;return [...l].sort((x,y)=>s*(k==='l'?(+x.l||0)-(+y.l||0):String(x[k]||'').localeCompare(String(y[k]||'')))||x.n.localeCompare(y.n))};
 const COL=[['n','Nome'],['m','Mestiere'],['a','Campo 1'],['b','Campo 2'],['l','Liv.']];
-const tabella=(l,extra)=>'<div class="scorri"><table class="ab"><thead><tr>'+COL.map(([k,n])=>'<th aria-sort="'+(ordina[0]===k?(ordina[1]>0?'ascending':'descending'):'none')+'"><button type="button" data-o="'+k+'">'+n+(ordina[0]===k?(ordina[1]>0?' ▲':' ▼'):'')+'</button></th>').join('')+(extra?'<th>Città</th>':'')+'</tr></thead><tbody>'+ord(l).map(r=>'<tr><td>'+nomeBL(r.n)+'</td><td>'+esc(r.m)+'</td><td>'+esc(r.a)+'</td><td>'+esc(r.b)+'</td><td class="num">'+esc(r.l)+'</td>'+(extra?'<td><button type="button" class="lk" data-c="'+r._c+'">'+esc(G.t[r._c][0])+'</button></td>':'')+'</tr>').join('')+'</tbody></table></div>';
+const tabella=(l,extra)=>'<div class="scorri"><table class="ab"><thead><tr>'+COL.map(([k,n])=>'<th aria-sort="'+(ordina[0]===k?(ordina[1]>0?'ascending':'descending'):'none')+'"><button type="button" data-o="'+k+'">'+n+(ordina[0]===k?(ordina[1]>0?' ▲':' ▼'):'')+'</button></th>').join('')+(extra?'<th>Città</th>':'')+'</tr></thead><tbody>'+ord(l).map(r=>'<tr><td translate="no">'+nomeBL(r.n)+'</td><td>'+esc(r.m)+'</td><td>'+esc(r.a)+'</td><td>'+esc(r.b)+'</td><td class="num">'+esc(r.l)+'</td>'+(extra?'<td><button type="button" class="lk" data-c="'+r._c+'">'+esc(G.t[r._c][0])+'</button></td>':'')+'</tr>').join('')+'</tbody></table></div>';
 function diffHtml(ora,prima,g){const A=new Map(prima.map(r=>[r.n.toLowerCase(),r])),B=new Map(ora.map(r=>[r.n.toLowerCase(),r])),nuovi=[],via=[],mut=[];
   for(const [k,r] of B){const p=A.get(k);if(!p){nuovi.push(r);continue}const c=[];if(p.m!==r.m)c.push('mestiere: '+p.m+' → '+r.m);if(p.a+'|'+p.b!==r.a+'|'+r.b)c.push('campi: '+p.a+', '+p.b+' → '+r.a+', '+r.b);if(c.length)mut.push([r,c])}
   for(const [k,r] of A)if(!B.has(k))via.push(r);
