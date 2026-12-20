@@ -566,7 +566,7 @@ async function completaCartina() {
 async function caricaCartina() {
   const box = document.getElementById('cartina-mappa');
   // il disegno della cartina: prima dal sito (anche scavalcando la cache del browser), poi dalla copia su GitHub
-  const FONTI = [['/mappa.json?v=4', {}], ['/mappa.json?v=' + Date.now(), { cache: 'no-store' }],
+  const FONTI = [['/mappa.json?v=5', {}], ['/mappa.json?v=' + Date.now(), { cache: 'no-store' }],
     ['https://raw.githubusercontent.com/viceprefetto/viceprefetto.github.io/main/mappa.json', { cache: 'no-store' }]];
   let motivo = '';
   for (const [url, opz] of FONTI) {
@@ -751,7 +751,7 @@ function mostraCitta(n) {
     b.style.marginTop = '.5rem';
     info.appendChild(b);
   }
-  if (!s.provincia) return;            // es. Tastevin, senza provincia
+  if (!s.provincia) return;            // città senza provincia
   const p = elT('button', 'btn piccolo grigio', '🗺️ Tutta la provincia');
   p.style.margin = '.5rem 0 0 .4rem';
   p.onclick = () => mostraProvincia(provChiave(s.provincia));
