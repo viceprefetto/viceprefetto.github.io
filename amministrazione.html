@@ -320,6 +320,11 @@
       <p class="hint">Nodi, strade e contee di tutta l'Europa: piazza eserciti, gruppi e lance, guarda fin dove arrivano e dove sono i pedinati.</p>
       <a class="btn" href="/tattica.html" style="display:inline-block;text-decoration:none">⚔️ Apri la mappa tattica</a>
     </div>
+    <div class="sezione nascosto" id="box-censimento">
+      <div class="sezione-title">👥 Censimento</div>
+      <p class="hint">Mappa degli abitanti delle città censite: mestieri, campi, livelli e confronto fra un censimento e l'altro.</p>
+      <a class="btn" href="/censimento.html" style="display:inline-block;text-decoration:none">👥 Apri il censimento</a>
+    </div>
     <div class="sezione nascosto" id="box-cartina">
       <div class="sezione-title">🗺️ Cartina</div>
       <p class="hint">Trascina per spostarti, usa la rotellina o due dita per ingrandire. Tocca una città o una provincia per i dettagli.</p>
@@ -2079,6 +2084,7 @@ const PERMESSI = [
   ['cartina', '🗺️ Cartina'], ['tattica', '⚔️ Mappa tattica'],
   ['caricamento', '📥 Caricamento dati (eserciti e città dal gioco)'],
   ['blacklist', '⚫ Black List (elenchi e nomi in rosso)'],
+  ['censimento', '👥 Censimento (vede e carica)'],
 ];
 const PROFILI = {
   'Informatore': [],
@@ -2328,6 +2334,7 @@ function applicaPermessi(io) {
   vedi('box-cartina', puo('cartina'));
   vedi('box-tattica', puo('tattica'));
   vedi('box-blacklist', puo('blacklist'));
+  vedi('box-censimento', puo('censimento'));
   mieZone = (io && io.zone) || [];
   // scadenza vicina: avviso accanto al nome
   if (!ioAdmin && io && io.scadenza) {
