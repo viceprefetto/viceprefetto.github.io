@@ -540,11 +540,34 @@ const NS = 'http://www.w3.org/2000/svg';
 function sv(tag, attr) { const e = document.createElementNS(NS, tag); for (const k in attr || {}) e.setAttribute(k, attr[k]); return e; }
 function zonaVisibile(p) { return ioAdmin || !mieZone.length || mieZone.includes(p); }
 
+// il disegno usa i nomi giusti, il Registro a volte i suoi: queste funzioni fanno da ponte
+const provChiave = p => (CARTINA.dati.alias || {})[p] || p;
+const provNome = p => (CARTINA.dati.nomi || {})[provChiave(p)] || p || '';
+const provGruppo = p => [p, ...Object.keys(CARTINA.dati.alias || {}).filter(x => CARTINA.dati.alias[x] === p)];
+const provVisibile = p => provGruppo(p).some(zonaVisibile);
+const cittaNome = n => { const c = CARTINA.dati.citta.find(c => c[0] === n); return (c && c[4]) || n; };
+const cittaTitolo = s => s.nome_registro && s.nome_registro !== s.nome ? s.nome_registro : cittaNome(s.nome);
+
+// città che il disegno ha e il Registro non ha ancora collegato: se è arrivato un resoconto con quel nome, si aggancia qui
+async function completaCartina() {
+  const chiave = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/ł/g, 'l').replace(/ı/g, 'i').replace(/[^\p{L}\p{N}]/gu, '');
+  const nuove = CARTINA.dati.citta.filter(c => c[5] && !CARTINA.stato[c[0]] && zonaVisibile(c[1]));
+  if (!nuove.length) return;
+  const [c, o] = await Promise.all([db.rpc('citta_resoconti'), db.rpc('resoconti_oggi')]);
+  const prese = new Set(Object.values(CARTINA.stato).map(s => chiave(s.nome_registro)));
+  const arrivati = new Map((c.data || []).filter(r => !prese.has(chiave(r.citta))).map(r => [chiave(r.citta), r]));
+  const oggi = new Set((o.data || []).map(r => r.citta));
+  nuove.forEach(([n, p, , , nome]) => {
+    const r = n === nome ? arrivati.get(chiave(nome)) : null;
+    CARTINA.stato[n] = { nome: n, provincia: p, nome_registro: r ? r.citta : n, resoconti: r ? r.resoconti : 0, ultimo: r ? r.ultimo : null, oggi: !!r && oggi.has(r.citta) };
+  });
+}
+
 async function caricaCartina() {
   const box = document.getElementById('cartina-mappa');
   // il disegno della cartina: prima dal sito (anche scavalcando la cache del browser), poi dalla copia su GitHub
-  const FONTI = [['/mappa.json?v=1', {}], ['/mappa.json?v=' + Date.now(), { cache: 'no-store' }],
-    ['https://raw.githubusercontent.com/viceprefetto/viceprefetto.github.io/36da378eec5ddad3cecfb32127805d2382bcca8e/mappa.json', { cache: 'no-store' }]];
+  const FONTI = [['/mappa.json?v=2', {}], ['/mappa.json?v=' + Date.now(), { cache: 'no-store' }],
+    ['https://raw.githubusercontent.com/viceprefetto/viceprefetto.github.io/main/mappa.json', { cache: 'no-store' }]];
   let motivo = '';
   for (const [url, opz] of FONTI) {
     if (CARTINA.dati) break;
@@ -569,6 +592,7 @@ async function caricaCartina() {
   const { data, error } = await db.rpc('cartina_citta');
   CARTINA.stato = {};
   if (!error) (data || []).forEach(r => { CARTINA.stato[r.nome] = r; });
+  if (!error) await completaCartina().catch(() => {});
   disegnaCartina();
 }
 
@@ -592,28 +616,28 @@ function disegnaCartina() {
   svg.appendChild(sv('path', { d: d.terra, fill: 'url(#cart-carta)', stroke: '#7a5c28', 'fill-rule': 'evenodd', filter: 'url(#cart-ombra)', class: 'cart-costa' }));
   const gp = sv('g'), gl = sv('g', { class: 'cart-etichette-prov' }), gc = sv('g'), gn = sv('g', { class: 'cart-nomi' });
   for (const [p, path] of Object.entries(d.prov)) {
-    const vis = zonaVisibile(p);
+    const vis = provVisibile(p);
     const e = sv('path', { d: path, 'fill-rule': 'evenodd', class: 'cart-prov' + (vis ? '' : ' fuori'),
       fill: vis ? coloreProvincia(p) : '#cfc3a6', 'fill-opacity': vis ? .62 : .35 });
     e.dataset.p = p;
-    e.appendChild(sv('title')).textContent = p;
+    e.appendChild(sv('title')).textContent = provNome(p);
     if (vis) e.onclick = ev => { if (!CARTINA.trascinato) mostraProvincia(p); };
     gp.appendChild(e);
     const [lx, ly] = d.lab[p] || [0, 0];
     const tx = sv('text', { x: lx, y: ly - 1.2, class: 'cart-prov-nome' + (vis ? '' : ' fuori') });
-    tx.textContent = p;
+    tx.textContent = provNome(p);
     gl.appendChild(tx);
   }
-  for (const [n, , x, y] of d.citta) {
+  for (const [n, , x, y, nome] of d.citta) {
     const s = CARTINA.stato[n];
     const vis = !!s;
     const cl = !vis ? 'fuori' : s.oggi ? 'oggi' : s.resoconti > 0 ? 'si' : 'no';
     const c = sv('circle', { cx: x, cy: y, r: .42, class: 'cart-citta ' + cl });
-    c.appendChild(sv('title')).textContent = n;
+    c.appendChild(sv('title')).textContent = nome && nome !== n && !/[a-z]/i.test(nome) ? nome + ' (' + n + ')' : nome || n;
     if (vis) c.onclick = ev => { ev.stopPropagation(); if (!CARTINA.trascinato) mostraCitta(n); };
     gc.appendChild(c);
     const tn = sv('text', { x: x, y: y - .7, class: 'cart-nome ' + cl });
-    tn.textContent = n;
+    tn.textContent = nome || n;
     gn.appendChild(tn);
   }
   // cornice della carta
@@ -706,7 +730,7 @@ function attivaMovimento(svg) {
 }
 
 function evidenzia(p) {
-  CARTINA.svg.querySelectorAll('.cart-prov').forEach(e => e.classList.toggle('scelta', e.dataset.p === p));
+  CARTINA.svg.querySelectorAll('.cart-prov').forEach(e => e.classList.toggle('scelta', e.dataset.p === provChiave(p)));
 }
 
 function mostraCitta(n) {
@@ -714,9 +738,9 @@ function mostraCitta(n) {
   if (!s) return;
   evidenzia(s.provincia);
   info.innerHTML = '';
-  const h = el('div', 'cart-titolo', '🏰 ' + s.nome_registro);
+  const h = el('div', 'cart-titolo', '🏰 ' + cittaTitolo(s));
   info.appendChild(h);
-  info.appendChild(el('div', 'meta', s.provincia || ''));
+  info.appendChild(el('div', 'meta', provNome(s.provincia)));
   info.appendChild(s.resoconti
     ? elT('div', null, s.resoconti === 1 ? '1 resoconto · ultimo {q}' : '{n} resoconti · ultimo {q}', { n: s.resoconti, q: { data: s.ultimo } })
     : elT('div', null, 'Nessun resoconto per questa città.'));
@@ -729,7 +753,7 @@ function mostraCitta(n) {
   }
   const p = elT('button', 'btn piccolo grigio', '🗺️ Tutta la provincia');
   p.style.margin = '.5rem 0 0 .4rem';
-  p.onclick = () => mostraProvincia(s.provincia);
+  p.onclick = () => mostraProvincia(provChiave(s.provincia));
   info.appendChild(p);
 }
 
@@ -737,14 +761,14 @@ async function mostraProvincia(p) {
   const info = document.getElementById('cartina-info');
   evidenzia(p);
   info.innerHTML = '';
-  info.appendChild(el('div', 'cart-titolo', '🗺️ ' + p));
-  const citta = Object.values(CARTINA.stato).filter(s => s.provincia === p);
+  info.appendChild(el('div', 'cart-titolo', '🗺️ ' + provNome(p)));
+  const citta = Object.values(CARTINA.stato).filter(s => provChiave(s.provincia) === p).sort((a, b) => cittaTitolo(a).localeCompare(cittaTitolo(b)));
   const conRes = citta.filter(s => s.resoconti).length;
   info.appendChild(elT('div', 'meta', '{n} città · {r} con resoconti', { n: citta.length, r: conRes }));
   const ch = el('div', 'chips');
   ch.style.marginTop = '.5rem';
   citta.forEach(s => {
-    const b = el('button', 'chip' + (s.oggi ? ' oggi' : ''), s.nome_registro);
+    const b = el('button', 'chip' + (s.oggi ? ' oggi' : ''), cittaTitolo(s));
     if (s.resoconti) b.appendChild(el('span', 'n', s.resoconti));
     b.onclick = () => mostraCitta(s.nome);
     ch.appendChild(b);
@@ -773,11 +797,12 @@ async function mostraProvincia(p) {
     const u = utenti.find(x => x.id === sel.value);
     if (!u) return;
     const zone = u.zone || [];
-    if (zone.includes(p)) { scrivi(esito, '{u} ha già questa zona.', { u: u.nome }); return; }
-    if (!zone.length && !confirm(t('{u} ora vede tutte le zone: dopo vedrà solo {p}. Continuare?', { u: u.nome, p }))) return;
-    const r = await db.rpc('admin_imposta_permessi', { p_id: u.id, p_permessi: u.permessi || [], p_zone: zone.concat(p), p_scadenza: u.scadenza });
-    if (r.error) { scrivi(esito, 'Operazione non riuscita: {e}', { e: r.error.message }); return; }
-    u.zone = zone.concat(p);
+    const aggiunte = provGruppo(p).filter(x => !zone.includes(x));
+    if (!aggiunte.length) { scrivi(esito, '{u} ha già questa zona.', { u: u.nome }); return; }
+    if (!zone.length && !confirm(t('{u} ora vede tutte le zone: dopo vedrà solo {p}. Continuare?', { u: u.nome, p: provNome(p) }))) return;
+    const r = await db.rpc('admin_imposta_permessi', { p_id: u.id, p_permessi: u.permessi || [], p_zone: zone.concat(aggiunte), p_scadenza: u.scadenza });
+    if (r.error) { scrivi(esito, /Zona non valida/.test(r.error.message) ? 'Questa provincia non si può ancora assegnare: manca nel Registro.' : 'Operazione non riuscita: {e}', { e: r.error.message }); return; }
+    u.zone = zone.concat(aggiunte);
     sel.selectedOptions[0].textContent = u.nome + ' ✓';
     scrivi(esito, '✅ Zona assegnata a {u}.', { u: u.nome });
     if (puo('utenti')) caricaUtenti();
