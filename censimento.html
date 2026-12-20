@@ -221,17 +221,18 @@ const zoomCls=()=>{const c=map.getContainer(),z=map.getZoom()-ZO;c.style.setProp
   if(el('tReg').checked&&z>=1.75)map.addLayer(gRegL);else map.removeLayer(gRegL)};
 map.on('zoomend',zoomCls);map.on('zoomanim',e=>map.getContainer().style.setProperty('--s',Math.pow(2,e.zoom-7)));zoomCls();
 el('tReg').addEventListener('change',e=>{e.target.checked?map.addLayer(gReg):map.removeLayer(gReg);zoomCls()});
-const valore=d=>{const n=conta(d.abitanti,voce);return{n,p:d.abitanti.length?n/d.abitanti.length*100:0}};
+const ignotiM=d=>voce==='M'&&d.abitanti.some(r=>r._k.has('X'));
+const valore=d=>{if(ignotiM(d))return{n:null,p:null};const n=conta(d.abitanti,voce);return{n,p:d.abitanti.length?n/d.abitanti.length*100:0}};
 const SCALA=['#f7e3a6','#f0bf5c','#e2913a','#c95b27','#9c2f1b'];
 /* Cinque fasce in base al massimo fra le città censite; lo zero è grigio */
-const massimo=()=>Math.max(1,...Object.values(DATI).map(d=>modo==='perc'?valore(d).p:valore(d).n));
+const massimo=()=>Math.max(1,...Object.values(DATI).map(d=>modo==='perc'?valore(d).p:valore(d).n).filter(x=>x!=null));
 const fascia=(x,m)=>x<=0?-1:Math.min(4,Math.floor(x/m*5));
 function disegna(){gB.clearLayers();const m=massimo();
   document.querySelectorAll('.town').forEach(t=>t.classList.toggle('spenta',!DATI[t.dataset.n]));
-  for(const id in DATI){if(!G.t[id]||!P[id])continue;const v=valore(DATI[id]),x=modo==='perc'?v.p:v.n,f=fascia(x,m);
-    L.marker(ll(id),{zIndexOffset:800,icon:L.divIcon({className:'',html:'<div class="bolla'+(sel===id?' sel':'')+(giorniDa(DATI[id].quando)>14?' vecchia':'')+'" style="--d:'+(26+Math.max(0,f)*4)+'px;background:'+(f<0?'#8d8472':SCALA[f])+';color:'+(f>2?'#fff':'#1f160a')+'">'+(modo==='perc'?Math.round(x)+'%':x)+'</div>',iconSize:[0,0]})})
-      .bindTooltip(esc(G.t[id][0])+' · '+esc(VOCE[voce][1])+': '+v.n+' su '+DATI[id].abitanti.length+' · '+eta(DATI[id].quando),{className:'nt',direction:'top',offset:[0,-16]}).on('click',()=>scegli(id)).addTo(gB)}
-  const n=Object.keys(DATI).length,tot=Object.values(DATI).reduce((a,d)=>a+conta(d.abitanti,voce),0);
+  for(const id in DATI){if(!G.t[id]||!P[id])continue;const v=valore(DATI[id]),x=modo==='perc'?v.p:v.n,f=x==null?-1:fascia(x,m);
+    L.marker(ll(id),{zIndexOffset:800,icon:L.divIcon({className:'',html:'<div class="bolla'+(sel===id?' sel':'')+(giorniDa(DATI[id].quando)>14?' vecchia':'')+'" style="--d:'+(26+Math.max(0,f)*4)+'px;background:'+(f<0?'#8d8472':SCALA[f])+';color:'+(f>2?'#fff':'#1f160a')+'">'+(x==null?'?':modo==='perc'?Math.round(x)+'%':x)+'</div>',iconSize:[0,0]})})
+      .bindTooltip(esc(G.t[id][0])+' · '+esc(VOCE[voce][1])+': '+(v.n==null?'non indicati (dal forum)':v.n+' su '+DATI[id].abitanti.length)+' · '+eta(DATI[id].quando),{className:'nt',direction:'top',offset:[0,-16]}).on('click',()=>scegli(id)).addTo(gB)}
+  const n=Object.keys(DATI).length,tot=Object.values(DATI).reduce((a,d)=>a+(ignotiM(d)?0:conta(d.abitanti,voce)),0);
   el('legenda').innerHTML='<b>'+esc(VOCE[voce][1])+'</b> · '+tot+' in '+n+' città'+(n?'<span class="scala">'+SCALA.map(c=>'<i style="background:'+c+'"></i>').join('')+'</span><span class="muted">da pochi a molti (massimo '+(modo==='perc'?Math.round(m)+'%':m)+')</span>':'')}
 function scegli(id){sel=id;cmp=null;pannello(true);disegna();setTab('citta')}
 
@@ -254,8 +255,8 @@ function renderCitta(){
   const t=G.t[sel],d=DATI[sel];let h='<div class="ttl"><img src="'+STEMMA(t[2])+'" alt=""><div><h2>'+esc(t[0])+'</h2><span class="muted">'+esc(provDi(sel))+'</span></div></div>';
   if(!d)return h+'<div class="empty" style="margin-top:12px">Nessun censimento. Serve un personaggio che si trovi in questa città e prema il segnalibro.</div>';
   const l=d.abitanti,v=l.filter(VOCE[voce][2]),max=Math.max(1,...VOCI.slice(1).map(x=>conta(l,x[0])));
-  h+='<p class="muted">Censimento del '+quandoT(d.quando)+' ('+eta(d.quando)+')'+(d.personaggio?' · preso da '+esc(d.personaggio):'')+(d.chi&&d.chi!==d.personaggio?' · caricato da '+esc(d.chi):'')+'</p>';
-  h+='<div class="voci">'+VOCI.map(x=>{const n=conta(l,x[0]),grande=/^(tutti|P|A|M|nM|nC)$/.test(x[0]);return (n||grande)?'<button type="button" class="vo'+(grande?' gr':'')+'" data-v="'+x[0]+'" aria-pressed="'+(x[0]===voce)+'"><span>'+esc(x[1])+'</span><i style="width:'+(x[0]==='tutti'?0:n/max*100)+'%"></i><b>'+n+'</b></button>':''}).join('')+'</div>';
+  h+='<p class="muted">Censimento del '+quandoT(d.quando)+' ('+eta(d.quando)+')'+(d.personaggio==='forum'?' · dal forum (muratori non indicati)':d.personaggio?' · preso da '+esc(d.personaggio):'')+(d.chi&&d.chi!==d.personaggio?' · caricato da '+esc(d.chi):'')+'</p>';
+  h+='<div class="voci">'+VOCI.map(x=>{const ig=x[0]==='M'&&l.some(r=>r._k.has('X')),n=ig?'?':conta(l,x[0]),grande=/^(tutti|P|A|M|nM|nC)$/.test(x[0]);return (n||grande)?'<button type="button" class="vo'+(grande?' gr':'')+'" data-v="'+x[0]+'" aria-pressed="'+(x[0]===voce)+'"><span>'+esc(x[1])+'</span><i style="width:'+(x[0]==='tutti'?0:(ig?0:n/max*100))+'%"></i><b>'+n+'</b></button>':''}).join('')+'</div>';
   h+='<h3>'+esc(VOCE[voce][1])+' ('+v.length+')</h3>'+tabella(v)+'<div class="row" style="margin-top:10px"><button class="btn sm" id="csv" type="button">⬇ Scarica questo elenco</button></div>';
   const altri=d.giorni.filter(g=>g.id!==d.id);
   h+='<h3>Censimenti precedenti</h3>'+(altri.length?'<div class="row"><select class="tsel" id="cg" aria-label="Censimento da confrontare"><option value="">Confronta con…</option>'+altri.map(g=>'<option value="'+g.id+'"'+(cmp&&cmp.id===g.id?' selected':'')+'>'+giornoT(g.giorno)+' ('+g.n+' abitanti)</option>').join('')+'</select></div>':'<p class="muted">Con un secondo censimento in un altro giorno qui vedrai chi è arrivato, chi non c’è più e chi ha cambiato mestiere.</p>');
@@ -265,23 +266,53 @@ function renderCitta(){
 function renderElenco(){const pr=[...new Set(Object.keys(DATI).map(provDi))].sort((a,b)=>a.localeCompare(b));if(provF&&!pr.includes(provF))provF='';
   const r=Object.keys(DATI).filter(id=>!provF||provDi(id)===provF).map(id=>({id,...valore(DATI[id])})).sort((a,b)=>(modo==='perc'?b.p-a.p:b.n-a.n)||G.t[a.id][0].localeCompare(G.t[b.id][0]));
   if(!pr.length)return '<div class="empty">Ancora nessuna città censita.</div>';
-  return '<select class="tsel" id="pf" style="width:100%" aria-label="Provincia"><option value="">Tutte le province</option>'+pr.map(p=>'<option'+(p===provF?' selected':'')+'>'+esc(p)+'</option>').join('')+'</select><h3>'+esc(VOCE[voce][1])+': '+r.reduce((a,x)=>a+x.n,0)+' in '+r.length+' città</h3><div class="scorri"><table class="ab"><thead><tr><th>Città</th><th class="num">N.</th><th class="num">%</th><th class="num">Abitanti</th><th>Censita</th></tr></thead><tbody>'+r.map(x=>'<tr><td><button type="button" class="lk" data-c="'+x.id+'">'+esc(G.t[x.id][0])+'</button></td><td class="num">'+x.n+'</td><td class="num">'+Math.round(x.p)+'</td><td class="num">'+DATI[x.id].abitanti.length+'</td><td>'+eta(DATI[x.id].quando)+'</td></tr>').join('')+'</tbody></table></div><p><button class="btn sm" id="csvT" type="button">⬇ Scarica tutte le città</button></p>'}
+  return '<select class="tsel" id="pf" style="width:100%" aria-label="Provincia"><option value="">Tutte le province</option>'+pr.map(p=>'<option'+(p===provF?' selected':'')+'>'+esc(p)+'</option>').join('')+'</select><h3>'+esc(VOCE[voce][1])+': '+r.reduce((a,x)=>a+(x.n||0),0)+' in '+r.length+' città</h3><div class="scorri"><table class="ab"><thead><tr><th>Città</th><th class="num">N.</th><th class="num">%</th><th class="num">Abitanti</th><th>Censita</th></tr></thead><tbody>'+r.map(x=>'<tr><td><button type="button" class="lk" data-c="'+x.id+'">'+esc(G.t[x.id][0])+'</button></td><td class="num">'+(x.n==null?'?':x.n)+'</td><td class="num">'+(x.p==null?'?':Math.round(x.p))+'</td><td class="num">'+DATI[x.id].abitanti.length+'</td><td>'+eta(DATI[x.id].quando)+'</td></tr>').join('')+'</tbody></table></div><p><button class="btn sm" id="csvT" type="button">⬇ Scarica tutte le città</button></p>'}
 function persone(){const q=chiave(cercaP);if(q.length<2)return '<p class="muted">Scrivi almeno due lettere del nome. Si cerca in tutte le città censite.</p>';
   const o=[];for(const id in DATI)for(const r of DATI[id].abitanti)if(chiave(r.n).includes(q))o.push({...r,_c:id});
   return o.length?'<p class="muted">'+o.length+(o.length===1?' trovato':' trovati')+(o.length>200?', mostro i primi 200':'')+'</p>'+tabella(o.slice(0,200),true):'<p class="muted">Nessuno con questo nome nelle città censite.</p>'}
+const CAMPO='(?:-|terreno non dissodato|coltura di grano|coltura di mais|orto|allevamento di (?:mucche|pecore|maiali)|alveare)';
+const RIGA_F=new RegExp('^(\\S+)\\s+(.*?)\\s*('+CAMPO+')\\s+('+CAMPO+')\\s+(\\d+)$','i'),UNCAMPO=new RegExp('^'+CAMPO+'$','i');
+const MEST=[[/mugnai/i,'A1'],[/panett/i,'A2'],[/macell/i,'A3'],[/fabbr/i,'A4'],[/tessit/i,'A5'],[/carpent/i,'A6'],[/scult/i,'A21'],[/vivai/i,'A22']];
+const CAMPI=[[/non dissodato/i,'P0'],[/grano/i,'P1'],[/mais/i,'P2'],[/^orto$/i,'P6'],[/mucche/i,'P3'],[/pecore/i,'P4'],[/maiali/i,'P5'],[/alveare/i,'P12']];
+/* dal testo del forum le categorie si ricavano dai nomi; i muratori non si vedono (X = muratori non indicati) */
+const categorie=(m,a,b)=>{const k=new Set();for(const [r,c] of MEST)if(r.test(m))k.add(c);for(const x of [a,b])for(const [r,c] of CAMPI)if(r.test(x))k.add(c);k.add('X');return [...k].join(' ')};
+function rigaForum(l){let c=l.split(/\t+| {2,}/).map(x=>x.trim());
+  if(!(c.length===5&&/^\d+$/.test(c[4])&&UNCAMPO.test(c[2])&&UNCAMPO.test(c[3]))){const m=RIGA_F.exec(l);if(!m)return null;c=[m[1],m[2]||'-',m[3],m[4],m[5]]}
+  const cap=x=>x==='-'?x:x.charAt(0).toUpperCase()+x.slice(1);
+  return{n:c[0],m:c[1]||'-',a:cap(c[2]),b:cap(c[3]),l:c[4],k:categorie(c[1],c[2],c[3])}}
+const trovaCitta=(nome,prov)=>{const k=chiave(nome);if(!k)return{nodo:'',dubbi:[]};const c=TUTTE.filter(id=>chiave(G.t[id][0])===(k==='mantova'?'mantua':k)),pc=c.filter(id=>chiave(provDi(id))===chiave(prov));return{nodo:pc.length===1?pc[0]:c.length===1?c[0]:'',dubbi:c}};
+function leggiForum(t){const B=[];let cur=null,fuori=false;
+  for(let l of t.split('\n')){l=l.replace(/\u00a0/g,' ').replace(/\[\/?[a-z*]+(=[^\]]*)?\]/gi,'').trim();if(!l)continue;
+    if(/^nome\s+mestiere/i.test(l))continue;
+    const nr=/^numero di risultati\s*:?\s*(\d+)/i.exec(l);if(nr){if(!cur||cur.ab.length){cur={nome:'',ab:[]};B.push(cur)}cur.attesi=+nr[1];fuori=false;continue}
+    if(/^trasferiment/i.test(l)){fuori=true;continue}
+    const r=!fuori&&rigaForum(l);if(r){if(!cur){cur={nome:'',ab:[]};B.push(cur)}cur.ab.push(r);continue}
+    /* una riga che non è un abitante è il nome della città che segue */
+    if(fuori&&!/:\s*$/.test(l))continue;fuori=false;
+    if(!cur||cur.ab.length){cur={nome:'',ab:[]};B.push(cur)}cur.nome=l.replace(/[:：.\s]+$/,'').trim()}
+  return B.filter(b=>b.ab.length).map(b=>({nome:b.nome,prov:'',pers:'',forum:true,attesi:b.attesi,ab:b.ab,...trovaCitta(b.nome,'')}))}
 function leggi(t){t=String(t||'').replace(/\r/g,'').trim();const r=t.split('\n'),m=/^RK-SEGNALIBRO\|CENSIMENTO\|(.*)\|([^|]*)\|([^|]+)$/.exec(r[0]||'');
-  if(!m)return{err:/^RK-SEGNALIBRO\|/.test(t)?'Questo è il testo di un altro segnalibro: serve quello del censimento.':'Non è il testo del segnalibro del censimento.'};
+  if(!m){if(/^RK-SEGNALIBRO\|/.test(t))return{err:'Questo è il testo di un altro segnalibro: serve quello del censimento.'};
+    const f=leggiForum(t);return f.length?{voci:f}:{err:'Non riconosco il testo: serve quello del segnalibro o un elenco Nome, Mestiere, Campo 1, Campo 2, Livello.'}}
   const ab=r.slice(2).map(x=>x.split('\t')).filter(c=>c.length>=5&&c[0].trim()).map(c=>({n:c[0].trim(),m:c[1].trim(),a:c[2].trim(),b:c[3].trim(),l:c[4].trim(),k:(c[5]||'').trim()}));
   if(!ab.length)return{err:'Il testo non contiene abitanti.'};if(isNaN(Date.parse(m[3])))return{err:'La data del censimento non si legge.'};
   const i=m[1].lastIndexOf(' ('),nome=(i>0?m[1].slice(0,i):m[1]).trim(),prov=i>0?m[1].slice(i+2).replace(/\)$/,'').trim():'';
-  const c=TUTTE.filter(id=>chiave(G.t[id][0])===chiave(nome)),pc=c.filter(id=>chiave(provDi(id))===chiave(prov));
-  /* se il nome è di due città e la provincia non decide, la sceglie chi carica */
-  return{nome,prov,pers:m[2],quando:m[3],ab,nodo:pc.length===1?pc[0]:c.length===1?c[0]:'',dubbi:c}}
-function renderCarica(){let h='<p class="muted">Nel gioco, con il personaggio dentro la città, premi il segnalibro <b>Censimento</b>. Poi torna qui.</p><div class="row"><button class="btn pri" id="inc" type="button">📋 Incolla il censimento</button></div><label class="muted" style="display:block;margin-top:12px">Oppure incolla il testo qui<textarea id="txt" rows="5" class="area"></textarea></label>';
+  return{voci:[{nome,prov,pers:m[2],quando:m[3],ab,...trovaCitta(nome,prov)}]}}
+const oggiIT=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Rome'});
+let impData=oggiIT();
+/* testo del forum senza data: la sceglie chi carica (oggi = adesso, altri giorni = mezzogiorno) */
+const quandoImp=v=>v.quando||(impData===oggiIT()?new Date().toISOString():new Date(impData+'T12:00:00').toISOString());
+const etCitta=id=>G.t[id][0]+' ('+provDi(id)+')';
+function renderCarica(){let h='<p class="muted">Nel gioco, con il personaggio dentro la città, premi il segnalibro <b>Censimento</b> e poi torna qui. Puoi anche incollare gli elenchi scritti sul forum (Nome, Mestiere, Campo 1, Campo 2, Livello), anche di più città insieme: metti il nome della città sopra ogni elenco.</p><div class="row"><button class="btn pri" id="inc" type="button">📋 Incolla il censimento</button></div><label class="muted" style="display:block;margin-top:12px">Oppure incolla il testo qui<textarea id="txt" rows="5" class="area"></textarea></label>';
   if(impMsg)h+='<p class="esito" role="status">'+esc(impMsg)+'</p>';
-  if(imp){const l=prep(imp.ab);h+='<div class="ui" style="cursor:default;margin-top:10px"><div class="t"><span>'+esc(imp.nome||'Città non riconosciuta')+'</span><span>'+l.length+' abitanti</span></div><p class="muted" style="margin:4px 0">'+esc(imp.prov)+' · '+quandoT(imp.quando)+'<br>'+conta(l,'P')+' contadini, '+conta(l,'A')+' artigiani, '+conta(l,'M')+' muratori</p>'+
-    (imp.nodo&&imp.dubbi.length===1?'':'<label class="muted">Città sulla mappa<select class="tsel" id="nd" style="width:100%"><option value="">Scegli…</option>'+(imp.dubbi.length?imp.dubbi:TUTTE).map(id=>'<option value="'+id+'"'+(id===imp.nodo?' selected':'')+'>'+esc(G.t[id][0]+' ('+provDi(id)+')')+'</option>').join('')+'</select></label>')+
-    '<div class="row" style="margin-top:8px"><button class="btn pri" id="sal" type="button">Salva</button><button class="btn" id="ann" type="button">Annulla</button></div></div>'}
+  if(imp){const forum=imp.some(v=>v.forum);
+    if(forum)h+='<label class="muted" style="display:block;margin-top:10px">Giorno del censimento del forum<input type="date" id="dt" class="tsel" style="display:block" value="'+impData+'" max="'+oggiIT()+'"></label>';
+    imp.forEach((v,n)=>{const l=prep(v.ab),diff=v.attesi&&v.attesi!==l.length;
+      h+='<div class="ui" style="cursor:default;margin-top:10px"><div class="t"><span>'+esc(v.nome||'Città non indicata')+'</span><span>'+l.length+' abitanti</span></div><p class="muted" style="margin:4px 0">'+(v.forum?'Dal forum':esc(v.prov)+' · '+quandoT(v.quando))+'<br>'+conta(l,'P')+' contadini, '+conta(l,'A')+' artigiani, '+(v.forum?'muratori non indicati nel testo':conta(l,'M')+' muratori')+'</p>'+
+      (diff?'<p class="esito" style="margin:6px 0">⚠️ Il testo dice '+v.attesi+' abitanti ma ne ho letti '+l.length+': forse l’elenco è incompleto.</p>':'')+
+      (v.nodo&&v.dubbi.length===1?'':v.dubbi.length?'<label class="muted">Città sulla mappa<select class="tsel" data-nd="'+n+'" style="width:100%"><option value="">Scegli…</option>'+v.dubbi.map(id=>'<option value="'+id+'"'+(id===v.nodo?' selected':'')+'>'+esc(etCitta(id))+'</option>').join('')+'</select></label>':'<label class="muted">Di che città è? Scrivi il nome<input class="tsel" data-ni="'+n+'" list="tutteC" style="width:100%" autocomplete="off" value="'+esc(v.nodo?etCitta(v.nodo):'')+'"></label>')+'</div>'});
+    if(imp.some(v=>!v.dubbi.length))h+='<datalist id="tutteC">'+TUTTE.map(id=>'<option value="'+esc(etCitta(id))+'">').join('')+'</datalist>';
+    h+='<div class="row" style="margin-top:10px"><button class="btn pri" id="sal" type="button">Salva'+(imp.length>1?' '+imp.length+' città':'')+'</button><button class="btn" id="ann" type="button">Annulla</button></div>'}
   return h}
 const CSVQ=x=>{x=String(x??'');if(/^[=+@]/.test(x))x="'"+x;return '"'+x.replace(/"/g,'""')+'"'};
 function scarica(nome,righe){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+righe.map(r=>r.map(CSVQ).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'}));a.download=nome.replace(/[^\p{L}\p{N} ._-]/gu,'')+'.csv';document.body.append(a);a.click();a.remove()}
@@ -293,15 +324,19 @@ function lega(){const on=(id,ev,f)=>{const e=el(id);if(e)e.addEventListener(ev,f
   on('eli','click',async()=>{const d=DATI[sel];if(!confirm('Eliminare il censimento di '+G.t[sel][0]+' del '+quandoT(d.quando)+'?'))return;const {error}=await db.rpc('censimento_elimina',{p_id:d.id});if(error){sync('⚠️ '+error.message);return}cmp=null;await carica()});
   on('pf','change',e=>{provF=e.target.value;render()});
   on('cp','input',e=>{cercaP=e.target.value;el('pr').innerHTML=persone()});
-  const prendi=t=>{const r=leggi(t);if(r.err){imp=null;impMsg='⚠️ '+r.err}else{imp=r;impMsg=''}render()};
+  const prendi=t=>{const r=leggi(t);if(r.err){imp=null;impMsg='⚠️ '+r.err}else{imp=r.voci;impMsg=''}render()};
   on('inc','click',async()=>{let t;try{t=await navigator.clipboard.readText()}catch(e){impMsg='Il browser non mi fa leggere gli appunti: incolla il testo nel riquadro.';render();el('txt').focus();return}prendi(t)});
   on('txt','input',e=>{if(e.target.value.trim())prendi(e.target.value)});
-  on('nd','change',e=>{imp.nodo=e.target.value});on('ann','click',()=>{imp=null;impMsg='';render()});
-  on('sal','click',async e=>{if(!imp.nodo){impMsg='Scegli prima la città.';return render()}e.target.disabled=true;const i=imp;
-    const {data,error}=await db.rpc('censimento_salva',{p_nodo:i.nodo,p_citta:G.t[i.nodo][0],p_provincia:provDi(i.nodo),p_personaggio:i.pers,p_quando:i.quando,p_abitanti:i.ab});
-    if(error){impMsg='⚠️ Non salvato: '+error.message;return render()}
-    if(data==='vecchio'){impMsg='Per quel giorno c’è già un censimento più recente: ho lasciato quello.';imp=null;return render()}
-    imp=null;impMsg='';await carica();map.setView(ll(i.nodo),Math.max(5.2,map.getZoom()));scegli(i.nodo)})}
+  pane.querySelectorAll('[data-ni]').forEach(x=>x.addEventListener('input',e=>{const v=chiave(e.target.value),f=TUTTE.filter(id=>chiave(etCitta(id))===v||chiave(G.t[id][0])===v);imp[+e.target.dataset.ni].nodo=f.length===1?f[0]:''}));
+  pane.querySelectorAll('[data-nd]').forEach(x=>x.addEventListener('change',e=>{imp[+e.target.dataset.nd].nodo=e.target.value}));
+  on('dt','change',e=>{if(e.target.value)impData=e.target.value});on('ann','click',()=>{imp=null;impMsg='';render()});
+  on('sal','click',async e=>{if(imp.some(v=>!v.nodo)){impMsg='Scegli prima la città per ogni elenco.';return render()}
+    const doppie=imp.map(v=>v.nodo).filter((x,i,a)=>a.indexOf(x)!==i);if(doppie.length){impMsg='Due elenchi sono assegnati alla stessa città ('+G.t[doppie[0]][0]+').';return render()}
+    e.target.disabled=true;const ok=[],ko=[];
+    for(const v of imp){const {data,error}=await db.rpc('censimento_salva',{p_nodo:v.nodo,p_citta:G.t[v.nodo][0],p_provincia:provDi(v.nodo),p_personaggio:v.forum?'forum':v.pers,p_quando:quandoImp(v),p_abitanti:v.ab});
+      if(error)ko.push(G.t[v.nodo][0]+': '+error.message);else if(data==='vecchio')ko.push(G.t[v.nodo][0]+': per quel giorno c’è già un censimento più recente');else ok.push(v.nodo)}
+    imp=null;impMsg=(ok.length?'✅ Salvate: '+ok.map(id=>G.t[id][0]).join(', ')+'. ':'')+(ko.length?'⚠️ Non salvate: '+ko.join('; '):'');
+    await carica();if(ok.length===1&&!ko.length){impMsg='';map.setView(ll(ok[0]),Math.max(5.2,map.getZoom()));scegli(ok[0])}else render()})}
 pane.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.v)setVoce(b.dataset.v);else if(b.dataset.o){ordina=[b.dataset.o,ordina[0]===b.dataset.o?-ordina[1]:(b.dataset.o==='l'?-1:1)];tab==='persone'?el('pr').innerHTML=persone():render()}else if(b.dataset.c){map.setView(ll(b.dataset.c),Math.max(5.2,map.getZoom()));scegli(b.dataset.c)}});
 function setVoce(v){voce=v;mem('voce',v);el('voce').value=v;disegna();if(tab==='citta'||tab==='elenco')render()}
 el('voce').innerHTML=opzVoci();el('voce').value=voce;el('voce').onchange=e=>setVoce(e.target.value);
