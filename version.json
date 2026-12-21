@@ -1,6 +1,6 @@
 {
-  "version": 17,
-  "release_date": "2026-12-16",
-  "message": "Legge i dati copiati dai segnalibri (banchine, gruppi ed eserciti, diario) e controlla che siano della città giusta.",
+  "version": 18,
+  "release_date": "2026-12-21",
+  "message": "Nuova sezione Stranieri in città: chi non compare nel censimento della città, con la residenza presa dai censimenti.",
   "url": "https://viceprefetto.github.io/"
 }

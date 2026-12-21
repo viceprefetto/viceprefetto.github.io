@@ -876,7 +876,8 @@ function parseGruppi(testo) {
 
 // ─── GENERA REPORT ───────────────────────────────────────────────────────────
 
-function genera() {
+async function genera() {
+  if (generaInCorso) return;
   if (versioneSuperata) { mostraBloccoVersione(); return; }
   const citta    = (document.getElementById('citta').value || '').trim().toUpperCase();
   // Senza città o senza lista di oggi il rapporto non si genera (e non si invia al registro)
@@ -919,6 +920,11 @@ function genera() {
   });
 
   const totale = listaOggi.length;
+
+  // Stranieri: chi è in città ma non compare nel censimento della città (residenza dai censimenti delle altre città)
+  generaInCorso = true;
+  const stranieri = await cercaStranieri(document.getElementById('citta').value || '', listaOggi.map(x => x.nome));
+  generaInCorso = false;
   const righeGruppi = parseGruppi(testoGr);
 
   // Furtivi
@@ -970,6 +976,13 @@ function genera() {
     bb += '[char]' + nome + '[/char]' + coda + '\n';
   });
   bb += '[/color]\n';
+
+  // Stranieri (solo se c'è il censimento della città)
+  if (stranieri) {
+    bb += '[color=black][b]STRANIERI IN CITTÀ (' + stranieri.length + ')[/b][/color]\n[color=black]\n';
+    stranieri.forEach(s => { bb += '[char]' + s.nome + '[/char] — ' + (s.citta ? 'residente a ' + s.citta + (s.provincia ? ' (' + s.provincia + ')' : '') : 'residenza altrove') + '\n'; });
+    bb += '[/color]\n';
+  }
 
   // Arrivi
   bb += '[color=black][b]ARRIVI[/b][/color]\n[color=black]\n';
@@ -1062,12 +1075,29 @@ function genera() {
 // ─── REGISTRO COMUNE (ricerca presenze tra le città) ─────────────────────────
 
 // versione di questo generatore: quando ne esce una nuova, le copie superate si bloccano da sole
-const VERSIONE_GENERATORE = 17;
+const VERSIONE_GENERATORE = 18;
 const PAGINA_DOWNLOAD = 'https://viceprefetto.github.io/generatore/';
 const REGISTRO_URL = 'https://blkvaapvnxdkrnvuveeo.supabase.co';
 const REGISTRO_KEY = 'sb_publishable_LqJsGDg0OwI-P9lKYgl2mw_Q-_tY591';
 
 function statoRegistro() { /* invio silenzioso */ }
+
+// Confronto con i censimenti del registro: restituisce gli stranieri oppure null (nessun censimento della città o registro non raggiungibile)
+let generaInCorso = false;
+async function cercaStranieri(citta, nomi) {
+  if (!citta.trim() || !nomi.length) return null;
+  const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 5000);
+  try {
+    const r = await fetch(REGISTRO_URL + '/rest/v1/rpc/stranieri_citta', {
+      method: 'POST', signal: ctrl.signal,
+      headers: { 'Content-Type': 'application/json', 'apikey': REGISTRO_KEY },
+      body: JSON.stringify({ p_citta: citta.trim(), p_nomi: nomi })
+    });
+    if (!r.ok) return null;
+    const d = await r.json();
+    return Array.isArray(d) ? d : null;
+  } catch (e) { return null; } finally { clearTimeout(timer); }
+}
 
 let versioneSuperata = false;
 function mostraBloccoVersione() {

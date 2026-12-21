@@ -1713,8 +1713,9 @@ async function apriRapporto(nome, scelto) {
 
 function mostraRapporto() {
   const r = rapportiCitta[+document.getElementById('scelta-rapporto').value || 0], box = document.getElementById('testo-rapporto');
-  box.innerHTML = r ? bbInHtml(r.bbcode) : '';
+  box.innerHTML = r ? bbInHtml(r.bbVista || r.bbcode) : '';
   riepilogoBL(box);
+  if (r && !r.bbVista) aggiungiStranieri(r);
   // pezzo di un report diviso per città (es. report ducale): si può aprire il report completo
   if (r && /\(report/i.test(r.data_rapporto || '')) {
     const b = elT('button', 'btn piccolo', '📜 Vedi il report ducale completo');
@@ -1732,6 +1733,33 @@ function mostraRapporto() {
     };
     box.appendChild(b);
   }
+}
+
+// Resoconti senza la sezione Stranieri (vecchi o di città senza censimento al momento dell'invio):
+// la calcola ora confrontando la lista dei presenti con i censimenti del registro
+const stranieriCalcolati = new Map();
+async function aggiungiStranieri(r) {
+  if (!r.bbcode || /STRANIERI IN CITTÀ/i.test(r.bbcode)) return;
+  const i = r.bbcode.search(/Lista di coloro che attualmente si trovano in città/i);
+  if (i < 0) return;
+  const j = r.bbcode.slice(i).search(/\[b\]ARRIVI\[\/b\]|\nARRIVI\b/i);
+  const pezzo = r.bbcode.slice(i, j > 0 ? i + j : undefined);
+  const nomi = [...pezzo.matchAll(/\[char\]\s*([^\[\]\n]+?)\s*\[\/char\]/gi)].map(m => m[1]);
+  if (!nomi.length) return;
+  let d = stranieriCalcolati.get(r.id);
+  if (d === undefined) {
+    const { data, error } = await db.rpc('stranieri_citta', { p_citta: r.citta, p_nomi: nomi });
+    d = !error && Array.isArray(data) ? data : null;
+    stranieriCalcolati.set(r.id, d);
+  }
+  if (!d || rapportiCitta[+document.getElementById('scelta-rapporto').value || 0] !== r) return;
+  let bb = '[color=black][b]STRANIERI IN CITTÀ (' + d.length + ')[/b][/color]\n[color=black][i](calcolati ora dai censimenti del registro)[/i]\n';
+  d.forEach(s => { bb += '[char]' + s.nome + '[/char] — ' + (s.citta ? 'residente a ' + s.citta + (s.provincia ? ' (' + s.provincia + ')' : '') : 'residenza altrove') + '\n'; });
+  bb += '[/color]\n';
+  const dove = j > 0 ? r.bbcode.lastIndexOf('[color=black]', i + j) : -1;
+  const testo = dove > i ? r.bbcode.slice(0, dove) + bb + r.bbcode.slice(dove) : r.bbcode + '\n' + bb;
+  r.bbVista = testo;
+  mostraRapporto();
 }
 
 function copiaBB() {
@@ -1786,6 +1814,7 @@ const TITOLI_RESOCONTO = {
   furtivo: /^Presenti ma con furtivo$/i, nati: /^NUOVI NATI$/i, milizia: /^(RAPPORTO MILIZIA|RAPPORTI DELLA MILIZIA E DELLA DIFESA)$/i,
   porto: /^Porto, le banchine$/i, ge: /^Gruppi ed eserciti$/i, eserciti: /^Eserciti qui presenti:?$/i,
   gruppi: /^Gruppi presenti qui:?$/i, zona: /^Controllo della zona/i, note: /^NOTE$/i,
+  stranieri: /^STRANIERI IN CITTÀ/i,
 };
 const MESI_RESOCONTO = ['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
 const CODE_GRUPPI = /\s+-\s+(è alle porte della città|è in città|sta reclutando|non sta reclutando|ha il controllo di un nodo|ammissione libera|con autorizzazione)\s*$/i;
