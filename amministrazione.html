@@ -1627,10 +1627,33 @@ async function eliminaBlackList() {
 
 let rapportiCitta = [], cittaAperta = '';
 
+// Alta nobiltà: nel BBCode i nomi sono testo semplice («Kajutti , Cavaliere Orbetello»).
+// Qui il nome diventa [char]…[/char], così apre la scheda nel gioco come quelli dei cittadini.
+// Prima si cerca tra i personaggi già segnati nel resoconto, altrimenti si prende la prima parola.
+function charNobilta(src) {
+  const noti = [...new Set([...src.matchAll(/\[char\]\s*([^\[\]\n]+?)\s*\[\/char\]/gi)].map(m => m[1]))]
+    .sort((a, b) => b.length - a.length);
+  let dentro = false;
+  return src.split('\n').map(riga => {
+    if (/\[char\]/i.test(riga)) { dentro = false; return riga; }
+    if (/alta nobiltà della città/i.test(riga)) { dentro = true; return riga; }
+    if (!dentro) return riga;
+    const r = riga.trim();
+    if (!r) return riga;
+    if (/^\[/.test(r) || /^(Lista di coloro|.*si trovano in città)/i.test(r)) { dentro = false; return riga; }
+    const inizio = riga.match(/^\s*/)[0], resto = riga.slice(inizio.length);
+    let nome = noti.find(n => resto.toLowerCase().startsWith(n.toLowerCase()) && /^($|[\s,])/.test(resto.slice(n.length)));
+    if (nome) nome = resto.slice(0, nome.length);
+    else nome = (resto.match(/^[^\s,]+/) || [''])[0];
+    if (!nome) return riga;
+    return inizio + '[char]' + nome + '[/char]' + resto.slice(nome.length);
+  }).join('\n');
+}
+
 function bbInHtml(src) {
   const chiaro = n => n.replace(/&quot;/g, '"').replace(/&gt;/g, '>').replace(/&lt;/g, '<').replace(/&amp;/g, '&').trim();
   const perAttr = x => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/\[/g, '&#91;').replace(/\]/g, '&#93;');
-  let h = BL.segna(src).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  let h = BL.segna(charNobilta(src)).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const regole = [
     [/\[\/?rp\]/gi, ''],
     [/\[b\]/gi, '<b>'], [/\[\/b\]/gi, '</b>'],
