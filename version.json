@@ -1,6 +1,6 @@
 {
-  "version": 18,
+  "version": 19,
   "release_date": "2026-12-21",
-  "message": "Nuova sezione Stranieri in città: chi non compare nel censimento della città, con la residenza presa dai censimenti.",
+  "message": "Lista dei cittadini divisa in residenti e non residenti, ricerca dei non residenti e nuovo modello francese del rapporto.",
   "url": "https://viceprefetto.github.io/"
 }
