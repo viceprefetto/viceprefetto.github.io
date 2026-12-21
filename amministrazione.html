@@ -1685,6 +1685,8 @@ function bbInHtml(src) {
     [/\[i\]/gi, '<i>'], [/\[\/i\]/gi, '</i>'],
     [/\[u\]/gi, '<u>'], [/\[\/u\]/gi, '</u>'],
     [/\[center\]/gi, '<div style="text-align:center">'], [/\[\/center\]/gi, '</div>'],
+    [/\[quote(?:=[^\]\n]*)?\]/gi, '<div style="border-left:3px solid rgba(160,122,32,.6);padding-left:.7rem;margin:.3rem 0">'], [/\[\/quote\]/gi, '</div>'],
+    [/\[spoiler(?:=[^\]\n]*)?\]/gi, '<details><summary style="cursor:pointer">Spoiler</summary>'], [/\[\/spoiler\]/gi, '</details>'],
     [/\[color=([#a-z0-9]{1,20})\]/gi, '<span style="color:$1">'], [/\[\/color\]/gi, '</span>'],
     [/\[size=(\d{1,2})\]/gi, (m, n) => '<span style="font-size:' + (Math.min(Math.max(+n, 8), 28) / 12).toFixed(2) + 'em">'], [/\[\/size\]/gi, '</span>'],
     // nome del personaggio: apre la sua scheda nel gioco
