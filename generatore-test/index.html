@@ -138,7 +138,7 @@
   <div class="sezione">
     <div class="sezione-title">📥 Dati dalla città</div>
     <p class="hint" style="margin-bottom:.6rem">Nel gioco apri Municipio → Informazioni sulla città, clicca in un punto vuoto del testo, premi Ctrl+A e Ctrl+C (sul telefono: Seleziona tutto e Copia), poi premi il pulsante qui sotto. Il generatore compila cariche, alta nobiltà e lista cittadini; se la lista di oggi è già piena, prima la sposta in Ieri. Lo stesso pulsante riconosce anche le pagine Le banchine, Gruppi ed eserciti e il Diario.</p>
-   <p class="solo-it hint" style="margin-top:-.2rem">⚡ <a href="/segnalibri.html" target="_blank" rel="noopener" style="color:var(--red)">Più veloce: con il segnalibro</a></p>
+   <p class="hint" style="margin-top:-.2rem">⚡ <a href="/segnalibri.html" target="_blank" rel="noopener" style="color:var(--red)">Più veloce: con il segnalibro</a></p>
     <button type="button" class="btn-copy" style="margin-top:0" onclick="leggiDalGioco(null, this)">📥 Leggi i dati copiati dal gioco</button>
     <div id="incolla-citta" style="display:none;margin-top:.7rem">
       <p class="hint">Il browser non mi lascia leggere gli appunti: incolla qui il testo (Ctrl+V o tieni premuto e Incolla).</p>
@@ -248,7 +248,7 @@
   <div class="sezione">
     <div class="sezione-title">🏴 Gruppi ed Eserciti presenti in città</div>
     <p class="hint">Nel gioco apri Fuori della città → Gruppi ed eserciti, clicca in un punto vuoto del riquadro centrale, premi Ctrl+A e Ctrl+C, poi premi il pulsante. Oppure incolla a mano il testo.</p>
-    <p class="solo-it hint" style="margin-top:-.2rem">⚡ <a href="/segnalibri.html" target="_blank" rel="noopener" style="color:var(--red)">Più veloce: con il segnalibro</a></p>
+    <p class="hint" style="margin-top:-.2rem">⚡ <a href="/segnalibri.html" target="_blank" rel="noopener" style="color:var(--red)">Più veloce: con il segnalibro</a></p>
     <button type="button" class="btn-copy" style="margin:0 0 .6rem" onclick="leggiDalGioco('gruppi', this)">📥 Leggi gruppi ed eserciti copiati dal gioco</button>
     <div class="campo">
       <textarea id="gruppi" class="tall" placeholder="inserire elenco gruppi ed eserciti"></textarea>
@@ -260,7 +260,7 @@
     <div class="sezione-title">⚔️ Rapporti della milizia e della difesa</div>
     <p class="hint">Incolla il testo del rapporto milizia (o lascia vuoto)</p>
     <p class="hint">Per gli avvistamenti: nel gioco apri il Diario, clicca in un punto vuoto del riquadro centrale, premi Ctrl+A e Ctrl+C, poi premi il pulsante. Vengono presi gli avvistamenti del giorno del resoconto.</p>
-    <p class="solo-it hint" style="margin-top:-.2rem">⚡ <a href="/segnalibri.html" target="_blank" rel="noopener" style="color:var(--red)">Più veloce: con il segnalibro</a></p>
+    <p class="hint" style="margin-top:-.2rem">⚡ <a href="/segnalibri.html" target="_blank" rel="noopener" style="color:var(--red)">Più veloce: con il segnalibro</a></p>
     <button type="button" class="btn-copy" style="margin:0 0 .6rem" onclick="leggiDalGioco('diario', this)">📥 Leggi gli avvistamenti dal diario</button>
     <div class="campo">
       <textarea id="milizia" class="short" placeholder="(lascia vuoto se nessun rapporto)"></textarea>
@@ -271,7 +271,7 @@
   <div class="solo-it sezione">
     <div class="sezione-title">⚓ Porto, le banchine</div>
     <p class="hint">Nel gioco apri Porto → Le banchine, clicca in un punto vuoto del riquadro centrale, premi Ctrl+A e Ctrl+C, poi premi il pulsante. Oppure incolla a mano il testo delle navi.</p>
-    <p class="solo-it hint" style="margin-top:-.2rem">⚡ <a href="/segnalibri.html" target="_blank" rel="noopener" style="color:var(--red)">Più veloce: con il segnalibro</a></p>
+    <p class="hint" style="margin-top:-.2rem">⚡ <a href="/segnalibri.html" target="_blank" rel="noopener" style="color:var(--red)">Più veloce: con il segnalibro</a></p>
     <button type="button" class="btn-copy" style="margin:0 0 .6rem" onclick="leggiDalGioco('porto', this)">📥 Leggi le banchine copiate dal gioco</button>
     <div class="campo">
       <textarea id="porto" class="short" placeholder="(lascia vuoto se il porto è vuoto o la città non ha porto)"></textarea>
@@ -290,6 +290,7 @@
   <div class="sezione solo-fr">
     <div class="sezione-title">🧭 Résidences connues</div>
     <p class="hint">Une ligne par personnage : « Nom - Ville ». La province s'ajoute toute seule. Les résidences déjà connues et les habitants de l'annuaire et du recensement sont trouvés automatiquement : complétez seulement celles qui manquent.</p>
+    <p class="hint" style="margin-top:-.2rem">⚡ <a href="/segnalibri.html" target="_blank" rel="noopener" style="color:var(--red)">Avec le marque-page « Provenance »</a>, les résidences sont lues dans les fiches du jeu et enregistrées dans le Registre commun : le générateur les retrouve ensuite tout seul.</p>
     <div class="campo"><textarea id="fr_residences" class="short" placeholder="Hergrim - Lodève"></textarea></div>
     <button type="button" class="btn-copy" id="btn-fr-res" onclick="verificaResidenzeFR()">🔎 Vérifier les résidences</button>
     <div id="fr-esito-res" class="hint" aria-live="polite" style="display:none;margin-top:.5rem;white-space:pre-line"></div>
@@ -701,6 +702,7 @@ function applicaDalGioco(tipo, testo, bottone) {
     if (da && qui && norma(da) !== norma(qui)
         && !confirm(t('Il testo è di {a}, ma questo personaggio è a {b}. Continuare lo stesso?').replace('{a}', da).replace('{b}', qui))) return;
   }
+  if (sg && modelloFR() && sg[2].trim() && !valFR('citta').trim()) document.getElementById('citta').value = sg[2].trim();
   if (tipo === 'porto' || tipo === 'gruppi' || tipo === 'diario') {
     const h = impronta(testo), altro = giaLettoDaAltri(tipo, h), segno = tipo + '|' + profili.attivo + '|' + h;
     if (altro && avvisoLetto !== segno) {
@@ -1400,6 +1402,16 @@ async function residenzeFR(nomi, nati) {
   return { res, qui, linea: linea && conosciute !== null };
 }
 
+// Segnalibro del censimento incollato nell'annuario: stesse colonne, scritte come le vogliono loro
+document.getElementById('fr_annuaire').addEventListener('input', e => {
+  const r = e.target.value.replace(/\r/g, '').split('\n'), i = r.findIndex(x => /^RK-SEGNALIBRO\|CENSIMENTO\|/.test(x));
+  if (i < 0) return;
+  const righe = r.slice(i + 2).map(x => x.split('\t').map(y => y.trim())).filter(c => c.length >= 5 && c[0]).map(c => c.slice(0, 5).join('\t'));
+  if (!righe.length) return;
+  e.target.value = ['Nom\tMétier\tChamp n°1\tChamp n°2\tNiveau'].concat(righe).join('\n');
+  salvaDati();
+});
+
 // righe «Nome - …» con data, visibili per 31 giorni
 function recentiFR(testo, rif, leggiData) {
   return testo.split('\n').map(r => r.trim()).filter(Boolean).filter(r => {
@@ -1421,9 +1433,9 @@ function dividiRiga(r) { const i = r.search(/\s[-–—]\s/); return i < 0 ? [r.
 function gruppiFR(testo) {
   const armate = [], gruppi = []; let dove = gruppi;
   testo.replace(/\r/g, '').split('\n').forEach(r => {
-    if (!r.trim() || /^\s*%[^%\s]+%\s*$/.test(r) || /^\s*(Armées|Groupes)\b/i.test(r)) return;
-    if (/^\s*Armée\s/i.test(r)) dove = armate;
-    else if (/^\s*(Corps d['’]armes|Lances?|Groupe|Régiment|Contrôle de la zone)\b/i.test(r)) dove = gruppi;
+    if (!r.trim() || /^\s*%[^%\s]+%\s*$/.test(r) || /^\s*(Armées|Groupes|Eserciti|Gruppi)(?![\wà-ÿ])/i.test(r)) return;
+    if (/^\s*(Armée|Esercito)\s/i.test(r)) dove = armate;
+    else if (/^\s*(Corps d['’]armes|Lances?|Groupe|Régiment|Gruppo|Reggimento|Lancia|Contrôle de la zone|Controllo della zona)\b/i.test(r)) dove = gruppi;
     dove.push(r.replace(/^ +| +$/g, ''));
   });
   return { armate, gruppi };
@@ -1555,13 +1567,15 @@ const CARICHE_FR = [
   ['ludico',    /\banimations?\s*(?:est|:)\s*:?\s*(\S+)/i]
 ];
 function tipoPaginaFR(testo) {
+  const sg = testo.match(SEGNALIBRO);   // i segnalibri dicono da soli che pagina è, in qualunque lingua
+  if (sg) return { municipio: 'citta', citta: 'citta', gruppi: 'gruppi', diario: 'diario' }[sg[1]] || null;
   if ((testo.match(/^.*\d+\s*PR\s*$/gm) || []).length >= 3) return 'citta';
-  if (/vous avez croisé/i.test(testo)) return 'diario';
-  if (/^\s*(Corps d['’]armes|Lances?|Groupe|Armée)\s.*\b(de|par)\b/im.test(testo) || /Contrôle de la zone/i.test(testo)) return 'gruppi';
+  if (/vous avez croisé|avete incontrato/i.test(testo)) return 'diario';
+  if (/^\s*(Corps d['’]armes|Lances?|Groupe|Armée)\s.*\b(de|par)\b/im.test(testo) || /Contrôle de la zone|Controllo della zona|Eserciti qui presenti|Gruppi presenti qui/i.test(testo)) return 'gruppi';
   return null;
 }
 function leggiCittaFR(testo) {
-  const out = { cariche: {}, nobili: [], cittadini: [], citta: '', atteso: null };
+  const out = { cariche: leggiMunicipio(testo), nobili: [], cittadini: [], citta: '', atteso: null };
   const tit = testo.match(/(?:^|\n)\s*([^\n~()]{2,40}?)\s*\(([^)\n]+)\)\s*~/); if (tit) out.citta = tit[1].trim();
   testo.replace(/\r/g, '').split('\n').forEach(r => {
     const x = r.replace(/\s+/g, ' ').trim();
@@ -1573,9 +1587,9 @@ function leggiCittaFR(testo) {
 function visioniFR(testo) {
   const rif = dataRapportoFR(), frasi = []; let giorno = null, conDate = false;
   testo.replace(/\r/g, '').split('\n').map(r => r.trim()).forEach(r => {
-    const m = r.length < 50 && r.match(/(\d{1,2})(?:er)?\s+([a-zà-ÿ]+)\s+(\d{4})/i), mese = m ? MESI_FR.findIndex(x => senzaAccenti(x) === senzaAccenti(m[2])) : -1;
+    const m = r.length < 50 && r.match(/(\d{1,2})(?:er)?\s+([a-zà-ÿ]+)\s+(\d{4})/i), mese = m ? Math.max(MESI_FR.findIndex(x => senzaAccenti(x) === senzaAccenti(m[2])), MESI.indexOf(m[2].toLowerCase())) : -1;
     if (mese >= 0) { conDate = true; giorno = +m[1] + '/' + mese; return; }
-    if (/vous avez croisé/i.test(r)) frasi.push({ r, giorno });
+    if (/vous avez croisé|avete incontrato/i.test(r)) frasi.push({ r, giorno });
   });
   const oggi = rif && rif.d.getDate() + '/' + rif.d.getMonth();
   return { conDate, frasi: frasi.filter(f => !conDate || f.giorno === oggi).map(f => f.r) };
@@ -1583,7 +1597,7 @@ function visioniFR(testo) {
 function applicaPaginaFR(tipo, testo) {
   const esito = document.getElementById('esito-citta'), scrivi = (id, v) => { const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event('input')); };
   if (tipo === 'gruppi') {
-    const righe = testo.replace(/\r/g, '').split('\n'), i = righe.findIndex(r => /^\s*(Armées?|Groupes?|Corps d['’]armes|Lances?|Contrôle de la zone)\b/i.test(r));
+    const righe = testo.replace(/\r/g, '').split('\n'), i = righe.findIndex(r => /^\s*(Armées?|Groupes?|Corps d['’]armes|Lances?|Contrôle de la zone|Esercit[oi]|Grupp[oi]|Controllo della zona)(?![\wà-ÿ])/i.test(r));
     scrivi('gruppi', righe.slice(Math.max(i, 0)).join('\n').trim()); esito.textContent = '✅ Armées et groupes lus : vérifiez le texte.';
   } else {
     const v = visioniFR(testo);
