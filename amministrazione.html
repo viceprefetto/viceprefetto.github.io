@@ -325,6 +325,20 @@
       <p class="hint">Mappa degli abitanti delle città censite: mestieri, campi, livelli e confronto fra un censimento e l'altro.</p>
       <a class="btn" href="/censimento.html" style="display:inline-block;text-decoration:none">👥 Apri il censimento</a>
     </div>
+    <div class="sezione nascosto" id="box-provenienze">
+      <div class="sezione-title">🧭 Provenienze</div>
+      <p class="hint">Residenze lette dalle schede dei personaggi con il segnalibro «Provenienza RK». Scrivi una città per vedere chi c'era quando è stato usato il segnalibro, oppure lascia vuoto per vedere tutto.</p>
+      <div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center">
+        <input id="prov-citta" placeholder="Città (es. Orbetello)" style="flex:1;min-width:10rem">
+        <button class="btn piccolo" type="button" onclick="caricaProvenienze()">🔎 Mostra</button>
+      </div>
+      <details style="margin-top:.6rem"><summary class="meta">Se il segnalibro dice «Registro non raggiungibile»: incolla qui quello che ha copiato</summary>
+        <textarea id="prov-incolla" rows="5" style="width:100%;margin-top:.4rem" placeholder="RK-SEGNALIBRO|provenienza|…"></textarea>
+        <button class="btn piccolo" type="button" onclick="incollaProvenienze()">📥 Salva nel Registro</button>
+      </details>
+      <p class="meta" id="prov-stato" style="margin:.6rem 0 .3rem"></p>
+      <div id="prov-lista" style="max-height:28rem;overflow:auto"></div>
+    </div>
     <div class="sezione nascosto" id="box-cartina">
       <div class="sezione-title">🗺️ Cartina</div>
       <p class="hint">Trascina per spostarti, usa la rotellina o due dita per ingrandire. Tocca una città o una provincia per i dettagli.</p>
@@ -1762,6 +1776,44 @@ async function aggiungiStranieri(r) {
   mostraRapporto();
 }
 
+// ─── Provenienze (segnalibro «Provenienza RK») ───
+async function incollaProvenienze() {
+  const t = document.getElementById('prov-incolla').value, stato = document.getElementById('prov-stato');
+  const testa = (t.match(/RK-SEGNALIBRO\|provenienza\|([^|\n]*)\|([^|\n]*)/) || []);
+  const voci = t.split(/\r?\n/).map(r => r.match(/^(\S.*?)\s+—\s+(.+,.+)$/)).filter(Boolean).map(m => ({ nome: m[1].trim(), residenza: m[2].trim() }));
+  if (!voci.length) { stato.textContent = '⚠️ Nessuna residenza trovata nel testo incollato.'; return; }
+  const { data, error } = await db.rpc('salva_residenze', { p_citta: testa[1] || null, p_personaggio: testa[2] || null, p_voci: voci });
+  if (error) { stato.textContent = '⚠️ ' + error.message; return; }
+  stato.textContent = '✅ Salvate ' + data + ' residenze.';
+  document.getElementById('prov-incolla').value = '';
+  if (testa[1]) document.getElementById('prov-citta').value = testa[1];
+  caricaProvenienze();
+}
+async function caricaProvenienze() {
+  const c = document.getElementById('prov-citta').value.trim(), stato = document.getElementById('prov-stato'), box = document.getElementById('prov-lista');
+  stato.textContent = '…'; box.textContent = '';
+  const { data, error } = await db.rpc('provenienze', { c: c || null });
+  if (error) { stato.textContent = '⚠️ ' + error.message; return; }
+  const righe = data || [];
+  const qui = c.toLowerCase();
+  const stranieri = c ? righe.filter(r => (r.citta_res || '').toLowerCase() !== qui) : righe;
+  stato.textContent = !righe.length ? 'Nessuna residenza salvata' + (c ? ' per ' + c : '') + '.'
+    : (c ? righe.length + ' personaggi letti a ' + c + ': ' + stranieri.length + ' stranieri, ' + (righe.length - stranieri.length) + ' residenti.' : righe.length + ' residenze salvate.');
+  if (!righe.length) return;
+  const tab = el('table'); tab.style.cssText = 'width:100%;border-collapse:collapse;font-size:.92rem';
+  const th = el('tr'); ['Personaggio', 'Residenza', 'Visto a', 'Letto il'].forEach(x => { const h = el('th', null, x); h.style.cssText = 'text-align:left;border-bottom:1px solid currentColor;padding:.2rem .3rem'; th.appendChild(h); });
+  tab.appendChild(th);
+  const ordine = c ? [...stranieri, ...righe.filter(r => !stranieri.includes(r))] : righe;
+  ordine.forEach(r => {
+    const tr = el('tr'), straniero = c && stranieri.includes(r);
+    const a = el('a', null, r.nome); a.href = 'https://www.renaissancekingdoms.com/FichePersonnage.php?login=' + encodeURIComponent(r.nome); a.target = '_blank'; a.rel = 'noopener';
+    const td1 = el('td'); td1.appendChild(a);
+    [td1, el('td', null, r.residenza), el('td', null, r.visto_in || ''), el('td', null, r.aggiornato ? new Date(r.aggiornato).toLocaleString() : '')].forEach(td => { td.style.cssText = 'padding:.2rem .3rem;border-bottom:1px dotted rgba(128,128,128,.4)' + (straniero ? ';font-weight:bold' : ''); tr.appendChild(td); });
+    tab.appendChild(tr);
+  });
+  box.appendChild(tab);
+}
+
 function copiaBB() {
   const r = rapportiCitta[+document.getElementById('scelta-rapporto').value || 0];
   if (!r) return;
@@ -2398,6 +2450,7 @@ function applicaPermessi(io) {
   vedi('box-tattica', puo('tattica'));
   vedi('box-blacklist', puo('blacklist'));
   vedi('box-censimento', puo('censimento'));
+  vedi('box-provenienze', puo('rapporti'));
   mieZone = (io && io.zone) || [];
   // scadenza vicina: avviso accanto al nome
   if (!ioAdmin && io && io.scadenza) {
