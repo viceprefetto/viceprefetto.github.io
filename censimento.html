@@ -116,7 +116,7 @@ aside{background:var(--panel);border-left:1px solid var(--line);display:flex;fle
 html.mob .app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 46vh}html.mob aside{border-left:0;border-top:1px solid var(--line)}html.mob .top{left:48px;top:6px;right:6px;max-width:none;flex-wrap:nowrap;overflow-x:auto;gap:5px;scrollbar-width:none}html.mob .top::-webkit-scrollbar{display:none}html.mob .chip{flex:none;min-height:30px;padding:0 8px;gap:8px;border-radius:8px}html.mob .chip label{font-size:12px;gap:4px}html.mob .chip input[type=checkbox]{width:13px;height:13px}html.mob .chip input[type=search]{width:96px;font-size:14px}html.mob .leaflet-control-zoom a{width:28px!important;height:28px!important;line-height:28px!important}html.mob .app{grid-template-rows:minmax(0,1fr) 40vh}html.mob .head{padding:6px 10px 4px}html.mob .head h1{font-size:15px}html.mob .head p{font-size:11px;margin-top:1px}html.mob .head .btn.sm{min-height:28px;font-size:11px;padding:0 8px}html.mob .tabs{display:flex;overflow-x:auto;gap:3px;padding:4px 6px;scrollbar-width:none}html.mob .tabs::-webkit-scrollbar{display:none}html.mob .tabs button{flex:none;min-height:30px;font-size:12px;padding:0 9px}html.mob .body{padding:8px 10px 16px}html.mob .app.chiuso{grid-template-rows:minmax(0,1fr) 0}html.mob #liv{display:flex}html.mob .top .chip.livelli{display:none;position:fixed;left:48px;right:6px;top:44px;flex-wrap:wrap;padding:8px;gap:10px 14px}html.mob .top.aperto .chip.livelli{display:flex}html.mob .top{overflow:visible}html.mob .leaflet-control-attribution{font-size:9px}
 html.mob .top,html.mob aside,html.mob .maniglia,html.mob .leaflet-control-zoom,html.mob .leaflet-tooltip{zoom:var(--uiz,1)}
 
-.tabs{grid-template-columns:repeat(4,minmax(0,1fr))}
+.tabs{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
 .body h3{font:700 15px/1.3 "Source Sans 3",sans-serif;color:var(--gold);margin:16px 0 6px}
 .town.spenta img{opacity:.45;filter:grayscale(.8)}.town.spenta span{opacity:.6}
 .town:not(.spenta) span{top:24px;font-weight:700}
@@ -202,7 +202,7 @@ const opzVoci=()=>{const g={};VOCI.slice(1).forEach(v=>(g[v[3]]=g[v[3]]||[]).pus
 const prep=l=>(l||[]).map(r=>({...r,_k:new Set(String(r.k||'').split(' ').filter(Boolean))}));
 const conta=(l,v)=>l.reduce((n,r)=>n+(VOCE[v][2](r)?1:0),0);
 
-let DATI={},db=null,ioAdmin=false,sel=null,tab='citta',cmp=null,ordina=['n',1],cercaP='',imp=null,impMsg='',provF='';
+let DATI={},db=null,ioAdmin=false,puoCaricare=false,sel=null,tab='citta',cmp=null,ordina=['n',1],cercaP='',imp=null,impMsg='',provF='';
 const giornoT=d=>{const [a,m,g]=String(d).split('-');return g+'/'+m+'/'+a};
 const giorniDa=q=>Math.max(0,Math.floor((Date.now()-Date.parse(q))/864e5));
 const eta=q=>{const g=giorniDa(q);return g===0?'oggi':g===1?'ieri':g+' giorni fa'};
@@ -254,7 +254,7 @@ function diffHtml(ora,prima,g){const A=new Map(prima.map(r=>[r.n.toLowerCase(),r
   const li=(t,l,f)=>'<h3>'+t+' ('+l.length+')</h3>'+(l.length?'<ul>'+l.map(f).join('')+'</ul>':'<p class="muted">Nessuno</p>'),riga=r=>'<li>'+nomeBL(r.n)+' <span class="muted">'+esc(r.m)+' · liv. '+esc(r.l)+'</span></li>';
   return '<div class="diff"><p class="muted">Confronto con il '+giornoT(g)+': '+prima.length+' abitanti allora, '+ora.length+' nell’ultimo censimento.</p>'+li('Arrivati',nuovi,riga)+li('Non più residenti',via,riga)+li('Hanno cambiato mestiere o campi',mut,([r,c])=>'<li>'+nomeBL(r.n)+' <span class="muted">'+esc(c.join(' · '))+'</span></li>')+'</div>'}
 function renderCitta(){
-  if(!sel)return '<div class="empty">Tocca una città sulla mappa. Le città accese hanno già un censimento; per aggiungerne altre vai in <b>Carica</b>.</div>';
+  if(!sel)return '<div class="empty">Tocca una città sulla mappa. Le città accese hanno già un censimento'+(puoCaricare?'; per aggiungerne altre vai in <b>Carica</b>':'')+'.</div>';
   const t=G.t[sel],d=DATI[sel];let h='<div class="ttl"><img src="'+STEMMA(t[2])+'" alt=""><div><h2>'+esc(t[0])+'</h2><span class="muted">'+esc(provDi(sel))+'</span></div></div>';
   if(!d)return h+'<div class="empty" style="margin-top:12px">Nessun censimento. Serve un personaggio che si trovi in questa città e prema il segnalibro.</div>';
   const l=d.abitanti,v=l.filter(VOCE[voce][2]),max=Math.max(1,...VOCI.slice(1).map(x=>conta(l,x[0])));
@@ -264,7 +264,7 @@ function renderCitta(){
   const altri=d.giorni.filter(g=>g.id!==d.id);
   h+='<h3>Censimenti precedenti</h3>'+(altri.length?'<div class="row"><select class="tsel" id="cg" aria-label="Censimento da confrontare"><option value="">Confronta con…</option>'+altri.map(g=>'<option value="'+g.id+'"'+(cmp&&cmp.id===g.id?' selected':'')+'>'+giornoT(g.giorno)+' ('+g.n+' abitanti)</option>').join('')+'</select></div>':'<p class="muted">Con un secondo censimento in un altro giorno qui vedrai chi è arrivato, chi non c’è più e chi ha cambiato mestiere.</p>');
   if(cmp)h+=diffHtml(l,cmp.abitanti,cmp.giorno);
-  if(ioAdmin||d.mio)h+='<p style="margin-top:18px"><button class="btn sm" id="eli" type="button">🗑 Elimina l’ultimo censimento</button></p>';
+  if(puoCaricare&&(ioAdmin||d.mio))h+='<p style="margin-top:18px"><button class="btn sm" id="eli" type="button">🗑 Elimina l’ultimo censimento</button></p>';
   return h}
 function renderElenco(){const pr=[...new Set(Object.keys(DATI).map(provDi))].sort((a,b)=>a.localeCompare(b));if(provF&&!pr.includes(provF))provF='';
   const r=Object.keys(DATI).filter(id=>!provF||provDi(id)===provF).map(id=>({id,...valore(DATI[id])})).sort((a,b)=>(modo==='perc'?b.p-a.p:b.n-a.n)||G.t[a.id][0].localeCompare(G.t[b.id][0]));
@@ -358,7 +358,7 @@ if(session&&window.VP_SCADUTO&&await VP_SCADUTO(db))return gate('⏳ Accesso sca
 if(!session)return gate('Accedi prima dal pannello con Discord, poi torna qui.'+torna);
 const mp=await db.rpc('miei_permessi'),io=mp.data&&mp.data[0];
 if(mp.error||!io||!(io.admin||(io.permessi||[]).includes('censimento')))return gate('Il tuo account non ha il permesso per questa pagina.'+torna);
-ioAdmin=!!io.admin;window.VP_RICORDA&&VP_RICORDA(ioAdmin);
+ioAdmin=!!io.admin;puoCaricare=ioAdmin||(io.permessi||[]).includes('censimento_carica');if(!puoCaricare)document.querySelector('.tabs [data-t=carica]').remove();window.VP_RICORDA&&VP_RICORDA(ioAdmin);
 el('gate').classList.add('nascosto');map.invalidateSize();render();
 if(window.VP_BL&&(io.admin||(io.permessi||[]).includes('blacklist')))await VP_BL.carica(db).catch(()=>false);
 await carica();
