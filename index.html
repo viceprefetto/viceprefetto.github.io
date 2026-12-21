@@ -903,11 +903,13 @@ function leggiResoconti(testo) {
       if (!r || r === '-' || r === '//') return;
       if (attuale) sez[attuale].push(r); else intro.push(r);
     });
+    // la lista può essere divisa in gruppi: i titoletti non sono cittadini
+    if (sez.lista) sez.lista = sez.lista.filter(r => !/^(Residenti|Non residenti|Residenza sconosciuta)\s*\(\d+\)$/i.test(r));
     const voci = [], visti = new Set();
     (sez.lista || []).forEach(r => {
       const n = nomeCittadino(r); if (!n || visti.has(n.toLowerCase())) return;
       visti.add(n.toLowerCase());
-      voci.push({ tipo: 'cittadino', nome: n, dettaglio: r.slice(r.indexOf(n) + n.length).replace(/^\s*,\s*/, '').trim() });
+      voci.push({ tipo: 'cittadino', nome: n, dettaglio: r.slice(r.indexOf(n) + n.length).replace(/^\s*,\s*/, '').replace(/\s*—\s*(residente a .*|residenza altrove)$/i, '').trim() });
     });
     (sez.furtivo || []).forEach(r => { if (!visti.has(r.toLowerCase())) { visti.add(r.toLowerCase()); voci.push({ tipo: 'cittadino', nome: r, dettaglio: 'presente con furtivo' }); } });
     (sez.eserciti || []).filter(r => /^Esercito\s+/i.test(r)).forEach(r => voci.push({ tipo: 'esercito', nome: nomeGruppo(r), dettaglio: r.slice(nomeGruppo(r).length).replace(/^\s*-\s*/, '') }));
