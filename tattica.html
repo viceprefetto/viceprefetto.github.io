@@ -106,6 +106,8 @@ aside{background:var(--panel);border-left:1px solid var(--line);display:flex;fle
 .sten.sel .fl{filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 2px #fff) drop-shadow(0 0 3px #fff)}
 .uw:has(>.uw>.sten)>.piu{right:auto;left:20px;top:-10px;min-width:18px;height:18px;font:800 10.5px/14px "Source Sans 3",sans-serif;padding:0 3px}
 .leaflet-container.lontano .sten.mini .nm{display:none}
+#scelta{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);z-index:1200;display:none;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;max-width:min(92%,560px);box-sizing:border-box;background:rgba(31,22,10,.96);border:1px solid var(--gold);border-radius:12px;padding:9px 12px;color:var(--ink);font-weight:600;box-shadow:0 4px 16px rgba(0,0,0,.6)}
+.leaflet-marker-draggable{cursor:grab}.leaflet-marker-draggable *{cursor:inherit!important}.leaflet-dragging .leaflet-marker-draggable{cursor:grabbing}
 .notaT{width:100%;box-sizing:border-box;min-height:46vh;background:#140e05;border:1px solid var(--line);border-radius:10px;padding:10px;color:var(--ink);font:16px/1.45 "Source Sans 3",sans-serif;resize:vertical}
 .nota{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:6px}
 .viagg .o.pin{border-radius:50% 50% 50% 5px}
@@ -240,7 +242,7 @@ html.mob .top,html.mob aside,html.mob .maniglia,html.mob .leaflet-control-zoom,h
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/sessione.js?v=2"></script>
 <script src="/blacklist.js?v=1"></script>
-<script src="/lingua.js?v=5"></script>
+<script src="/lingua.js?v=6"></script>
 <script>try{var mq=matchMedia('(pointer:coarse)').matches,sw=Math.min(screen.width,screen.height);if(mq&&sw<820){var d=document.documentElement;d.classList.add('mob');var k=innerWidth/sw;if(k>1.3)d.style.setProperty('--uiz',Math.min(k,3).toFixed(2))}}catch(e){}</script>
 </head>
 <body>
@@ -269,6 +271,7 @@ html.mob .top,html.mob aside,html.mob .maniglia,html.mob .leaflet-control-zoom,h
   </div>
   <button class="maniglia" id="maniglia" type="button">▲ Apri il pannello</button>
   <div class="barraR nascosto" id="barraR" role="toolbar" aria-label="Disegno della rotta"><span id="brT"></span><span class="row" style="gap:6px"><button class="btn sm" id="brU" type="button">↶ Annulla punto</button><button class="btn sm" id="brK" type="button">⟳ Chiudi il giro</button><button class="btn sm pri" id="brF" type="button">✓ Fine</button></span></div>
+  <div id="scelta" role="status"></div>
   <datalist id="armi"><option value="Spada"><option value="Bastone"><option value="Nessuna"></datalist><datalist id="tipiNave"></datalist>
   <div class="hint" id="hint"><span id="hintT"></span> <button class="btn sm" id="hintX">Annulla</button></div>
 </div>
@@ -578,9 +581,35 @@ function posaGruppi(grp){
       list=[{H:h.H,g:h.g,z:h.z,html:'<div class="uw">'+h.html+'<span class="piu" title="'+esc(tutti.map(x=>x.nome).join('\n'))+'">+'+(tutti.length-1)+'</span></div>',clic:()=>{apertiNodi.add(n);drawUnits()}}]}
     else if(tutti.length>1)list=tutti.concat([{H:20,g:gU,z:1000,html:'<div class="raggr">▲ Raggruppa</div>',clic:()=>{apertiNodi.delete(n);drawUnits()}}]);
     let top=-list[0].H/2;
-    for(const it of list){L.marker(llk(n),{zIndexOffset:it.z,icon:L.divIcon({className:'',html:it.html,iconSize:null,iconAnchor:[-12,-top]})}).on('click',it.clic).addTo(it.g);top+=it.H+4}}}
+    for(const it of list){const m=L.marker(llk(n),{zIndexOffset:it.z,icon:L.divIcon({className:'',html:it.html,iconSize:null,iconAnchor:[-12,-top]}),draggable:!!it.tr,autoPan:!!it.tr}).on('click',it.clic).addTo(it.g);if(it.tr)rendiTrascinabile(m,it.tr);top+=it.H+4}}}
 function clicUnita(id,eraAperta){if(eraAperta){chiusi.add(id);if(sel===id){sel=null;gX.clearLayers();render()}drawUnits()}else{chiusi.delete(id);selUnit(id)}}
-function drawUnits(){
+/* ── TRASCINARE: si tiene premuto un segno e lo si rilascia dove deve stare ──
+   Le proprie unità si spostano subito (con Annulla). Gli eserciti dell'elenco sono comuni a tutti: al rilascio si chiede conferma. */
+const gMira=L.layerGroup().addTo(map);let trascina=null,ridisegna=false,tScelta=null;
+function scelta(t,bott,ms){const e=document.getElementById('scelta');clearTimeout(tScelta);if(!t){e.style.display='none';e.innerHTML='';return}
+  e.innerHTML='<span>'+esc(t)+'</span>';for(const [n,fn] of bott||[]){const b=document.createElement('button');b.type='button';b.className='btn sm';b.textContent=n;b.onclick=()=>{scelta('');fn&&fn()};e.appendChild(b)}
+  e.style.display='flex';if(ms)tScelta=setTimeout(()=>scelta(''),ms)}
+/* punto della mappa sotto il dito o il mouse → nodo vicino, oppure casella per navi, luoghi e oggetti */
+function bersaglio(q,libera){const pt=map.latLngToContainerPoint(q);let id=null,d=libera?16:34;
+  for(const k in P){const m=map.latLngToContainerPoint(ll(k)),x=Math.hypot(m.x-pt.x,m.y-pt.y);if(x<d-(isC(k)?0:.01)){d=x;id=k}}
+  if(id)return{id};if(!libera)return null;const c=cella(q);return dentroG(c.x,c.y)?{c:[c.x,c.y]}:null}
+function rendiTrascinabile(m,tr){let q=null,b=null;
+  m.on('dragstart',()=>{trascina=tr;scelta('')});
+  m.on('drag',e=>{const o=e.originalEvent,p=o&&(o.touches&&o.touches[0]||o);if(!p||p.clientX==null)return;q=map.mouseEventToLatLng(p);b=bersaglio(q,tr.libera);gMira.clearLayers();
+    const ok=b&&(!tr.valido||tr.valido(b));if(b)L.circleMarker(b.id?ll(b.id):K(...b.c),{radius:15,color:ok?'#5fc27a':'#ff5b4a',weight:4,fill:true,fillColor:ok?'#5fc27a':'#ff5b4a',fillOpacity:.25,interactive:false}).addTo(gMira);
+    scelta(b?(ok?'→ '+(b.id?label(b.id):doveK('c'+b.c.join('_'))):tr.no):'Avvicinati a una città o a un nodo')});
+  m.on('dragend',()=>{trascina=null;gMira.clearLayers();scelta('');const ok=b&&(!tr.valido||tr.valido(b));drawUnits();ridisegna=false;
+    if(ok)tr.fine(b);else if(q)scelta(b?tr.no:'Non spostato: rilascialo su una città o su un nodo',[['OK']],5000)})}
+function trUnita(u){if(u._aut!==mioId)return null;return{libera:isLibera(u),no:'⚠️ Una nave può stare solo sull’acqua',valido:b=>!isNave(u)||isAcqua(...(b.id?[P[b.id][0],P[b.id][1]]:b.c)),
+  fine:b=>{const v=units.find(x=>x.id===u.id)||u,pr={pos:v.pos,posC:v.posC,dest:v.dest,destC:v.destC};if(!mettiU(v,'pos',b.id||null,b.c))return;
+    if(chiaveU(v,'pos')===chiaveU(v,'dest')){v.dest=null;v.destC=null}
+    const agg=()=>{save(v);drawUnits();if(sel===v.id)showRange(v);if(tab==='units'||tab==='node'||tab==='reinf')render()};agg();
+    scelta((v.nome||'Senza nome')+' → '+doveK(chiaveU(v,'pos')),[['↩ Annulla',()=>{Object.assign(v,pr);agg()}]],7000)}}}
+function trEse(e){return{fine:b=>{if(b.id===e._p.nodo)return;const p=e._p,oggi=p.stato==='vista'&&p.g===0,B=[];
+  if(!oggi)B.push(['📍 È qui',()=>modEse(e.id,{pos:b.id})]);
+  B.push(['❓ Penso sia qui',()=>modEse(e.id,{extra:{dest:b.id+'@'+new Date().toISOString()}})],['Annulla']);
+  scelta(e.nome+' → '+label(b.id)+(oggi?' (visto oggi a '+label(p.nodo)+')':''),B)}}}
+function drawUnits(){if(trascina){ridisegna=true;return}
   gU.clearLayers();const grp={};
   for(const u of units){const ku=chiaveU(u,'pos');if(!ku)continue;
     const full=(map.getZoom()-ZO>=6.5&&!chiusi.has(u.id))||sel===u.id,cu=colU(u);
@@ -598,7 +627,7 @@ function drawUnits(){
     else{const q=ti==='Gruppo armato'?' quad':'';W=H=full?(q?66:70):(q?40:42);
       html=!full?'<div class="tondo mini'+q+' '+lat+'" style="'+tinta(cu)+'" title="'+tit+'"><span class="s">'+esc(soldatiU(u))+'</span><span class="n">'+esc(u.nome||'?')+'</span></div>':'<div class="tondo'+q+' '+lat+sl+'" style="'+tinta(cu)+'" title="'+tit+'"><span class="top">'+(+u.stelle?'<span class="stars">'+'★'.repeat(+u.stelle)+'</span>':'')+'</span><span class="s">'+esc(soldatiU(u))+'</span><span class="n">'+esc(u.nome||'Senza nome')+'</span><span class="st">'+esc(u.stato)+'</span></div>';
       html=conBand(html,u.bandiera,!full)}
-    (grp[ku]=grp[ku]||[]).push({H,html,g:gU,z:1000,sel:sel===u.id,nome:u.nome||'Senza nome',clic:()=>clicUnita(u.id,full)});
+    (grp[ku]=grp[ku]||[]).push({H,html,g:gU,z:1000,sel:sel===u.id,nome:u.nome||'Senza nome',clic:()=>clicUnita(u.id,full),tr:trUnita(u)});
     L.circleMarker(llk(ku),{radius:10,color:cu,weight:4,fill:true,fillColor:cu,fillOpacity:.35,interactive:false}).addTo(gU);
     const e=eta(u);if(e)L.polyline(e.pl||e.p.map(ll),{color:cu,weight:3,dashArray:'6 6',opacity:.9,interactive:false}).addTo(gU);
   }
@@ -1083,12 +1112,12 @@ function drawEse(grp){gE.clearLayers();if(!map.hasLayer(gE))return;const per={};
       const tit=esc(e.nome+(e.comandante?' · Comandante: '+e.comandante:'')+' · '+(LATI_E[e.lato]||'Non so')+' · '+p.info);
       const num=(e.extra&&e.extra.soldati)||contaC(COMP[e.id])||'';
       const html=stendardo({col:cu,band:bi,nome:e.nome||'Senza nome',num,full,pre:p.stato==='presunta',vec:!!p.vecchio,sel:eseAperto===e.id,tit,dt:p.d||'',ass:p.stato==='manuale',st:p.stato==='presunta'&&full?'Presunto ?':''});
-      (grp[n]=grp[n]||[]).push({H:altST(full),html,g:gE,z:950,sel:eseAperto===e.id,nome:e.nome||'Senza nome',clic:()=>{eseNodo=n;eseAperto=e.id;setTab('ese');drawUnits()}})}}drawIpo(grp,full)}
+      (grp[n]=grp[n]||[]).push({H:altST(full),html,g:gE,z:950,sel:eseAperto===e.id,nome:e.nome||'Senza nome',tr:trEse(e),clic:()=>{eseNodo=n;eseAperto=e.id;setTab('ese');drawUnits()}})}}drawIpo(grp,full)}
 /* tondo tratteggiato nel posto presunto, unito con una linea a quello certo */
 function drawIpo(grp,full){for(const e of ESE){const i=e._i;if(!i||i.nodo===e._p.nodo)continue;const cu=colE(e);
   if(e._p.nodo&&P[e._p.nodo])L.polyline([ll(e._p.nodo),ll(i.nodo)],{color:cu,weight:3,dashArray:'3 8',opacity:.9,interactive:false}).addTo(gE);
   const tit=esc(e.nome+' · Forse a '+label(i.nodo)+' (ipotesi del '+i.d+')');
-  (grp[i.nodo]=grp[i.nodo]||[]).push({H:altST(full),g:gE,z:940,sel:eseAperto===e.id,nome:(e.nome||'Senza nome')+' (forse)',clic:()=>{eseNodo=null;eseAperto=e.id;setTab('ese');drawUnits()},
+  (grp[i.nodo]=grp[i.nodo]||[]).push({H:altST(full),g:gE,z:940,sel:eseAperto===e.id,nome:(e.nome||'Senza nome')+' (forse)',tr:{fine:b=>{if(b.id===i.nodo)return;const pr=e.extra.dest;modEse(e.id,{extra:{dest:b.id===e._p.nodo?null:b.id+'@'+new Date().toISOString()}});scelta(e.nome+' (forse) → '+label(b.id),[['↩ Annulla',()=>modEse(e.id,{extra:{dest:pr}})]],7000)}},clic:()=>{eseNodo=null;eseAperto=e.id;setTab('ese');drawUnits()},
     html:stendardo({col:cu,segno:'❓',nome:e.nome||'?',full,pre:true,sel:eseAperto===e.id,tit,dt:i.d+'?',ass:true})})}}
 /* lance e persone degli eserciti dell'elenco: comuni a tutti, come il resto dell'elenco */
 let COMP={};const COMPS=new Set();
