@@ -91,6 +91,20 @@ aside{background:var(--panel);border-left:1px solid var(--line);display:flex;fle
 .viagg .o{width:40px;height:40px;border-radius:50%;border:3px solid var(--neu);display:flex;align-items:center;justify-content:center;font-size:24px;line-height:1;box-sizing:border-box}
 .viagg .nm{margin-top:2px;font:700 10.5px/1.2 "Source Sans 3",sans-serif;color:var(--ink);background:rgba(31,22,10,.9);border-radius:6px;padding:0 5px;max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 1px 2px #000}
 .viagg.mini .o{width:30px;height:30px;font-size:17px}
+.viagg .o.pin{border-radius:50% 50% 50% 5px}
+.viagg .o.rombo{border-radius:7px;transform:rotate(45deg) scale(.86)}.viagg .o.rombo>span{transform:rotate(-45deg)}
+.tondo.nave{border-radius:9px 9px 50% 50%/9px 9px 42% 42%}
+.comp{border:1px solid var(--line);border-radius:10px;padding:10px;display:grid;gap:8px;background:rgba(0,0,0,.18)}
+.comp details{border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.comp summary{cursor:pointer;font-weight:700;color:var(--gold);min-height:28px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.comp .pr,.comp .vr{display:grid;gap:4px;align-items:center;margin-top:5px}
+.comp .pr{grid-template-columns:minmax(0,1.6fr) minmax(0,1.1fr) 34px 46px 30px}.comp .vr{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) 30px}
+.comp .pr input,.comp .vr input{min-height:34px;padding:4px 7px;font-size:15px;min-width:0;width:100%;box-sizing:border-box}
+.comp .pr .sc{display:flex;align-items:center;justify-content:center;font-size:17px;cursor:pointer;opacity:.35;filter:grayscale(1)}.comp .pr .sc.on{opacity:1;filter:none}
+.comp .pr .sc input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}.comp .pr .sc:focus-within{outline:2px solid var(--gold);border-radius:6px}
+.comp .pr input::-webkit-calendar-picker-indicator{display:none!important}
+.comp .x{background:none;border:0;color:#ffb3a8;font-size:16px;cursor:pointer;min-height:30px;padding:0}
+.comp .tit{font-size:11px;color:var(--mute);margin-top:4px}
 .viagg.sel .o{outline:2px solid #fff;outline-offset:2px}
 .tag{background:#3a2a12;border-radius:4px;padding:0 4px;font-size:10px}
 .stars{color:var(--gold);letter-spacing:1px;font-size:11px}
@@ -209,7 +223,7 @@ html.mob .top,html.mob aside,html.mob .maniglia,html.mob .leaflet-control-zoom,h
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/sessione.js?v=2"></script>
 <script src="/blacklist.js?v=1"></script>
-<script src="/lingua.js?v=2"></script>
+<script src="/lingua.js?v=3"></script>
 <script>try{var mq=matchMedia('(pointer:coarse)').matches,sw=Math.min(screen.width,screen.height);if(mq&&sw<820){var d=document.documentElement;d.classList.add('mob');var k=innerWidth/sw;if(k>1.3)d.style.setProperty('--uiz',Math.min(k,3).toFixed(2))}}catch(e){}</script>
 </head>
 <body>
@@ -238,6 +252,7 @@ html.mob .top,html.mob aside,html.mob .maniglia,html.mob .leaflet-control-zoom,h
   </div>
   <button class="maniglia" id="maniglia" type="button">▲ Apri il pannello</button>
   <div class="barraR nascosto" id="barraR" role="toolbar" aria-label="Disegno della rotta"><span id="brT"></span><span class="row" style="gap:6px"><button class="btn sm" id="brU" type="button">↶ Annulla punto</button><button class="btn sm" id="brK" type="button">⟳ Chiudi il giro</button><button class="btn sm pri" id="brF" type="button">✓ Fine</button></span></div>
+  <datalist id="armi"><option value="Spada"><option value="Bastone"><option value="Nessuna"></datalist><datalist id="tipiNave"></datalist>
   <div class="hint" id="hint"><span id="hintT"></span> <button class="btn sm" id="hintX">Annulla</button></div>
 </div>
 <aside>
@@ -272,12 +287,17 @@ const chiave=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCas
 const RES={1:'Foresta',2:'Lago',3:'Frutteto'};
 const RIS={"p":[["Approdo naturale","#9fc9e0",[860,1312,1310,1306,1305,1304,1303,1301,1300,1299,1298,1297,1296,1295,1294,1293,1292,1291,1290,1289,1288,1388,1387,1386,1385,1384,1383,1382,1381,1380,1379,1378,1283,1284,1285,691,2617,2612,2609,2658,2667,2668,1027,2566,2463,2469,2568,1066,1416,1417,1421,48,2801,31,33,176,182,183,879,2544,1277,1425,1302,66,325,770,778,791,2804,2638,2634,2635,2631,2630,2627,2626,2625,2623,2622,2621,2636,623,2611,2661,952,472,2479,2480,2482,2492,743,448,2494,2495,837,956,1218,399,359,464,356,786,785,100,391,59,2711,386,1055,132,187,833,2727,902,906,912,651,915,914,913,2594,869,2589,898,1159,2596,805,807,803,811,598,597,2599,593,293,949,947,277,936,938,567,2778,2779,1144,1150,1345,1347,1349,43,38,458,557,550,549,271,843,759,761,932,2781,1064,2683]],["Porto di pesca","#5aa0c8",[976,1287,1377,609,1026,1762,1838,1325,1420,1412,328,155,2772,246,2672,510,526,162,188,258,257,584,390,908,248,1335,1000,551,733,625,568,683,2501]],["Porto commerciale","#2f6fb0",[571,793,816,1216,1018,698,692,611,606,603,1024,731,729,727,716,85,32,42,157,149,147,885,449,1274,744,270,1110,650,1050,1391,406,996,989,987,469,471,459,445,233,494,1154,1161,836,537,767,771,535,385,58,28,44,1319,71,131,242,2579,903,1361,905,911,870,889,1156,599,378,244,294,933,264,675,566,937,939,578,797,852,1348,1186,1011,314,1423]],["Porto militare","#1d3f8f",[2721,951,966,1249,719,820,957,2502,1314,2524,1763,622,1407,1405,2657,1436,2499,1016,1059,1323,1056,1054,1415,218,47,326,67,56,4,1357,690,576,121,285,315,311,364,172,394,222,1052,769,777,792,1158,409,398,762,831,758,1020,648,1079,1069,355,259,96,101,99,317,868,897,808,804,812,594,591,292,948,935,931,942,1132,1134,1209,1228,1201,1203,1143,1145,1350,78,34,1166,705]]],"m":[["Ferro","#6b7a8f",[958,965,1245,1248,821,658,656,570,1217,2523,2503,872,1038,2656,1422,1064,1176,1318,1049,835,689,48,66,823,399,359,221,1015,55,770,1086,1075,339,1107,780,334,116,100,1102,1118,1122,316,387,110,73,151,185,419,130,495,134,209,82,14,200,191,904,910,886,869,896,1157,1171,717,805,598,597,593,308,284,363,247,249,243,934,947,263,674,787,851,946,1336,1342,1137,1214,1227,1207,1204,1152,1352,1182,984,1190,693,608,429,156,436,619,1006,1008,538,985,473,456,448,411,745,562,511,528,552,228,226,33,2617,2618,740,741,579,682,1025,1032,408,486,485,638]],["Oro","#e6c200",[968,952,1239,720,861,574,548,1355,2327,1394,1315,688,1036,623,1406,1435,1424,2809,1316,1320,837,577,879,120,328,325,410,464,466,461,356,667,768,1082,1078,1092,345,778,171,260,162,89,86,3,801,1115,1108,318,312,1124,104,36,184,150,381,132,153,140,63,10,23,1055,206,193,907,1360,871,888,1173,1169,536,451,809,592,330,251,291,245,265,272,930,564,938,847,567,855,1135,1212,1231,1195,1206,1148,1344,1349,2152,818,1180,1188,695,980,607,615,160,423,443,1004,543,542,68,493,468,753,307,561,527,236,549,2601,732,569,2821,2742,1030,489,649]],["Pietra","#b8b8b8",[1223,956,954,1241,794,859,572,664,2329,874,1043,2604,1414,1062,1058,2808,843,2789,1421,1356,884,123,215,974,2672,617,2501,396,407,405,278,2,791,353,1084,1090,1070,776,95,7,258,532,507,2731,1095,1112,1105,800,314,1126,391,59,106,29,25,146,138,19,197,203,373,173,174,867,899,898,1162,1167,813,811,361,252,293,297,255,267,189,932,670,943,796,853,1331,1332,1141,1208,1229,1197,1200,1144,2284,1271,77,1185,1187,1192,697,610,158,427,1010,441,70,540,986,472,446,453,750,748,743,515,513,232,557,2671,728,722,677,714,1023,467,634,627]],["Sale","#ffffff",[1334,1429,1430,1160,1425,172,1345,1428,1035]],["Argilla","#c0703a",[662,1328,881,1302,217,825,1392,1402,1040,1308,775,122,1073,534,1101,1119,589,310,125,57,142,421,16,241,8,198,1174,190,912,169,165,865,1155,807,596,295,668,856,1339,1210,1238,1146,2567,1347,38,1270,982,604,545,455,320,555,735,678,1027,164,395,488]]],"x":[["Olive","#c77dff",[1224,1249,953,957,955,876,1153,1151,1143,1145,939,937,931,933,935,948,292,296,288,285,309,311,315,317,588,591,594,599]],["Uva","#c77dff",[666,1018,698,1211,1215,1361,868,771,354,767,155,157,149,147,64,62,37,20]],["Orzo","#c77dff",[836,762,760,758,1045,1050,1052,1423,1317,1323,1319,1059,1056,1063,1054,1061]],["Capre","#c77dff",[781,313,331,166,168,186,143,420,346]],["Arazzi","#c77dff",[1224,1249,969,1244,1221,1357,449,690,556,744,754,324,459,492,494,306,135,127,131,152,133,11,4,56,85,121,119,124,576,114,1,6,9,880,742,705,701,710,831,827,885,539,474,541,404,445,447]],["Olio d'oliva","#c77dff",[1224,1249,953,957,955,876,1151,1143,1145,939,937,931,933,935,948,292,296,288,285,309,311,315,317,588,591,594,599]],["Whisky scozzese","#c77dff",[836,762,760,758,1045,1050]],["Whisky irlandese","#c77dff",[1317,1323,1319,1059,1056,1063,1054,1061]],["Pecore da latte","#c77dff",[1354,665,953,961,824,1037,1033,1151,533,887,895,1168,1087,1083,1120,1123,1127,1125]],["Prosciutto di Parma","#c77dff",[846,850,848]],["Prosciutto di Bayonne","#c77dff",[1083,1081,1085,1091,1079]],["Prosciutto iberico","#c77dff",[505,475,537,535,718,508,533]],["Prosciutto della Foresta Nera","#c77dff",[449,324,306,454,445,457]],["Sidro","#c77dff",[96,94,99,101,259,90,78,39,394,398,409,406]],["Vino di Borgogna","#c77dff",[64,62,37]],["Vino di Bordeaux","#c77dff",[771,354,767]],["Champagne","#c77dff",[20]],["Vino toscano","#c77dff",[1215]],["Vino Porto","#c77dff",[868]],["Vino Tokaji","#c77dff",[1018,698]],["Vino Rioja","#c77dff",[1361]],["Vino Retsina","#c77dff",[666]],["Yogurt","#c77dff",[1354,665,953,961,824,1037]],["Formaggio vaccino","#c77dff",[1354,665,953,961,824,1314,1037,1031,1033,683,1189,1186,233,1151,1147,450,718,508,533,903,887,895,1156,1168,1087,1083,781,313,331,166,168,186,143,420,1120,1123,1127,1125,74,225,235,41,229,553,237,563,749,603,614,64,556,744,754,152,133,114,1,6,9,880,742,394,406,465,648]],["Formaggio di capra","#c77dff",[781,313,331,166,168,186,143,420]],["Formaggio di pecora","#c77dff",[1354,665,953,961,824,1037,1031,1033,1151,533,887,895,1168,1087,1083,1120,1123,1127,1125]],["Vino d'Angiò","#c77dff",[155,157,149,147]]]};
 const RISN={};for(const g of ['p','m','x'])RIS[g].forEach((r,i)=>r[2].forEach(id=>{(RISN[id]=RISN[id]||[]).push([g,i])}));
-const TYPES=['Esercito','Lancia','Gruppo armato','Personaggio'];
-const TIPO_NOME={'Esercito':'Esercito','Lancia':'Reggimento','Gruppo armato':'Gruppo','Personaggio':'Singolo'};
+const TYPES=['Esercito','Lancia','Gruppo armato','Personaggio','Nave','Luogo','Oggetto libero'];
+const TIPO_NOME={'Esercito':'Esercito','Lancia':'Reggimento','Gruppo armato':'Gruppo','Personaggio':'Singolo','Nave':'⛵ Nave','Luogo':'📍 Luogo','Oggetto libero':'🔷 Oggetto libero'};
 const tipoN=t=>TIPO_NOME[t]||t||'Esercito';
 let ultimoTipo='Esercito';
+document.getElementById('tipiNave').innerHTML=['Cocca','Cocca da guerra','Caracca','Caracca da guerra','Holk','Holk da guerra','Genovese','Genovese da guerra','Snigge'].map(x=>'<option value="'+x+'">').join('');
 const optTipo=v=>TYPES.map(x=>'<option value="'+x+'"'+(x===v?' selected':'')+'>'+TIPO_NOME[x]+'</option>').join('');
 const STATI=['Fermo','In marcia','Concentrazione','Dentro le mura','In ritirata'];
+const STATI_NAVE=['In navigazione','In porto','In pattuglia','All’ancora','In costruzione'];
+const ICONE={'Luogo':['📍','🏰','⛺','⚓','⛏️','🏛️','🌉','⚔️','🚫','👁️','🏠','⛪'],'Oggetto libero':['🔷','📦','💰','🍞','⚔️','🛡️','🐎','💎','📜','🔥','❗','❓']};
+const isNave=u=>u.tipo==='Nave',isCosa=u=>u.tipo==='Luogo'||u.tipo==='Oggetto libero',isLibera=u=>isNave(u)||isCosa(u);
+const statiDi=u=>isNave(u)?STATI_NAVE:STATI;
 const LATI={ally:'Alleato',foe:'Nemico',neu:'Neutrale'};
 const DAYC=['#5fc27a','#e8bf6a','#e8893a','#c9564a'];
 const REGNOC=['#8f3a2c','#a8873a','#5f8a3a','#3a6f8f','#7a3f8f','#8f5a2c','#3a8f7a','#5a5f9f','#9f4a6a','#6f8f3a'];
@@ -490,7 +510,33 @@ try{const v=JSON.parse(localStorage.getItem('tattica_viaggio')||'{}');if(v.j==2|
 try{const r=JSON.parse(localStorage.getItem('tattica_itin')||'null');if(r&&typeof r==='object')route={a:P[r.a]?String(r.a):null,b:P[r.b]?String(r.b):null,soste:(Array.isArray(r.soste)?r.soste:[]).filter(x=>x&&P[x.id]).map(x=>({id:String(x.id),g:Math.max(0,Math.min(30,Math.floor(+x.g)||0))}))}}catch(e){}
 const uid=()=>(Date.now().toString(36)+Math.random().toString(36).slice(2,8)).replace(/[^a-z0-9]/g,'');
 function jumps(u){return +u.salti||(u.tipo==='Personaggio'?(u.abbo?3:2):2)}
-function eta(u){if(!u.pos||!u.dest)return null;const p=path(u.pos,u.dest);if(!p)return null;const j=p.length-1;return{j,days:Math.ceil(j/jumps(u)),p}}
+/* navi, luoghi e oggetti possono stare anche su una casella qualsiasi (posC/destC = [da sinistra, dall'alto]); le altre unità solo sui nodi */
+const casella=c=>Array.isArray(c)&&c.length===2&&Number.isFinite(+c[0])&&Number.isFinite(+c[1])&&dentroG(+c[0],+c[1])?[Math.round(+c[0]),Math.round(+c[1])]:null;
+const NODO_IN={};for(const k in P){const q=P[k][0]+'|'+P[k][1];if(!NODO_IN[q]||G.t[k])NODO_IN[q]=k}
+function chiaveU(u,k){if(u[k]&&P[u[k]])return String(u[k]);const c=isLibera(u)?casella(u[k+'C']):null;return c?'c'+c[0]+'_'+c[1]:null}
+const xyk=k=>k[0]==='c'?k.slice(1).split('_').map(Number):[P[k][0],P[k][1]];
+const llk=k=>k[0]==='c'?K(...xyk(k)):ll(k);
+const doveK=k=>!k?'':k[0]==='c'?(isAcqua(...xyk(k))&&!isFiume(...xyk(k))?'mare ':'casella ')+xyk(k).join('|'):label(k);
+/* mette l'unità nel punto toccato; false se lì non può stare */
+function mettiU(u,k,id,c){if(!id&&c)id=NODO_IN[c.join('|')]||null;const q=id?[P[id][0],P[id][1]]:c;
+  if(!id&&!isLibera(u))return false;if(isNave(u)&&!isAcqua(...q)){setHint('⚠️ Una nave può stare solo sull’acqua: tocca il mare, un fiume o un porto');return false}
+  u[k]=id||null;u[k+'C']=id?null:c;return true}
+const VIE=new Map();
+function viaMare(a,b){const k=a+'>'+b;if(!VIE.has(k)){if(VIE.size>60)VIE.clear();const c=percorsoAcqua(xyk(a),xyk(b));VIE.set(k,c?{j:c.length-1,pl:puntiChiave(c).map(p=>K(...p))}:null)}return VIE.get(k)}
+/* composizione: lance (nome, capo, persone) e persone fuori dalle lance; di ogni persona nome, arma, scudo e punti vita */
+const tx=(v,n)=>String(v==null||typeof v==='object'?'':v).slice(0,n);
+const normP=l=>(Array.isArray(l)?l:[]).slice(0,200).filter(x=>x&&typeof x==='object').map(x=>({n:tx(x.n,60),a:tx(x.a,30),s:!!x.s,v:tx(x.v,6)}));
+function normC(c){c=c&&typeof c==='object'?c:{};return{lance:(Array.isArray(c.lance)?c.lance:[]).slice(0,40).filter(x=>x&&typeof x==='object').map(x=>({n:tx(x.n,60),capo:tx(x.capo,60),p:normP(x.p)})),p:normP(c.p)}}
+const contaC=c=>c?c.lance.reduce((t,l)=>t+l.p.length,0)+c.p.length:0;
+const haLance=u=>(u.tipo||'Esercito')==='Esercito';
+const personeU=u=>u.comp?(haLance(u)?contaC(u.comp):u.comp.p.length):0;
+const soldatiU=u=>u.soldati||personeU(u)||'?';
+const testoC=(c,lance)=>[lance&&c.lance.length?(c.lance.length===1?'1 lancia':c.lance.length+' lance'):'',(lance?contaC(c):c.p.length)?((lance?contaC(c):c.p.length)===1?'1 persona':(lance?contaC(c):c.p.length)+' persone'):''].filter(Boolean).join(' · ');
+const valoriU=u=>Array.isArray(u.valori)?u.valori:[];
+const iconaU=u=>(ICONE[u.tipo]||[]).includes(u.icona)?u.icona:(ICONE[u.tipo]||['📍'])[0];
+function eta(u){if(isCosa(u))return null;
+  if(isNave(u)){const a=chiaveU(u,'pos'),b=chiaveU(u,'dest');if(!a||!b||a===b)return null;const v=viaMare(a,b),n=Math.floor(+u.passo)||0;return v?{j:v.j,days:n>0?Math.ceil(v.j/n):null,pl:v.pl}:null}
+  if(!u.pos||!u.dest)return null;const p=path(u.pos,u.dest);if(!p)return null;const j=p.length-1;return{j,days:Math.ceil(j/jumps(u)),p}}
 const pedNodo=p=>p.citta?perChiave[chiave(p.citta)]:null;
 
 const LATOC={ally:'#2b9bff',foe:'#ff2d1f',neu:'#d0d0c4'};
@@ -509,24 +555,28 @@ function posaGruppi(grp){
       list=[{H:h.H,g:h.g,z:h.z,html:'<div class="uw">'+h.html+'<span class="piu" title="'+esc(tutti.map(x=>x.nome).join('\n'))+'">+'+(tutti.length-1)+'</span></div>',clic:()=>{apertiNodi.add(n);drawUnits()}}]}
     else if(tutti.length>1)list=tutti.concat([{H:20,g:gU,z:1000,html:'<div class="raggr">▲ Raggruppa</div>',clic:()=>{apertiNodi.delete(n);drawUnits()}}]);
     let top=-list[0].H/2;
-    for(const it of list){L.marker(ll(n),{zIndexOffset:it.z,icon:L.divIcon({className:'',html:it.html,iconSize:null,iconAnchor:[-12,-top]})}).on('click',it.clic).addTo(it.g);top+=it.H+4}}}
+    for(const it of list){L.marker(llk(n),{zIndexOffset:it.z,icon:L.divIcon({className:'',html:it.html,iconSize:null,iconAnchor:[-12,-top]})}).on('click',it.clic).addTo(it.g);top+=it.H+4}}}
 function clicUnita(id,eraAperta){if(eraAperta){chiusi.add(id);if(sel===id){sel=null;gX.clearLayers();render()}drawUnits()}else{chiusi.delete(id);selUnit(id)}}
 function drawUnits(){
   gU.clearLayers();const grp={};
-  for(const u of units){if(!u.pos||!P[u.pos])continue;
+  for(const u of units){const ku=chiaveU(u,'pos');if(!ku)continue;
     const full=(map.getZoom()-ZO>=6.5&&!chiusi.has(u.id))||sel===u.id,cu=colU(u);
-    const tit=esc((u.nome||'Senza nome')+(u.capo?' · Capo: '+u.capo:'')+' · '+(u.soldati||'?')+' soldati · '+u.stato+' · '+tipoN(u.tipo)+' · '+(LATI[u.lato]||''));
+    const tit=esc((u.nome||'Senza nome')+(u.capo?' · Capo: '+u.capo:'')+(isCosa(u)?' · '+tipoN(u.tipo)+valoriU(u).map(v=>' · '+v.k+': '+v.v).join('')+(u.note?' · '+u.note.slice(0,120):''):isNave(u)?' · '+(u.tipoNave||'Nave')+' · Equipaggio '+soldatiU(u)+' · '+u.stato+' · '+(LATI[u.lato]||''):' · '+soldatiU(u)+' soldati · '+u.stato+' · '+tipoN(u.tipo)+' · '+(LATI[u.lato]||'')));
     const ti=u.tipo||'Esercito',lat=esc(u.lato),sl=sel===u.id?' sel':'';let html,W,H;
-    if(ti==='Personaggio'){W=full?90:60;H=full?58:44;
+    if(isCosa(u)){W=full?90:60;H=full?58:44;
+      html='<div class="viagg'+(full?'':' mini')+sl+'" title="'+tit+'" style="width:'+W+'px"><div class="o '+(ti==='Luogo'?'pin':'rombo')+'" style="'+tinta(cu)+'"><span>'+iconaU(u)+'</span></div><span class="nm">'+esc(u.nome||'Senza nome')+'</span></div>'}
+    else if(isNave(u)){W=H=full?70:42;
+      html=conBand('<div class="tondo nave'+(full?'':' mini')+' '+lat+sl+'" style="'+tinta(cu)+'" title="'+tit+'"><span class="s">⛵</span><span class="n">'+esc(u.nome||'Nave')+'</span>'+(full?'<span class="st">'+esc(u.stato)+'</span>':'')+'</div>',u.bandiera,!full)}
+    else if(ti==='Personaggio'){W=full?90:60;H=full?58:44;
       html='<div class="viagg'+(full?'':' mini')+sl+'" title="'+tit+'" style="width:'+W+'px"><div class="o" style="'+tinta(cu)+'">🕵️</div><span class="nm">'+flag(u,12)+esc(u.nome||'Senza nome')+'</span></div>'}
     else if(ti==='Lancia'){W=130;H=full?46:18;
-      html=!full?'<div class="card mini '+lat+'" style="'+tinta(cu)+'" title="'+tit+'">'+flag(u,14)+'<b>'+esc((u.nome||'?').slice(0,14))+'</b> · '+esc(u.soldati||'?')+'</div>':'<div class="card '+lat+sl+'" style="'+tinta(cu)+'" title="'+tit+'"><b>'+flag(u,15)+esc(u.nome||'Senza nome')+'</b>'+(u.capo?'<div class="l">Capo: '+esc(u.capo)+'</div>':'')+'<div class="r"><span>'+esc(u.soldati||'?')+' soldati</span><span class="tag">'+esc(u.stato)+'</span></div><div class="r"><span class="l">'+esc(tipoN(ti))+' · '+esc(LATI[u.lato]||'')+'</span><span class="stars">'+'★'.repeat(+u.stelle||0)+'</span></div></div>'}
+      html=!full?'<div class="card mini '+lat+'" style="'+tinta(cu)+'" title="'+tit+'">'+flag(u,14)+'<b>'+esc((u.nome||'?').slice(0,14))+'</b> · '+esc(soldatiU(u))+'</div>':'<div class="card '+lat+sl+'" style="'+tinta(cu)+'" title="'+tit+'"><b>'+flag(u,15)+esc(u.nome||'Senza nome')+'</b>'+(u.capo?'<div class="l">Capo: '+esc(u.capo)+'</div>':'')+'<div class="r"><span>'+esc(soldatiU(u))+' soldati</span><span class="tag">'+esc(u.stato)+'</span></div><div class="r"><span class="l">'+esc(tipoN(ti))+' · '+esc(LATI[u.lato]||'')+'</span><span class="stars">'+'★'.repeat(+u.stelle||0)+'</span></div></div>'}
     else{const q=ti==='Gruppo armato'?' quad':'';W=H=full?(q?66:70):(q?40:42);
-      html=!full?'<div class="tondo mini'+q+' '+lat+'" style="'+tinta(cu)+'" title="'+tit+'"><span class="s">'+esc(u.soldati||'?')+'</span><span class="n">'+esc(u.nome||'?')+'</span></div>':'<div class="tondo'+q+' '+lat+sl+'" style="'+tinta(cu)+'" title="'+tit+'"><span class="top">'+(+u.stelle?'<span class="stars">'+'★'.repeat(+u.stelle)+'</span>':'')+'</span><span class="s">'+esc(u.soldati||'?')+'</span><span class="n">'+esc(u.nome||'Senza nome')+'</span><span class="st">'+esc(u.stato)+'</span></div>';
+      html=!full?'<div class="tondo mini'+q+' '+lat+'" style="'+tinta(cu)+'" title="'+tit+'"><span class="s">'+esc(soldatiU(u))+'</span><span class="n">'+esc(u.nome||'?')+'</span></div>':'<div class="tondo'+q+' '+lat+sl+'" style="'+tinta(cu)+'" title="'+tit+'"><span class="top">'+(+u.stelle?'<span class="stars">'+'★'.repeat(+u.stelle)+'</span>':'')+'</span><span class="s">'+esc(soldatiU(u))+'</span><span class="n">'+esc(u.nome||'Senza nome')+'</span><span class="st">'+esc(u.stato)+'</span></div>';
       html=conBand(html,u.bandiera,!full)}
-    (grp[u.pos]=grp[u.pos]||[]).push({H,html,g:gU,z:1000,sel:sel===u.id,nome:u.nome||'Senza nome',clic:()=>clicUnita(u.id,full)});
-    L.circleMarker(ll(u.pos),{radius:10,color:cu,weight:4,fill:true,fillColor:cu,fillOpacity:.35,interactive:false}).addTo(gU);
-    const e=eta(u);if(e)L.polyline(e.p.map(ll),{color:cu,weight:3,dashArray:'6 6',opacity:.9,interactive:false}).addTo(gU);
+    (grp[ku]=grp[ku]||[]).push({H,html,g:gU,z:1000,sel:sel===u.id,nome:u.nome||'Senza nome',clic:()=>clicUnita(u.id,full)});
+    L.circleMarker(llk(ku),{radius:10,color:cu,weight:4,fill:true,fillColor:cu,fillOpacity:.35,interactive:false}).addTo(gU);
+    const e=eta(u);if(e)L.polyline(e.pl||e.p.map(ll),{color:cu,weight:3,dashArray:'6 6',opacity:.9,interactive:false}).addTo(gU);
   }
   drawEse(grp);posaGruppi(grp);
 }
@@ -537,12 +587,12 @@ function drawPeds(){
     L.marker(ll(n),{zIndexOffset:900,icon:L.divIcon({className:'',html:'<div class="ped" title="'+esc(list.map(p=>p.nome).join(', '))+'" style="transform:translate(10px,-30px)">🕵️'+(list.length>1?'<sup style="font:700 11px sans-serif;color:#e8bf6a">'+list.length+'</sup>':'')+'</div>',iconSize:[0,0]})}).on('click',()=>{curNode=n;setTab('ped')}).addTo(gP)}
 }
 function showRange(u){
-  gX.clearLayers();if(!u||!u.pos)return;
+  gX.clearLayers();if(!u||!u.pos||isLibera(u))return;
   const {d}=bfs(u.pos),j=jumps(u);
   for(const id in d){const day=Math.ceil(d[id]/j);if(d[id]===0||day>3)continue;
     L.circleMarker(ll(id),{renderer:R,radius:G.t[id]?11:6,color:DAYC[day-1],weight:2.5,fillColor:DAYC[day-1],fillOpacity:.35,interactive:false}).addTo(gX)}
 }
-function selUnit(id){sel=id;const u=units.find(x=>x.id===id);showRange(u);drawUnits();setTab('units');if(u&&u.pos)map.panTo(ll(u.pos))}
+function selUnit(id){sel=id;const u=units.find(x=>x.id===id);showRange(u);drawUnits();setTab('units');const k=u&&chiaveU(u,'pos');if(k)map.panTo(llk(k))}
 function setHint(t){document.getElementById('hintT').textContent=t||'';document.getElementById('hint').style.display=t?'block':'none'}
 document.getElementById('hintX').addEventListener('click',()=>{mode=null;setHint('')});
 const APP=document.querySelector('.app'),MAN=document.getElementById('maniglia');
@@ -560,10 +610,12 @@ function nodeClick(id){if(rottaDis)return;drawCdp(id);
     if(k==='a'||k==='b'){route[k]=id;salvaItin();setTab('route');return}
     if(k==='ese'){eseAperto=+v;eseNodo=null;modEse(v,{pos:id});setTab('ese');return}
     if(k==='s'){if(v==='')route.soste.push({id,g:0});else if(route.soste[+v])route.soste[+v].id=id;salvaItin();setTab('route');return}
-    const u=units.find(x=>x.id===v);if(u){if(k==='pos')u.pos=id;if(k==='dest')u.dest=id;save(u);sel=u.id;showRange(u);drawUnits();setTab('units')}return}
+    const u=units.find(x=>x.id===v);if(u){if((k==='pos'||k==='dest')&&!mettiU(u,k,id)){mode=k+':'+v;return}save(u);sel=u.id;showRange(u);drawUnits();setTab('units')}return}
   curNode=id;setTab('node');try{history.replaceState(null,'','#nodo-'+id)}catch(e){}
   map.openTooltip(L.tooltip({className:'nt',direction:'top',offset:[0,-8]}).setLatLng(ll(id)).setContent(esc(G.t[id]?G.t[id][0]:'Nodo '+id)));
 }
+map.on('click',e=>{if(rottaDis||!mode)return;const [k,v]=mode.split(':');if(k!=='pos'&&k!=='dest')return;const u=units.find(x=>x.id===v);if(!u||!isLibera(u))return;
+  const q=cella(e.latlng);if(!dentroG(q.x,q.y)||!mettiU(u,k,null,[q.x,q.y]))return;mode=null;setHint('');save(u);sel=u.id;showRange(u);drawUnits();setTab('units')});
 const puntiItin=()=>route.a&&route.b?[route.a,...route.soste.map(x=>x.id),route.b]:null;
 const calcItin=(modo)=>{const pts=puntiItin();return pts?itinerario(pts,VIAGGIO.j,modo||VIAGGIO.modo,VIAGGIO.extra):null};
 function salvaItin(){try{localStorage.setItem('tattica_itin',JSON.stringify(route));localStorage.setItem('tattica_viaggio',JSON.stringify(VIAGGIO))}catch(e){}}
@@ -736,7 +788,7 @@ function render(){
     (here.length?'<p class="muted" style="margin-top:12px">Unità qui:</p><div class="ul">'+here.map(uCard).join('')+'</div>':'')+
     '<div class="row" style="margin-top:10px"><button class="btn sm" id="lk">🔗 Copia link del nodo</button><span class="muted" id="lkm"></span></div>'+'<div class="row" style="margin-top:14px"><select id="nuT" class="tsel" aria-label="Tipo di unità">'+optTipo(ultimoTipo)+'</select><button class="btn pri" id="nu">Nuova unità qui</button><button class="btn" id="ra">Partenza</button><button class="btn" id="rs">Sosta</button><button class="btn" id="rb">Arrivo</button></div>';
     pane.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{curNode=b.dataset.go;map.panTo(ll(curNode));render()}));
-    document.getElementById('nu').onclick=()=>{ultimoTipo=document.getElementById('nuT').value;const u=blank();u.tipo=ultimoTipo;u.pos=curNode;units.push(u);tuttiU.push(u);sel=u.id;save(u);drawUnits();showRange(u);setTab('units')};
+    document.getElementById('nu').onclick=()=>{ultimoTipo=document.getElementById('nuT').value;const u=blank();u.tipo=ultimoTipo;if(isNave(u)&&!isAcqua(P[curNode][0],P[curNode][1])){document.getElementById('lkm').textContent='⚠️ Qui non c’è acqua: una nave va messa in mare, su un fiume o in un porto.';return}if(isCosa(u))u.lato='neu';u.stato=statiDi(u)[0];u.pos=curNode;units.push(u);tuttiU.push(u);sel=u.id;save(u);drawUnits();showRange(u);setTab('units')};
     document.getElementById('lk').onclick=async()=>{const u=location.origin+location.pathname+'#nodo-'+curNode;try{await navigator.clipboard.writeText(u);document.getElementById('lkm').textContent='Copiato: '+u}catch(e){document.getElementById('lkm').textContent=u}};
     document.getElementById('ra').onclick=()=>{route.a=curNode;salvaItin();setTab('route')};
     document.getElementById('rs').onclick=()=>{route.soste.push({id:curNode,g:0});salvaItin();setTab('route')};
@@ -788,8 +840,8 @@ function render(){
     document.getElementById('pinv').onclick=()=>{[route.a,route.b]=[route.b,route.a];route.soste.reverse();cambia()};
     document.getElementById('pr').onclick=()=>{route={a:null,b:null,soste:[]};mode=null;setHint('');cambia()};return}
   if(tab==='reinf'){
-    const r=units.filter(u=>u.dest||u.giorni!=='').map(u=>({u,e:eta(u)})).sort((a,b)=>((a.e?.days??+a.u.giorni)||99)-((b.e?.days??+b.u.giorni)||99));
-    pane.innerHTML='<p class="muted">Unità con una destinazione: i giorni si calcolano dalla strada più corta e dai salti al giorno.</p>'+(r.length?'<div class="ul">'+r.map(({u,e})=>'<div class="ui '+esc(u.lato)+'" data-u="'+esc(u.id)+'"><div class="t"><span>'+esc(u.soldati||'?')+' · '+esc(u.nome)+'</span><span style="color:var(--gold)">'+(e?'in '+e.days+' g':(u.giorni!==''?'in '+esc(u.giorni)+' g':'data da definire'))+'</span></div><div class="muted">'+esc(u.pos?label(u.pos):'?')+' → '+esc(u.dest?label(u.dest):'?')+(e?' · '+e.j+' salti':'')+'</div></div>').join('')+'</div>':'<p class="empty">Nessun rinforzo in arrivo. Dai una destinazione a un’unità per vederla qui.</p>');
+    const r=units.filter(u=>!isCosa(u)&&(chiaveU(u,'dest')||u.giorni!=='')).map(u=>({u,e:eta(u)})).sort((a,b)=>((a.e?.days??+a.u.giorni)||99)-((b.e?.days??+b.u.giorni)||99));
+    pane.innerHTML='<p class="muted">Unità con una destinazione: i giorni si calcolano dalla strada più corta e dai salti al giorno.</p>'+(r.length?'<div class="ul">'+r.map(({u,e})=>'<div class="ui '+esc(u.lato)+'" data-u="'+esc(u.id)+'"><div class="t"><span>'+(isNave(u)?'⛵ ':'')+esc(soldatiU(u))+' · '+esc(u.nome)+'</span><span style="color:var(--gold)">'+(e&&e.days!=null?'in '+e.days+' g':(u.giorni!==''?'in '+esc(u.giorni)+' g':'data da definire'))+'</span></div><div class="muted">'+esc(doveK(chiaveU(u,'pos'))||'?')+' → '+esc(doveK(chiaveU(u,'dest'))||'?')+(e?' · '+e.j+(isNave(u)?' caselle':' salti'):'')+'</div></div>').join('')+'</div>':'<p class="empty">Nessun rinforzo in arrivo. Dai una destinazione a un’unità per vederla qui.</p>');
     bindCards();return}
   if(tab==='ese'){
     const k=chiave(eseQ),conta={vista:0,manuale:0,presunta:0,ignota:0};ESE.forEach(e=>conta[e._p.stato]++);
@@ -814,57 +866,103 @@ function render(){
     document.getElementById('dc').onclick=async()=>{try{await navigator.clipboard.writeText(dx.value);document.getElementById('dm').textContent='Copiato.'}catch(e){dx.select();document.getElementById('dm').textContent='Seleziona e copia a mano.'}};
     const gi=document.getElementById('gi');if(gi)gi.onclick=()=>importaGioco();
     const gf=document.getElementById('gf');if(gf)gf.onchange=async()=>{const f=gf.files[0];if(!f)return;document.getElementById('gm').textContent='Lettura del file…';importaGioco(await f.text())};
-    document.getElementById('di').onclick=()=>{try{const a=JSON.parse(dx.value);if(!Array.isArray(a))throw 0;for(const x of a){const u=Object.assign(blank(),x);if(!/^[a-z0-9]{4,40}$/.test(u.id))u.id=uid();const i=units.findIndex(y=>y.id===u.id);if(i>=0){u._aut=units[i]._aut;units[i]=u}else{u._aut=mioId;units.push(u);tuttiU.push(u)}save(u)}drawUnits();document.getElementById('dm').textContent='Importate '+a.length+' unità.'}catch(e){document.getElementById('dm').textContent='Testo non valido.'}};return}
+    document.getElementById('di').onclick=()=>{try{const a=JSON.parse(dx.value);if(!Array.isArray(a))throw 0;for(const x of a){const u=sana(Object.assign(blank(),x));if(!/^[a-z0-9]{4,40}$/.test(u.id))u.id=uid();const i=units.findIndex(y=>y.id===u.id);if(i>=0){u._aut=units[i]._aut;units[i]=u}else{u._aut=mioId;units.push(u);tuttiU.push(u)}save(u)}drawUnits();document.getElementById('dm').textContent='Importate '+a.length+' unità.'}catch(e){document.getElementById('dm').textContent='Testo non valido.'}};return}
   const u=units.find(x=>x.id===sel);
   let h='<div class="row"><select id="addT" class="tsel" aria-label="Tipo di unità">'+optTipo(ultimoTipo)+'</select><button class="btn pri" id="add">Nuova unità</button><span class="muted">Tocca una scheda per vedere fin dove arriva.</span></div>';
   h+='<div class="leg"><span><i style="background:'+DAYC[0]+'"></i>1° giorno</span><span><i style="background:'+DAYC[1]+'"></i>2°</span><span><i style="background:'+DAYC[2]+'"></i>3°</span></div>';
   if(u)h+=form(u);
   h+=units.length?'<div class="ul">'+units.filter(x=>x.id!==sel).map(uCard).join('')+'</div>':'<p class="empty" style="margin-top:10px">Nessuna unità sulla mappa. Premi Nuova unità, oppure tocca una città e scegli Nuova unità qui.</p>';
   pane.innerHTML=h;
-  document.getElementById('add').onclick=()=>{ultimoTipo=document.getElementById('addT').value;const n=blank();n.tipo=ultimoTipo;units.push(n);tuttiU.push(n);sel=n.id;mode='pos:'+n.id;setHint('Tocca il nodo dove si trova la nuova unità');render()};
+  document.getElementById('add').onclick=()=>{ultimoTipo=document.getElementById('addT').value;const n=blank();n.tipo=ultimoTipo;if(isCosa(n))n.lato='neu';n.stato=statiDi(n)[0];units.push(n);tuttiU.push(n);sel=n.id;mode='pos:'+n.id;setHint(isLibera(n)?'Tocca la mappa: '+tipoN(n.tipo):'Tocca il nodo dove si trova la nuova unità');render()};
   if(u)bindForm(u);bindCards();
 }
 const diChi=u=>ioAdmin&&u._aut&&u._aut!==mioId?' <span class="tag">di '+esc(AUT[u._aut]||'?')+'</span>':'';
-function uCard(u){const e=eta(u);return '<div class="ui '+esc(u.lato)+(sel===u.id?' sel':'')+'" data-u="'+esc(u.id)+'" style="'+tinta(colU(u))+';border-left-width:6px"><div class="t"><span>'+flag(u,16)+esc(u.nome||'Senza nome')+diChi(u)+'</span><span class="stars">'+'★'.repeat(+u.stelle||0)+'</span></div><div class="muted">'+esc(tipoN(u.tipo))+' · '+esc(u.soldati||'?')+' soldati · '+esc(u.stato)+' · '+esc(LATI[u.lato])+'</div><div class="muted">'+esc(u.pos?label(u.pos):'senza posizione')+(e?' → '+esc(label(u.dest))+' in '+e.days+' g':'')+'</div></div>'}
+function dettU(u){
+  if(isCosa(u))return esc(tipoN(u.tipo))+valoriU(u).map(v=>' · '+esc(v.k)+': <b style="color:var(--ink)">'+esc(v.v)+'</b>').join('')+(u.note?'<br>'+esc(u.note.slice(0,140))+(u.note.length>140?'…':''):'');
+  if(isNave(u))return '⛵ '+esc(u.tipoNave||'Nave')+(u.capo?' · Capitano '+nomeBL(u.capo):'')+' · Equipaggio '+esc(soldatiU(u))+' · '+esc(u.stato)+' · '+esc(LATI[u.lato]);
+  const c=u.comp&&u.tipo!=='Personaggio'?testoC(u.comp,haLance(u)):'';
+  return esc(tipoN(u.tipo))+' · '+esc(soldatiU(u))+' soldati · '+esc(u.stato)+' · '+esc(LATI[u.lato])+(c?'<br>👥 '+c:'')}
+/* ── LANCE E PERSONE, VALORI LIBERI: moduli con righe da aggiungere e togliere. Si salvano da soli mentre si scrive ── */
+const COMPAP=new Set();
+const rigaP=(p,i,j)=>'<div class="pr"><input data-cp="'+i+':'+j+':n" value="'+esc(p.n)+'" maxlength="60" placeholder="Nome" aria-label="Nome"><input data-cp="'+i+':'+j+':a" value="'+esc(p.a)+'" maxlength="30" list="armi" placeholder="Arma" aria-label="Arma"><label class="sc'+(p.s?' on':'')+'" title="Scudo">🛡️<input type="checkbox" data-cp="'+i+':'+j+':s"'+(p.s?' checked':'')+' aria-label="Scudo"></label><input data-cp="'+i+':'+j+':v" value="'+esc(p.v)+'" maxlength="6" inputmode="numeric" placeholder="PV" aria-label="Punti vita"><button type="button" class="x" data-cb="delP:'+i+':'+j+'" title="Togli questa persona">✕</button></div>';
+const rigaNomi=i=>'<div class="row" style="margin-top:6px"><button type="button" class="btn sm" data-cb="addP:'+i+'">+ Persona</button><button type="button" class="btn sm" data-cb="nomi:'+i+'">+ Più nomi</button></div><div data-nomi="'+i+'" hidden><textarea placeholder="Un nome per riga" aria-label="Un nome per riga" style="width:100%;box-sizing:border-box;margin-top:6px"></textarea><button type="button" class="btn sm" data-cb="addN:'+i+'">Aggiungi i nomi</button></div>';
+function compInterno(c,lance,key,tit){const n=lance?contaC(c):c.p.length;
+  let h='<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b style="color:var(--gold)">👥 '+tit+'</b><span class="muted">'+(testoC(c,lance)||'nessuna persona')+'</span></div>';
+  if(lance)h+=c.lance.map((l,i)=>'<details data-l="'+i+'"'+(COMPAP.has(key+':'+i)?' open':'')+'><summary>⚔ '+esc(l.n||'Lancia '+(i+1))+' <span class="muted">'+l.p.length+'/8'+(l.capo?' · '+esc(l.capo):'')+'</span></summary><div class="g2" style="margin-top:4px"><label>Nome della lancia<input data-cl="'+i+':n" value="'+esc(l.n)+'" maxlength="60"></label><label>Capo lancia<input data-cl="'+i+':capo" value="'+esc(l.capo)+'" maxlength="60"></label></div>'+l.p.map((p,j)=>rigaP(p,i,j)).join('')+rigaNomi(i)+'<button type="button" class="x" data-cb="delL:'+i+'" style="font-size:13px;margin-top:4px">Togli la lancia</button></details>').join('')+'<div class="row"><button type="button" class="btn sm" data-cb="addL">+ Lancia</button></div>'+(c.p.length||c.lance.length?'<div class="tit">Persone fuori dalle lance</div>':'');
+  return h+c.p.map((p,j)=>rigaP(p,-1,j)).join('')+rigaNomi(-1)}
+/* el = riquadro, c = composizione (modificata sul posto), salva = da chiamare a ogni modifica */
+function legaComp(el,c,lance,key,tit,salva){
+  const rifai=foc=>{el.innerHTML=compInterno(c,lance,key,tit);const f=foc&&el.querySelector('[data-'+foc+'"]');if(f)f.focus()},gr=i=>+i<0?c.p:c.lance[+i].p;rifai();let t=null;
+  const poi=()=>{clearTimeout(t);t=setTimeout(()=>{t=null;salva()},700)},subito=()=>{if(t){clearTimeout(t);t=null;salva()}};
+  el.addEventListener('toggle',e=>{const i=e.target.dataset&&e.target.dataset.l;if(i!=null)COMPAP[e.target.open?'add':'delete'](key+':'+i)},true);
+  el.addEventListener('input',e=>{e.stopPropagation();const d=e.target.dataset;
+    if(d.cp){const [i,j,k]=d.cp.split(':');gr(i)[+j][k]=k==='s'?e.target.checked:e.target.value;if(k==='s')e.target.parentNode.classList.toggle('on',e.target.checked);poi()}
+    if(d.cl){const [i,k]=d.cl.split(':');c.lance[+i][k]=e.target.value;poi()}});
+  el.addEventListener('change',e=>{e.stopPropagation();subito()});
+  el.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.cp){e.preventDefault();const i=e.target.dataset.cp.split(':')[0];gr(i).push({n:'',a:'',s:false,v:''});rifai('cp="'+i+':'+(gr(i).length-1)+':n');poi()}});
+  el.addEventListener('click',e=>{const b=e.target.closest('[data-cb]');if(!b)return;e.stopPropagation();const [a,i,j]=b.dataset.cb.split(':');
+    if(a==='nomi'){const q=el.querySelector('[data-nomi="'+i+'"]');q.hidden=!q.hidden;if(!q.hidden)q.querySelector('textarea').focus();return}
+    let foc='';if(a==='addP'){gr(i).push({n:'',a:'',s:false,v:''});foc='cp="'+i+':'+(gr(i).length-1)+':n'}
+    if(a==='delP')gr(i).splice(+j,1);
+    if(a==='addN')for(const n of el.querySelector('[data-nomi="'+i+'"] textarea').value.split(/[\n;,]+/).map(x=>x.trim()).filter(Boolean))gr(i).push({n:n.slice(0,60),a:'',s:false,v:''});
+    if(a==='addL'){c.lance.push({n:'',capo:'',p:[]});COMPAP.add(key+':'+(c.lance.length-1));foc='cl="'+(c.lance.length-1)+':n'}
+    if(a==='delL'){if(c.lance[+i].p.length&&!b.dataset.ok){b.dataset.ok=1;b.textContent='Conferma: togli la lancia e le sue '+c.lance[+i].p.length+' persone';return}c.lance.splice(+i,1);for(const k of [...COMPAP])if(k.startsWith(key+':'))COMPAP.delete(k)}
+    clearTimeout(t);t=null;rifai(foc);salva()})}
+function legaValori(el,u,salva){const v=u.valori=valoriU(u);
+  const rifai=f=>{el.innerHTML='<b style="color:var(--gold)">🔢 Valori</b>'+v.map((x,i)=>'<div class="vr"><input data-vk="'+i+':k" value="'+esc(x.k)+'" maxlength="40" placeholder="Nome (es. Grano)" aria-label="Nome del valore"><input data-vk="'+i+':v" value="'+esc(x.v)+'" maxlength="80" placeholder="Valore (es. 200 sacchi)" aria-label="Valore"><button type="button" class="x" data-vd="'+i+'" title="Togli questo valore">✕</button></div>').join('')+(v.length<30?'<div class="row"><button type="button" class="btn sm" data-va="1">+ Valore</button></div>':'');if(f!=null){const q=el.querySelector('[data-vk="'+f+':k"]');if(q)q.focus()}};rifai();
+  let t=null;const subito=()=>{if(t){clearTimeout(t);t=null;salva()}};
+  el.addEventListener('input',e=>{e.stopPropagation();const k=e.target.dataset.vk;if(!k)return;const [i,c]=k.split(':');v[+i][c]=e.target.value;clearTimeout(t);t=setTimeout(()=>{t=null;salva()},700)});
+  el.addEventListener('change',e=>{e.stopPropagation();subito()});
+  el.addEventListener('click',e=>{const a=e.target.closest('[data-va]'),d=e.target.closest('[data-vd]');if(a){v.push({k:'',v:''});rifai(v.length-1);salva()}else if(d){v.splice(+d.dataset.vd,1);rifai();salva()}})}
+function uCard(u){const e=eta(u);return '<div class="ui '+esc(u.lato)+(sel===u.id?' sel':'')+'" data-u="'+esc(u.id)+'" style="'+tinta(colU(u))+';border-left-width:6px"><div class="t"><span>'+flag(u,16)+esc(u.nome||'Senza nome')+diChi(u)+'</span><span class="stars">'+'★'.repeat(+u.stelle||0)+'</span></div><div class="muted">'+dettU(u)+'</div><div class="muted">'+esc(doveK(chiaveU(u,'pos'))||'senza posizione')+(e?' → '+esc(doveK(chiaveU(u,'dest')))+(e.days!=null?' in '+e.days+' g':' · '+e.j+' caselle'):'')+'</div></div>'}
 function bindCards(){pane.querySelectorAll('[data-u]').forEach(c=>c.addEventListener('click',()=>selUnit(c.dataset.u)))}
 const opt=(a,v)=>a.map(x=>'<option'+(x===v?' selected':'')+'>'+esc(x)+'</option>').join('');
-function form(u){const e=eta(u);return '<form class="f" id="uf" style="background:var(--panel2);border:1px solid var(--gold);border-radius:12px;padding:12px">'+
+function form(u){const e=eta(u),nv=isNave(u),co=isCosa(u);if(!statiDi(u).includes(u.stato))u.stato=statiDi(u)[0];return '<form class="f" id="uf" style="background:var(--panel2);border:1px solid var(--gold);border-radius:12px;padding:12px">'+
  '<label>Nome<input name="nome" value="'+esc(u.nome)+'" autocomplete="off" maxlength="80"></label>'+
  '<div class="g2"><label>Tipo<select name="tipo">'+optTipo(u.tipo)+'</select></label><label>Schieramento<select name="lato">'+Object.entries(LATI).map(([k,v])=>'<option value="'+k+'"'+(k===u.lato?' selected':'')+'>'+v+'</option>').join('')+'</select></label></div>'+
- '<div class="g2"><label>Capo<input name="capo" value="'+esc(u.capo)+'" autocomplete="off" maxlength="60"></label><label>Soldati<input name="soldati" value="'+esc(u.soldati)+'" inputmode="numeric" placeholder="?" maxlength="8"></label></div>'+
- '<div class="g2"><label>Stato<select name="stato">'+opt(STATI,u.stato)+'</select></label><label>Valutazione<select name="stelle">'+[0,1,2,3,4,5].map(n=>'<option value="'+n+'"'+(+u.stelle===n?' selected':'')+'>'+(n?'★'.repeat(n):'nessuna')+'</option>').join('')+'</select></label></div>'+
- '<div class="g2"><label>Salti al giorno<select name="salti"><option value="">Automatico ('+jumps(Object.assign({},u,{salti:''}))+')</option><option value="2"'+(u.salti=='2'?' selected':'')+'>2</option><option value="3"'+(u.salti=='3'?' selected':'')+'>3</option></select></label><label style="align-self:end;display:flex;gap:8px;min-height:40px;align-items:center"><input type="checkbox" name="abbo"'+(u.abbo?' checked':'')+' style="min-height:0;width:18px;height:18px">Ha l’abbonamento</label></div>'+
- '<label>Giorni all’arrivo (se non c’è destinazione)<input name="giorni" value="'+esc(u.giorni)+'" inputmode="numeric" maxlength="4"></label>'+
+ (co?'<label>Simbolo<select name="icona" style="font-size:20px">'+ICONE[u.tipo].map(i=>'<option'+(i===iconaU(u)?' selected':'')+'>'+i+'</option>').join('')+'</select></label>':
+ (nv?'<div class="g2"><label>Tipo di nave<input name="tipoNave" list="tipiNave" value="'+esc(u.tipoNave)+'" maxlength="40" autocomplete="off"></label><label>Caselle al giorno<input name="passo" value="'+esc(u.passo)+'" inputmode="numeric" maxlength="3" placeholder="?"></label></div>':'')+
+ '<div class="g2"><label>'+(nv?'Capitano':'Capo')+'<input name="capo" value="'+esc(u.capo)+'" autocomplete="off" maxlength="60"></label><label>'+(nv?'Marinai':'Soldati')+'<input name="soldati" value="'+esc(u.soldati)+'" inputmode="numeric" placeholder="'+(personeU(u)||'?')+'" maxlength="8"></label></div>'+
+ '<div class="g2"><label>Stato<select name="stato">'+opt(statiDi(u),u.stato)+'</select></label><label>Valutazione<select name="stelle">'+[0,1,2,3,4,5].map(n=>'<option value="'+n+'"'+(+u.stelle===n?' selected':'')+'>'+(n?'★'.repeat(n):'nessuna')+'</option>').join('')+'</select></label></div>'+
+ (nv?'':'<div class="g2"><label>Salti al giorno<select name="salti"><option value="">Automatico ('+jumps(Object.assign({},u,{salti:''}))+')</option><option value="2"'+(u.salti=='2'?' selected':'')+'>2</option><option value="3"'+(u.salti=='3'?' selected':'')+'>3</option></select></label><label style="align-self:end;display:flex;gap:8px;min-height:40px;align-items:center"><input type="checkbox" name="abbo"'+(u.abbo?' checked':'')+' style="min-height:0;width:18px;height:18px">Ha l’abbonamento</label></div>')+
+ '<label>Giorni all’arrivo (se non c’è destinazione)<input name="giorni" value="'+esc(u.giorni)+'" inputmode="numeric" maxlength="4"></label>')+
  '<div class="g2"><label>Colore<span class="row" style="gap:6px;flex-wrap:nowrap"><input type="color" name="colore" value="'+colU(u)+'" style="width:46px;min-height:36px;padding:2px" aria-label="Colore dell’unità"><span class="row" style="gap:3px">'+PALETTE.map(c=>'<button type="button" class="pal" data-c="'+c+'" title="'+c+'" style="width:18px;height:18px;border-radius:50%;border:2px solid '+(colU(u).toLowerCase()===c?'var(--gold)':'#1f160a')+';background:'+c+';cursor:pointer;padding:0"></button>').join('')+'</span></span></label>'+
- '<label>Bandiera<select name="bandiera"><option value="">Nessuna</option>'+BANDIERE.map(([id,n])=>'<option value="'+id+'"'+(String(u.bandiera)===id?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select></label></div>'+
- (u.bandiera!==''&&u.bandiera!=null?'<div class="muted">'+flag(u,28)+'</div>':'')+
+ (co?'':'<label>Bandiera<select name="bandiera"><option value="">Nessuna</option>'+BANDIERE.map(([id,n])=>'<option value="'+id+'"'+(String(u.bandiera)===id?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select></label>')+'</div>'+
+ (co?'<div class="comp" data-comp="val"></div>':u.tipo==='Personaggio'?'':'<div class="comp" data-comp="per"></div>')+
+ (!co&&u.bandiera!==''&&u.bandiera!=null?'<div class="muted">'+flag(u,28)+'</div>':'')+
  '<label>Note<textarea name="note" maxlength="1000">'+esc(u.note)+'</textarea></label>'+
- '<div class="muted">Posizione: <b style="color:var(--ink)">'+esc(u.pos?label(u.pos):'nessuna')+'</b> · Destinazione: <b style="color:var(--ink)">'+esc(u.dest?label(u.dest):'nessuna')+'</b>'+(e?' · '+e.j+' salti, '+e.days+' giorni':'')+'</div>'+
- '<div class="row"><button type="button" class="btn sm" id="mv">Sposta sulla mappa</button><button type="button" class="btn sm" id="ds">Scegli destinazione</button>'+(u.dest?'<button type="button" class="btn sm" id="dx0">Arrivato</button>':'')+'<button type="button" class="btn sm" id="cl">Chiudi</button><button type="button" class="btn sm" id="rm" style="color:#ffb3a8">Elimina</button></div></form>'}
+ '<div class="muted">Posizione: <b style="color:var(--ink)">'+esc(doveK(chiaveU(u,'pos'))||'nessuna')+'</b>'+(co?'':' · Destinazione: <b style="color:var(--ink)">'+esc(doveK(chiaveU(u,'dest'))||'nessuna')+'</b>'+(e?' · '+e.j+(nv?' caselle':' salti')+(e.days!=null?', '+e.days+' giorni':''):nv&&chiaveU(u,'dest')&&chiaveU(u,'pos')!==chiaveU(u,'dest')?' · nessuna via d’acqua':''))+'</div>'+
+ '<div class="row"><button type="button" class="btn sm" id="mv">Sposta sulla mappa</button>'+(co?'':'<button type="button" class="btn sm" id="ds">Scegli destinazione</button>')+(!co&&chiaveU(u,'dest')?'<button type="button" class="btn sm" id="dx0">Arrivato</button>':'')+'<button type="button" class="btn sm" id="cl">Chiudi</button><button type="button" class="btn sm" id="rm" style="color:#ffb3a8">Elimina</button></div></form>'}
 let tmr=null;
 function bindForm(u){const f=document.getElementById('uf');
  f.querySelectorAll('.pal').forEach(b=>b.onclick=()=>{u.colore=b.dataset.c;save(u);drawUnits();render()});
  f.addEventListener('submit',e=>e.preventDefault());
  f.addEventListener('input',ev=>{for(const el of f.elements){if(!el.name||(el.name==='colore'&&ev.target!==el))continue;u[el.name]=el.type==='checkbox'?el.checked:el.value}
    clearTimeout(tmr);tmr=setTimeout(()=>{save(u);drawUnits();showRange(u)},700)});
- f.addEventListener('change',()=>{clearTimeout(tmr);save(u);drawUnits();showRange(u);render()});
- document.getElementById('mv').onclick=()=>{mode='pos:'+u.id;setHint('Tocca il nodo dove si trova '+(u.nome||'l’unità'))};
- document.getElementById('ds').onclick=()=>{mode='dest:'+u.id;setHint('Tocca il nodo di destinazione')};
- const x0=document.getElementById('dx0');if(x0)x0.onclick=()=>{u.pos=u.dest;u.dest=null;save(u);drawUnits();showRange(u);render()};
+ f.addEventListener('change',ev=>{if(!f.isConnected)return;clearTimeout(tmr);save(u);drawUnits();showRange(u);const t=ev.target;if(t.tagName==='SELECT'||t.type==='checkbox'||t.type==='color')render()});
+ document.getElementById('mv').onclick=()=>{mode='pos:'+u.id;setHint((isLibera(u)?'Tocca la mappa dove si trova ':'Tocca il nodo dove si trova ')+(u.nome||'l’unità'))};
+ const ds=document.getElementById('ds');if(ds)ds.onclick=()=>{mode='dest:'+u.id;setHint(isNave(u)?'Tocca il mare o il porto di arrivo':'Tocca il nodo di destinazione')};
+ const cp=f.querySelector('[data-comp="per"]'),cv=f.querySelector('[data-comp="val"]'),dopo=()=>{save(u);drawUnits();const so=f.elements.soldati;if(so)so.placeholder=personeU(u)||'?'};
+ if(cp){u.comp=normC(u.comp);legaComp(cp,u.comp,haLance(u),u.id,isNave(u)?'Equipaggio':haLance(u)?'Lance e persone':'Persone',dopo)}
+ if(cv)legaValori(cv,u,dopo);
+ const x0=document.getElementById('dx0');if(x0)x0.onclick=()=>{u.pos=u.dest;u.posC=u.destC||null;u.dest=null;u.destC=null;save(u);drawUnits();showRange(u);render()};
  document.getElementById('cl').onclick=()=>{sel=null;gX.clearLayers();drawUnits();render()};
  const rm=document.getElementById('rm');rm.onclick=()=>{if(rm.dataset.ok){units=units.filter(x=>x.id!==u.id);tuttiU=tuttiU.filter(x=>x.id!==u.id);sel=null;del(u);gX.clearLayers();drawUnits();render()}else{rm.dataset.ok=1;rm.textContent='Conferma eliminazione'}};
 }
-function blank(){return{_aut:mioId,colore:'',bandiera:'',id:uid(),nome:'',tipo:'Esercito',lato:'ally',capo:'',soldati:'',stato:'Fermo',stelle:0,salti:'',abbo:false,giorni:'',note:'',pos:null,dest:null}}
+function blank(){return{_aut:mioId,colore:'',bandiera:'',id:uid(),nome:'',tipo:'Esercito',lato:'ally',capo:'',soldati:'',stato:'Fermo',stelle:0,salti:'',abbo:false,giorni:'',note:'',pos:null,dest:null,posC:null,destC:null}}
 
 /* archivio: tabella tattica_unita del Registro */
 const sync=t=>document.getElementById('sync').textContent=t;
 const pulita=u=>{const o=Object.assign({},u);delete o._aut;return o};
-async function save(u){if(!db)return;if(!u._aut)u._aut=mioId;const {error}=await db.from('tattica_unita').upsert({id:u.id,dati:pulita(u)});sync(error?'⚠️ Salvataggio non riuscito':'Salvato · '+units.length+' unità')}
+async function save(u){if(!db)return;if(!u._aut)u._aut=mioId;for(const l of [units,tuttiU]){const i=l.findIndex(x=>x.id===u.id);if(i>=0)l[i]=u}const {error}=await db.from('tattica_unita').upsert({id:u.id,dati:pulita(u)});sync(error?'⚠️ Salvataggio non riuscito'+(/dati_check/.test(error.message)?': troppi dati in questa scheda':''):'Salvato · '+units.length+' unità')}
 async function del(u){if(!db)return;const {error}=await db.from('tattica_unita').delete().eq('id',u.id);if(error)sync('⚠️ Eliminazione non riuscita')}
 const doppione=u=>/^rk\d+$/.test(u.id)&&ESEID.has(u.id.slice(2));
 function filtra(){tuttiU=tuttiU.filter(u=>!doppione(u));units=ioAdmin&&vista!=='mia'?tuttiU.filter(u=>vista==='tutte'||u._aut===vista):tuttiU.filter(u=>u._aut===mioId||!ioAdmin)}
+/* dati scritti da altri o importati: solo le forme previste */
+function sana(u){for(const k of ['tipoNave','passo','icona','note','capo','stato'])u[k]=tx(u[k],k==='note'?1000:60);if(u.comp)u.comp=normC(u.comp);u.posC=casella(u.posC);u.destC=casella(u.destC);
+  if(u.valori!=null)u.valori=valoriU(u).slice(0,30).filter(x=>x&&typeof x==='object').map(x=>({k:tx(x.k,40),v:tx(x.v,80)}));return u}
 async function caricaUnita(){const {data,error}=await db.from('tattica_unita').select('id,dati,autore');if(error){sync('⚠️ Unità non disponibili');return}
-  tuttiU=data.map(r=>{const u=Object.assign(blank(),r.dati,{id:r.id,_aut:r.autore});if(typeof u.nome==='string')u.nome=u.nome.replace(/\\+(["'])/g,'$1');return u});filtra();sync(units.length+' unità sulla mappa'+(ioAdmin&&vista!=='mia'?' · '+(vista==='tutte'?'tutte le mappe':'mappa di '+(AUT[vista]||'?')):''));drawUnits();if(sel)showRange(units.find(x=>x.id===sel));
+  tuttiU=data.map(r=>{const u=Object.assign(blank(),r.dati,{id:r.id,_aut:r.autore});if(typeof u.nome==='string')u.nome=u.nome.replace(/\\+(["'])/g,'$1');return sana(u)});filtra();sync(units.length+' unità sulla mappa'+(ioAdmin&&vista!=='mia'?' · '+(vista==='tutte'?'tutte le mappe':'mappa di '+(AUT[vista]||'?')):''));drawUnits();if(sel)showRange(units.find(x=>x.id===sel));
   if(!document.activeElement||!pane.contains(document.activeElement))render()}
 /* elenco comune degli eserciti del gioco: lo vedono tutti quelli che hanno la mappa */
 const LATI_E={ally:'Alleato',foe:'Nemico',neu:'Neutrale',unk:'Non so'};
@@ -905,7 +1003,7 @@ function ipotesiDi(e){const m=/^(\d+)@(.+)$/.exec(e.extra&&e.extra.dest||'');if(
 async function caricaEserciti(){if(!db)return;const {data,error}=await db.rpc('tattica_eserciti');if(error)return;
   ESE=(data||[]).map(e=>Object.assign(e,{_p:posEsercito(e),_i:ipotesiDi(e)}));ESEID=new Set(ESE.map(e=>String(e.id)));
   tuttiU=tuttiU.filter(u=>!doppione(u));units=units.filter(u=>!doppione(u));drawUnits();
-  if(tab==='ese'||tab==='node'){if(!document.activeElement||!pane.contains(document.activeElement)||tab!=='ese')render()}}
+  caricaComp();if((tab==='ese'||tab==='node')&&!(document.activeElement&&document.activeElement.closest('[data-comp]'))){if(!document.activeElement||!pane.contains(document.activeElement)||tab!=='ese')render()}}
 /* gli eserciti dell'elenco usano lo stesso tondo delle unità messe a mano, impilati sotto di loro */
 /* il colore lo sceglie l'utente (extra.colore); finché non lo sceglie il tondo resta grigio neutro */
 /* colori degli eserciti: ognuno ha i suoi (tabella tattica_colori_eserciti); l'amministratore vede quelli della mappa che sta guardando */
@@ -929,7 +1027,7 @@ function drawEse(grp){gE.clearLayers();if(!map.hasLayer(gE))return;const per={};
     for(const e of list){const p=e._p,cu=colE(e);
       const z=RG.find(r=>r.nome===e.zona),bi=(e.extra&&e.extra.bandiera!=null&&e.extra.bandiera!=='')?e.extra.bandiera:(z?String(z.id):'');
       const st=p.stato==='presunta'?'Presunto ?':p.stato==='manuale'?'A mano':p.vecchio?'⌛ '+p.g+' g fa':'Visto';
-      const s=esc((e.extra&&e.extra.soldati)||'⚔'),cls=(p.stato==='presunta'?' pre':p.vecchio?' vec':'')+(eseAperto===e.id?' sel':'');
+      const s=esc((e.extra&&e.extra.soldati)||contaC(COMP[e.id])||'⚔'),cls=(p.stato==='presunta'?' pre':p.vecchio?' vec':'')+(eseAperto===e.id?' sel':'');
       const tit=esc(e.nome+(e.comandante?' · Comandante: '+e.comandante:'')+' · '+(LATI_E[e.lato]||'Non so')+' · '+p.info);
       const html=conBand(!full?'<div class="tondo mini'+cls+'" style="'+tinta(cu)+'" title="'+tit+'"><span class="s">'+s+'</span><span class="n">'+esc(e.nome||'?')+'</span></div>'
         :'<div class="tondo'+cls+'" style="'+tinta(cu)+'" title="'+tit+'"><span class="s">'+s+'</span><span class="n">'+esc(e.nome||'Senza nome')+'</span><span class="st">'+esc(st)+'</span></div>',bi,!full).replace(/<\/div>$/,p.d?'<span class="dt'+(p.stato==='manuale'?' ass':'')+'" title="'+esc(p.info)+'">'+p.d+'</span></div>':'</div>');
@@ -940,11 +1038,15 @@ function drawIpo(grp,full){for(const e of ESE){const i=e._i;if(!i||i.nodo===e._p
   const tit=esc(e.nome+' · Forse a '+label(i.nodo)+' (ipotesi del '+i.d+')');
   (grp[i.nodo]=grp[i.nodo]||[]).push({H:W+9,g:gE,z:940,sel:eseAperto===e.id,nome:(e.nome||'Senza nome')+' (forse)',clic:()=>{eseNodo=null;eseAperto=e.id;setTab('ese');drawUnits()},
     html:'<div class="uw"><div class="tondo'+(full?'':' mini')+' pre'+(eseAperto===e.id?' sel':'')+'" style="'+tinta(cu)+'" title="'+tit+'"><span class="s">❓</span><span class="n">'+esc(e.nome||'?')+'</span>'+(full?'<span class="st">Forse qui</span>':'')+'</div><span class="dt ass">'+i.d+'?</span></div>'})}}
+/* lance e persone degli eserciti dell'elenco: comuni a tutti, come il resto dell'elenco */
+let COMP={};const COMPS=new Set();
+async function caricaComp(){if(!db)return;const {data,error}=await db.rpc('tattica_composizioni');if(error)return;const n={};for(const r of data||[])n[r.id]=normC(r.comp);for(const id of COMPS)n[id]=COMP[id];COMP=n;drawUnits();if((tab==='ese'||tab==='node')&&(!document.activeElement||!pane.contains(document.activeElement)))render()}
+async function salvaComp(id){COMPS.add(id);const c=COMP[id],vuota=!c.lance.length&&!c.p.length,{error}=await db.rpc('tattica_salva_composizione',{p_id:+id,p_comp:vuota?{}:c});const m=document.querySelector('[data-cm="'+id+'"]');if(m)m.textContent=error?'⚠️ Non salvato: '+error.message:'✅ Salvato';if(!error)setTimeout(()=>COMPS.delete(id),1500);drawUnits()}
 async function modEse(id,dati){const {error}=await db.rpc('tattica_modifica_esercito',{p_id:+id,p_dati:dati});eseMsg=error?'⚠️ Non salvato: '+error.message:'';if(error)render();await caricaEserciti()}
 function eseCard(e){const p=e._p,ap=eseAperto===e.id;
   let h='<div class="ui '+(e.lato==='unk'?'':esc(e.lato))+(ap?' sel':'')+'" data-e="'+e.id+'"><div class="t"><span>⚔ '+esc(e.nome)+'</span><span class="pill '+esc(e.lato)+'">'+esc(LATI_E[e.lato]||'Non so')+'</span></div>'+
     '<div class="muted">Comandato da <b style="color:var(--ink)">'+(e.comandante?nomeBL(e.comandante):'?')+'</b>'+(e.zona?' · '+esc(e.zona):'')+'</div>'+
-    '<div class="muted" style="color:'+(p.vecchio?'#b9a275':p.stato==='vista'?'var(--gold)':p.stato==='manuale'?'var(--ink)':'var(--mute)')+'">'+esc(p.info)+'</div>'+(e._i&&e._i.nodo!==p.nodo?'<div class="muted">❓ Forse a '+esc(label(e._i.nodo))+' (ipotesi del '+e._i.d+')</div>':'');
+    '<div class="muted" style="color:'+(p.vecchio?'#b9a275':p.stato==='vista'?'var(--gold)':p.stato==='manuale'?'var(--ink)':'var(--mute)')+'">'+esc(p.info)+'</div>'+(e._i&&e._i.nodo!==p.nodo?'<div class="muted">❓ Forse a '+esc(label(e._i.nodo))+' (ipotesi del '+e._i.d+')</div>':'')+(COMP[e.id]&&testoC(COMP[e.id],true)?'<div class="muted">👥 '+testoC(COMP[e.id],true)+'</div>':'');
   if(ap){const zone=Object.keys(CAPITALI).sort((a,b)=>a.localeCompare(b));
     h+='<div class="f" style="margin-top:8px" data-stop="1">'+
       '<label>Schieramento<select data-ek="lato">'+Object.entries(LATI_E).map(([k,v])=>'<option value="'+k+'"'+(k===e.lato?' selected':'')+'>'+v+'</option>').join('')+'</select></label>'+
@@ -953,10 +1055,12 @@ function eseCard(e){const p=e._p,ap=eseAperto===e.id;
       (puoCaricare?'<label>Zona di provenienza<select data-ek="zona"><option value="">Non si sa</option>'+zone.map(z=>'<option'+(z===e.zona?' selected':'')+'>'+esc(z)+'</option>').join('')+'</select></label>':'')+
       (()=>{const cc=e.zona?Object.keys(G.t).filter(id=>PROV_DI(id)===e.zona).sort((a,b)=>townName(a).localeCompare(townName(b))):[];
         return '<label>Città dove si trova'+(e.zona?'<select data-ek="pos"><option value="">'+(e.pos&&!cc.includes(String(e.pos))?'Altrove ('+esc(townName(e.pos)||('nodo '+e.pos))+')':'Scegli una città di '+esc(e.zona))+'</option>'+cc.map(id=>'<option value="'+id+'"'+(String(e.pos)===id?' selected':'')+'>'+esc(townName(id))+(CAPITALI[e.zona]===id?' (capitale)':'')+'</option>').join('')+'</select>':'<span class="muted" style="display:block">Scegli prima la zona di provenienza, poi qui compaiono le sue città.</span>')+'</label>'})()+
+      '<div class="comp" data-comp="ese" data-ce="'+e.id+'"></div><div class="muted" data-cm="'+e.id+'">Lance e persone le vedono tutti gli utenti della mappa.</div>'+
       '<label>Note<textarea data-ek="note" maxlength="1000">'+esc(e.note||'')+'</textarea></label>'+
       '<div class="row">'+(p.nodo?'<button type="button" class="btn sm" data-ea="vai">Mostra sulla mappa</button>':'')+'<button type="button" class="btn sm" data-ea="sposta">Sposta sulla mappa</button><button type="button" class="btn sm" data-ea="ipo">❓ Dove pensi che sia</button>'+(e._i?'<button type="button" class="btn sm" data-ea="noipo">Togli l’ipotesi</button>':'')+(e.pos?'<button type="button" class="btn sm" data-ea="togli">Togli la posizione a mano</button>':'')+'</div></div>'}
   return h+'</div>'}
 function bindEse(){
+  pane.querySelectorAll('[data-ce]').forEach(el=>{const id=+el.dataset.ce,c=COMP[id]=COMP[id]||normC({});legaComp(el,c,true,'e'+id,'Lance e persone',()=>{COMP[id]=c;salvaComp(id)})});
   pane.querySelectorAll('[data-e]').forEach(c=>c.addEventListener('click',ev=>{if(ev.target.closest('[data-stop]'))return;const id=+c.dataset.e;eseAperto=eseAperto===id?null:id;const e=ESE.find(x=>x.id===id);if(eseAperto&&e&&e._p.nodo)map.panTo(ll(e._p.nodo));render()}));
   pane.querySelectorAll('[data-ek]').forEach(el=>el.addEventListener('change',()=>{const id=+el.closest('[data-e]').dataset.e;if(el.dataset.ek==='pos'){if(!el.value)return;el.blur();eseNodo=null;modEse(id,{pos:el.value}).then(()=>map.flyTo(ll(el.value),5.6));return}if(el.dataset.ek==='zona'||el.dataset.ek==='lato')el.blur();modEse(id,{[el.dataset.ek]:el.value})}));
   const colora=(el,c)=>{const id=+el.closest('[data-e]').dataset.e;el.blur();coloraEse(id,c||null)};
