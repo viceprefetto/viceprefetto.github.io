@@ -92,11 +92,11 @@ aside{background:var(--panel);border-left:1px solid var(--line);display:flex;fle
 .viagg .o{width:40px;height:40px;border-radius:50%;border:3px solid var(--neu);display:flex;align-items:center;justify-content:center;font-size:24px;line-height:1;box-sizing:border-box}
 .viagg .nm{margin-top:2px;font:700 10.5px/1.2 "Source Sans 3",sans-serif;color:var(--ink);background:rgba(31,22,10,.9);border-radius:6px;padding:0 5px;max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 1px 2px #000}
 .viagg.mini .o{width:30px;height:30px;font-size:17px}
-/* eserciti: stendardo con lo stemma al centro, drappo del colore scelto */
+/* eserciti: scudo del colore scelto con lo stemma al centro */
 .sten{display:flex;flex-direction:column;align-items:flex-start;cursor:pointer;width:max-content}
-.sten .fl{position:relative;width:58px;height:68px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.65))}.sten.mini .fl{width:42px;height:49px}
+.sten .fl{position:relative;width:42px;height:46px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.65))}.sten.mini .fl{width:29px;height:32px}
 .sten svg{display:block;width:100%;height:100%;overflow:visible}
-.sten .em{position:absolute!important;left:56.5%!important;top:35%!important;width:41%!important;height:auto!important;max-width:none;margin:0!important;transform:translate(-50%,-50%);pointer-events:none}
+.sten .em{position:absolute!important;left:50%!important;top:47%!important;width:60%!important;height:auto!important;max-width:none;margin:0!important;transform:translate(-50%,-50%);pointer-events:none}
 .sten .ri{display:flex;gap:3px;align-items:center;margin-top:1px;white-space:nowrap}
 .sten .nm{font:700 11.5px/15px "Source Sans 3",sans-serif;color:var(--ink);background:rgba(31,22,10,.92);border-radius:6px;padding:0 5px;max-width:170px;overflow:hidden;text-overflow:ellipsis}
 .sten.mini .nm{font-size:10.5px;line-height:13px;max-width:120px}
@@ -104,7 +104,7 @@ aside{background:var(--panel);border-left:1px solid var(--line);display:flex;fle
 .sten .dt.ass{background:#3a2c17;color:#f4e8cc;border-color:#b9a275}
 .sten.pre .fl{opacity:.8}.sten.vec .fl{opacity:.88}
 .sten.sel .fl{filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 2px #fff) drop-shadow(0 0 3px #fff)}
-.uw:has(>.uw>.sten)>.piu{right:auto;left:34px}
+.uw:has(>.uw>.sten)>.piu{right:auto;left:20px;top:-10px;min-width:18px;height:18px;font:800 10.5px/14px "Source Sans 3",sans-serif;padding:0 3px}
 .leaflet-container.lontano .sten.mini .nm{display:none}
 .notaT{width:100%;box-sizing:border-box;min-height:46vh;background:#140e05;border:1px solid var(--line);border-radius:10px;padding:10px;color:var(--ink);font:16px/1.45 "Source Sans 3",sans-serif;resize:vertical}
 .nota{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:6px}
@@ -565,11 +565,11 @@ const BANDIERE=RG.filter(r=>r.regno>=0).map(r=>[String(r.id),r.nome]).sort((a,b)
 const flag=(u,px)=>u.bandiera!==''&&u.bandiera!=null&&/^\d+$/.test(String(u.bandiera))?'<img src="'+STEMMA(+u.bandiera)+'" alt="" title="'+esc((BANDIERE.find(b=>b[0]===String(u.bandiera))||['',''])[1])+'" style="width:'+px+'px;height:'+px+'px;vertical-align:-3px;margin-right:3px">':'';
 const bandImg=(id,mini)=>id!==''&&id!=null&&/^\d+$/.test(String(id))?'<img class="band'+(mini?' mini':'')+'" src="'+STEMMA(+id)+'" alt="" title="'+esc((BANDIERE.find(b=>b[0]===String(id))||['',''])[1])+'">':'';
 const conBand=(html,id,mini)=>'<div class="uw">'+html+bandImg(id,mini)+'</div>';
-/* stendardo degli eserciti (messi a mano, dell'elenco comune e ipotesi) */
-const SPADE='<g transform="translate(26 20)" stroke-linecap="round"><path d="M-7-8L6 7M7-8L-6 7" stroke="#1f160a" stroke-width="4.6"/><path d="M-7-8L6 7M7-8L-6 7" stroke="#fff8e6" stroke-width="2.6"/><path d="M-8 4l5 5M8 4l-5 5" stroke="#e8bf6a" stroke-width="2.2"/></g>';
-function stendardo(o){const D='M9 7h34v26l-8.5 6l-8.5-6l-8.5 6l-8.5-6z',em=o.band!==''&&o.band!=null&&/^\d+$/.test(String(o.band));
-  return '<div class="uw"><div class="sten'+(o.full?'':' mini')+(o.pre?' pre':'')+(o.vec?' vec':'')+(o.sel?' sel':'')+'" title="'+o.tit+'"><div class="fl"><svg viewBox="0 0 46 54" aria-hidden="true"><path d="M7 4v49" stroke="#1f160a" stroke-width="6" stroke-linecap="round"/><path d="M7 4v49" stroke="#c9a35a" stroke-width="3" stroke-linecap="round"/><circle cx="7" cy="4" r="3.4" fill="#e8bf6a" stroke="#1f160a"/><path d="'+D+'" fill="'+o.col+'" stroke="#1f160a" stroke-width="3.6" stroke-linejoin="round"/><path d="'+D+'" fill="'+o.col+'" stroke="#fff8e6" stroke-width="1.8" stroke-linejoin="round"'+(o.pre?' stroke-dasharray="4 3"':'')+'/>'+(em||o.segno?'':SPADE)+(o.segno?'<text x="26" y="27" text-anchor="middle" font-size="19">'+o.segno+'</text>':'')+'</svg>'+(em&&!o.segno?'<img class="em" src="'+STEMMA(+o.band)+'" alt="">':'')+'</div><div class="ri"><span class="nm">'+esc(o.nome)+(o.num?' · '+esc(o.num):'')+'</span>'+(o.st?'<span class="dt ass">'+esc(o.st)+'</span>':'')+(o.dt?'<span class="dt'+(o.ass?' ass':'')+'">'+esc(o.dt)+'</span>':'')+'</div></div></div>'}
-const altST=full=>full?85:64;
+/* scudo degli eserciti (messi a mano, dell'elenco comune e ipotesi) */
+const SPADE='<g transform="translate(21 21) scale(1.15)" stroke-linecap="round"><path d="M-7-8L6 7M7-8L-6 7" stroke="#1f160a" stroke-width="4.6"/><path d="M-7-8L6 7M7-8L-6 7" stroke="#fff8e6" stroke-width="2.6"/><path d="M-8 4l5 5M8 4l-5 5" stroke="#e8bf6a" stroke-width="2.2"/></g>';
+function stendardo(o){const D='M3 5q18 4.5 36 0v18q0 14-18 21q-18-7-18-21z',em=o.band!==''&&o.band!=null&&/^\d+$/.test(String(o.band));
+  return '<div class="uw"><div class="sten'+(o.full?'':' mini')+(o.pre?' pre':'')+(o.vec?' vec':'')+(o.sel?' sel':'')+'" title="'+o.tit+'"><div class="fl"><svg viewBox="0 0 42 46" aria-hidden="true"><path d="'+D+'" fill="'+o.col+'" stroke="#1f160a" stroke-width="5" stroke-linejoin="round"/><path d="'+D+'" fill="'+o.col+'" stroke="#fff8e6" stroke-width="2.4" stroke-linejoin="round"'+(o.pre?' stroke-dasharray="4 3"':'')+'/>'+(em||o.segno?'':SPADE)+(o.segno?'<text x="21" y="30" text-anchor="middle" font-size="22">'+o.segno+'</text>':'')+'</svg>'+(em&&!o.segno?'<img class="em" src="'+STEMMA(+o.band)+'" alt="">':'')+'</div><div class="ri"><span class="nm">'+esc(o.nome)+(o.num?' · '+esc(o.num):'')+'</span>'+(o.st?'<span class="dt ass">'+esc(o.st)+'</span>':'')+(o.dt?'<span class="dt'+(o.ass?' ass':'')+'">'+esc(o.dt)+'</span>':'')+'</div></div></div>'}
+const altST=full=>full?63:47;
 const chiusi=new Set(),apertiNodi=new Set();
 /* più segni sullo stesso nodo: chiusi si vede solo il primo con «+N»; toccandolo si aprono tutti */
 function posaGruppi(grp){
