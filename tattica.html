@@ -84,6 +84,8 @@ aside{background:var(--panel);border-left:1px solid var(--line);display:flex;fle
 .uw>.band{position:absolute;left:-9px;top:-8px;width:24px;height:24px;filter:drop-shadow(0 1px 2px #000);pointer-events:none}
 .uw>.band.mini{left:-7px;top:-7px;width:17px;height:17px}
 .uw>.piu{position:absolute;right:-9px;top:-7px;min-width:22px;height:22px;padding:0 4px;box-sizing:border-box;border-radius:11px;background:#e8bf6a;color:#1f160a;border:2px solid #1f160a;font:800 12px/18px "Source Sans 3",sans-serif;text-align:center;box-shadow:0 2px 5px rgba(0,0,0,.6)}
+.uw>.dt{position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);padding:0 5px;border-radius:7px;border:1px solid #1f160a;background:#e8bf6a;color:#1f160a;font:800 10px/13px "Source Sans 3",sans-serif;white-space:nowrap;pointer-events:none;box-shadow:0 1px 3px rgba(0,0,0,.6)}
+.uw>.dt.ass{background:#3a2c17;color:#f4e8cc;border-color:#b9a275}
 .raggr{display:inline-block;background:rgba(31,22,10,.93);border:1px solid #e8bf6a;color:#e8bf6a;border-radius:10px;padding:1px 9px;font:700 11px/18px "Source Sans 3",sans-serif;cursor:pointer;white-space:nowrap}
 .viagg{display:flex;flex-direction:column;align-items:center;cursor:pointer}
 .viagg .o{width:40px;height:40px;border-radius:50%;border:3px solid var(--neu);display:flex;align-items:center;justify-content:center;font-size:24px;line-height:1;box-sizing:border-box}
@@ -813,6 +815,10 @@ const quandoT=q=>{if(!q)return'';const d=new Date(q);return isNaN(d)?'':d.toLoca
 const giorniDa=q=>{const d=q?Date.parse(q):NaN;return isNaN(d)?null:Math.max(0,Math.floor((Date.now()-d)/864e5))};
 const AVV_MAX=30;/* giorni oltre i quali un avvistamento non serve più a posizionare un esercito */
 const etaT=g=>g==null?'':g===0?'oggi':g===1?'ieri':g+' giorni fa';
+/* data breve (giorno/mese) da scrivere sotto l'esercito: quella del resoconto se c'è, altrimenti quella registrata nel database */
+const MESI=['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
+const dataBreve=(testo,q)=>{const m=/(\d{1,2})\s+([a-z]+)/i.exec(testo||''),i=m?MESI.indexOf(m[2].toLowerCase()):-1;if(i>=0)return m[1]+'/'+(i+1);
+  const d=q?new Date(q):null;return d&&!isNaN(d)?d.getDate()+'/'+(d.getMonth()+1):''};
 function posEsercito(e){
   const nodoDi=c=>{if(!c)return null;const k=chiave(c);return perChiave[k]||perChiave[ALIAS_CITTA[k]]||null};
   const cand=[],scarti=[];
@@ -822,14 +828,14 @@ function posEsercito(e){
     if(smentito){scarti.push({t:Date.parse(q)||0,txt:'visto a '+dove+' il '+quandoT(q).split(' ').slice(0,2).join(' ')+', ma il resoconto di '+dove+' del '+smentito+' non lo riporta più'});return false}
     if(g!=null&&g>AVV_MAX){scarti.push({t:Date.parse(q)||0,txt:'ultimo avvistamento a '+dove+' '+g+' giorni fa: troppo vecchio'});return false}
     return true};
-  const nA0=nodoDi(e.avv_citta),nA=nA0&&vale(e.avv_quando,e.avv_smentito,townName(nA0)||e.avv_citta)?nA0:null;if(nA)cand.push({nodo:nA,t:Date.parse(e.avv_quando)||0,forza:3,stato:'vista',q:e.avv_quando,
+  const nA0=nodoDi(e.avv_citta),nA=nA0&&vale(e.avv_quando,e.avv_smentito,townName(nA0)||e.avv_citta)?nA0:null;if(nA)cand.push({nodo:nA,t:Date.parse(e.avv_quando)||0,forza:3,stato:'vista',q:e.avv_quando,d:dataBreve(e.avv_data,e.avv_quando),
     info:g=>'👁 Esercito visto a '+(townName(nA)||e.avv_citta)+' · '+etaT(g)+' ('+(e.avv_data||quandoT(e.avv_quando))+')'+(e.avv_fonte==='milizia'?' (milizia)':' (rapporto)')+(e.avv_dettaglio?' · '+e.avv_dettaglio:'')});
-  const nC0=nodoDi(e.cmd_citta),nC=nC0&&vale(e.cmd_quando,e.cmd_smentito,townName(nC0)||e.cmd_citta)?nC0:null;if(nC)cand.push({nodo:nC,t:Date.parse(e.cmd_quando)||0,forza:2,stato:'vista',q:e.cmd_quando,
+  const nC0=nodoDi(e.cmd_citta),nC=nC0&&vale(e.cmd_quando,e.cmd_smentito,townName(nC0)||e.cmd_citta)?nC0:null;if(nC)cand.push({nodo:nC,t:Date.parse(e.cmd_quando)||0,forza:2,stato:'vista',q:e.cmd_quando,d:dataBreve(e.cmd_data,e.cmd_quando),
     info:g=>'👤 Comandante '+e.comandante+' visto '+(e.cmd_come||'')+' a '+(townName(nC)||e.cmd_citta)+' · '+etaT(g)+' ('+(e.cmd_data||quandoT(e.cmd_quando))+')'});
-  if(e.pos&&P[e.pos])cand.push({nodo:e.pos,t:Date.parse(e.pos_quando)||0,forza:1,stato:'manuale',q:e.pos_quando,
+  if(e.pos&&P[e.pos])cand.push({nodo:e.pos,t:Date.parse(e.pos_quando)||0,forza:1,stato:'manuale',q:e.pos_quando,d:dataBreve('',e.pos_quando),
     info:g=>'📍 Posizionato a '+label(e.pos)+(e.pos_chi?' da '+e.pos_chi:'')+' · '+etaT(g)+' ('+quandoT(e.pos_quando)+')'});
   if(cand.length){const giorno=x=>Math.floor(x.t/864e5);cand.sort((a,b)=>giorno(b)-giorno(a)||b.forza-a.forza||b.t-a.t);
-    const c=cand[0],g=giorniDa(c.q);return{nodo:c.nodo,stato:c.stato,g,vecchio:g!=null&&g>2,info:c.info(g)}}
+    const c=cand[0],g=giorniDa(c.q);return{nodo:c.nodo,stato:c.stato,d:c.d,g,vecchio:g!=null&&g>2,info:c.info(g)}}
   const cz=capitaleDi(e.zona),nota=scarti.length?' · 🕰 '+scarti.sort((a,b)=>b.t-a.t)[0].txt:'';
   if(cz)return{nodo:cz,stato:'presunta',info:'? Posizione presunta: '+townName(cz)+', capitale di '+e.zona+nota};
   return{nodo:null,stato:'ignota',info:'Da posizionare: non si sa dove sia'+nota};
@@ -860,12 +866,12 @@ function drawEse(grp){gE.clearLayers();if(!map.hasLayer(gE))return;const per={};
     L.circleMarker(ll(n),{radius:10,color:c0,weight:4,fill:true,fillColor:c0,fillOpacity:.35,interactive:false}).addTo(gE);
     for(const e of list){const p=e._p,cu=colE(e);
       const z=RG.find(r=>r.nome===e.zona),bi=(e.extra&&e.extra.bandiera!=null&&e.extra.bandiera!=='')?e.extra.bandiera:(z?String(z.id):'');
-      const st=p.stato==='presunta'?'Presunto ?':p.stato==='manuale'?'A mano':p.vecchio?'⌛ '+p.g+' g fa':(p.g===0?'Visto oggi':p.g===1?'Visto ieri':'Visto');
+      const st=p.stato==='presunta'?'Presunto ?':p.stato==='manuale'?'A mano':p.vecchio?'⌛ '+p.g+' g fa':'Visto';
       const s=esc((e.extra&&e.extra.soldati)||'⚔'),cls=(p.stato==='presunta'?' pre':p.vecchio?' vec':'')+(eseAperto===e.id?' sel':'');
       const tit=esc(e.nome+(e.comandante?' · Comandante: '+e.comandante:'')+' · '+(LATI_E[e.lato]||'Non so')+' · '+p.info);
       const html=conBand(!full?'<div class="tondo mini'+cls+'" style="'+tinta(cu)+'" title="'+tit+'"><span class="s">'+s+'</span><span class="n">'+esc(e.nome||'?')+'</span></div>'
-        :'<div class="tondo'+cls+'" style="'+tinta(cu)+'" title="'+tit+'"><span class="s">'+s+'</span><span class="n">'+esc(e.nome||'Senza nome')+'</span><span class="st">'+esc(st)+'</span></div>',bi,!full);
-      (grp[n]=grp[n]||[]).push({H:W,html,g:gE,z:950,sel:eseAperto===e.id,nome:e.nome||'Senza nome',clic:()=>{eseNodo=n;eseAperto=e.id;setTab('ese');drawUnits()}})}}}
+        :'<div class="tondo'+cls+'" style="'+tinta(cu)+'" title="'+tit+'"><span class="s">'+s+'</span><span class="n">'+esc(e.nome||'Senza nome')+'</span><span class="st">'+esc(st)+'</span></div>',bi,!full).replace(/<\/div>$/,p.d?'<span class="dt'+(p.stato==='manuale'?' ass':'')+'" title="'+esc(p.info)+'">'+p.d+'</span></div>':'</div>');
+      (grp[n]=grp[n]||[]).push({H:W+(p.d?9:0),html,g:gE,z:950,sel:eseAperto===e.id,nome:e.nome||'Senza nome',clic:()=>{eseNodo=n;eseAperto=e.id;setTab('ese');drawUnits()}})}}}
 async function modEse(id,dati){const {error}=await db.rpc('tattica_modifica_esercito',{p_id:+id,p_dati:dati});eseMsg=error?'⚠️ Non salvato: '+error.message:'';if(error)render();await caricaEserciti()}
 function eseCard(e){const p=e._p,ap=eseAperto===e.id;
   let h='<div class="ui '+(e.lato==='unk'?'':esc(e.lato))+(ap?' sel':'')+'" data-e="'+e.id+'"><div class="t"><span>⚔ '+esc(e.nome)+'</span><span class="pill '+esc(e.lato)+'">'+esc(LATI_E[e.lato]||'Non so')+'</span></div>'+
