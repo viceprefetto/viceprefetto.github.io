@@ -334,17 +334,6 @@
       <p class="meta" id="prov-stato" style="margin:.6rem 0 .3rem"></p>
       <div id="prov-lista" style="max-height:28rem;overflow:auto"></div>
     </div>
-    <div class="sezione nascosto" id="box-prove">
-      <div class="sezione-title">🧪 Rapporti di prova</div>
-      <p class="hint">Rapporti inviati dal generatore di prova (gli ultimi 20). Li vedi solo tu e non entrano nel registro.</p>
-      <div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center">
-        <button class="btn piccolo" type="button" onclick="caricaProve()">🔄 Mostra</button>
-        <select id="prove-scelta" class="nascosto" style="flex:1;min-width:10rem" onchange="mostraProva()"></select>
-        <button class="btn piccolo grigio nascosto" id="prove-svuota" type="button" onclick="svuotaProve()">🗑 Cancella le prove</button>
-      </div>
-      <p class="meta" id="prove-stato" style="margin:.6rem 0 .3rem"></p>
-      <div id="prove-testo" style="max-height:36rem;overflow:auto"></div>
-    </div>
     <div class="sezione nascosto" id="box-cartina">
       <div class="sezione-title">🗺️ Cartina</div>
       <p class="hint">Trascina per spostarti, usa la rotellina o due dita per ingrandire. Tocca una città o una provincia per i dettagli.</p>
@@ -1796,31 +1785,6 @@ async function aggiungiStranieri(r) {
   mostraRapporto();
 }
 
-// ─── Rapporti di prova (generatore di prova, solo admin) ───
-let prove = [];
-async function caricaProve() {
-  const stato = document.getElementById('prove-stato'), sel = document.getElementById('prove-scelta');
-  scrivi(stato, 'Caricamento…');
-  const { data, error } = await db.rpc('admin_rapporti_prova');
-  if (error) { stato.textContent = '⚠️ ' + error.message; return; }
-  prove = data || []; sel.textContent = '';
-  prove.forEach((p, i) => { const o = el('option', null, p.citta + ' — ' + new Date(p.quando).toLocaleString()); o.value = i; sel.appendChild(o); });
-  sel.classList.toggle('nascosto', !prove.length);
-  document.getElementById('prove-svuota').classList.toggle('nascosto', !prove.length);
-  scrivi(stato, prove.length ? '' : 'Nessun rapporto di prova.');
-  mostraProva();
-}
-function mostraProva() {
-  const p = prove[+document.getElementById('prove-scelta').value || 0], box = document.getElementById('prove-testo');
-  box.innerHTML = p ? bbInHtml(p.bbcode) : '';
-}
-async function svuotaProve() {
-  if (!confirm(t('Cancellare tutti i rapporti di prova?'))) return;
-  const { error } = await db.rpc('admin_svuota_prove');
-  if (error) { document.getElementById('prove-stato').textContent = '⚠️ ' + error.message; return; }
-  caricaProve();
-}
-
 // ─── Provenienze (segnalibro «Controllo residenti RK») ───
 async function incollaProvenienze() {
   const t = document.getElementById('prov-incolla').value, stato = document.getElementById('prov-stato');
@@ -2489,7 +2453,6 @@ function applicaPermessi(io) {
   vedi('box-invii', puo('invii'));
   vedi('box-utenti', puo('utenti'));
   vedi('box-canale', ioAdmin);
-  vedi('box-prove', ioAdmin);
   vedi('box-ped-tutti', puo('ped_tutti'));
   ['box-chips-citta', 'box-oggi', 'box-citta'].forEach(i => vedi(i, puo('citta')));
   vedi('box-ricerche', puo('ricerche'));
