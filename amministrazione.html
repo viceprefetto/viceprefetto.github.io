@@ -315,11 +315,6 @@
       </details>
     </div>
 
-    <div class="sezione nascosto" id="box-tattica">
-      <div class="sezione-title">⚔️ Mappa tattica</div>
-      <p class="hint">Nodi, strade e contee di tutta l'Europa: piazza eserciti, gruppi e lance, guarda fin dove arrivano e dove sono i pedinati.</p>
-      <a class="btn" href="/tattica.html" style="display:inline-block;text-decoration:none">⚔️ Apri la mappa tattica</a>
-    </div>
     <div class="sezione nascosto" id="box-censimento">
       <div class="sezione-title">👥 Censimento</div>
       <p class="hint">Mappa degli abitanti delle città censite: mestieri, campi, livelli e confronto fra un censimento e l'altro.</p>
@@ -2499,7 +2494,6 @@ function applicaPermessi(io) {
   ['box-chips-citta', 'box-oggi', 'box-citta'].forEach(i => vedi(i, puo('citta')));
   vedi('box-ricerche', puo('ricerche'));
   vedi('box-cartina', puo('cartina'));
-  db.rpc('utente_ha', { p: 'tattica' }).then(r => vedi('box-tattica', r.data === true));
   vedi('box-blacklist', puo('blacklist'));
   vedi('box-censimento', puo('censimento'));
   vedi('box-provenienze', puo('rapporti'));
