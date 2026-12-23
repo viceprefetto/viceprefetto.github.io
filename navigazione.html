@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Mappa di navigazione — Area riservata</title>
+<link rel="icon" href="/icona-tattica.svg?v=1" type="image/svg+xml">
+<meta name="theme-color" content="#150f04">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+/* Tavolo da guerra nei colori del pannello: cuoio scuro, oro, pergamena */
+:root{--bg:#150f04;--sea:#1b2c38;--panel:#1f160a;--panel2:#2a1e0d;--line:#4d3a1a;--ink:#f4e8cc;--mute:#c8a96e;--road:#b39463;--gold:#e8bf6a;--ally:#2b9bff;--foe:#ff2d1f;--neu:#d0d0c4}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Source Sans 3",system-ui,sans-serif;overflow:hidden}
+h1,h2{font-family:Cinzel,Georgia,serif;font-weight:700;margin:0;letter-spacing:.02em}
+button,input,select,textarea{font:inherit;color:inherit}
+.nascosto{display:none!important}
+.vp-lingua{background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:8px;min-height:34px;font-size:13px;padding:0 4px;cursor:pointer}
+.bl{color:#ff6b5e!important;font-weight:700;cursor:help}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 380px;height:100vh;height:100dvh}
+#map{background:var(--sea);height:100%}
+.top{position:absolute;z-index:500;left:56px;top:10px;display:flex;gap:8px;flex-wrap:wrap;max-width:calc(100% - 68px)}
+.chip{background:rgba(31,22,10,.94);border:1px solid var(--line);border-radius:10px;padding:0 12px;min-height:40px;display:flex;align-items:center;gap:10px;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+.chip input[type=search]{background:transparent;border:0;outline:0;width:180px;font-size:16px}
+.chip label{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:14px;color:var(--mute)}
+.chip input[type=checkbox]{accent-color:var(--gold);width:16px;height:16px}
+.hint{position:absolute;z-index:500;left:12px;bottom:28px;background:rgba(31,22,10,.95);border:1px solid var(--gold);color:var(--gold);border-radius:10px;padding:8px 12px;display:none;max-width:calc(100% - 24px)}
+aside{background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;height:100%;overflow:hidden}
+.head{padding:14px 16px 10px;border-bottom:1px solid var(--line)}
+.head h1{font-size:22px;line-height:1.1;color:var(--gold)}
+.head p{margin:4px 0 0;color:var(--mute);font-size:13px}
+.head a{color:var(--gold)}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:8px 10px;border-bottom:1px solid var(--line)}
+.tabs button{background:transparent;border:1px solid transparent;border-radius:8px;padding:0 6px;min-height:38px;cursor:pointer;color:var(--mute);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.leaflet-tooltip.nt{background:rgba(31,22,10,.96);color:var(--ink);border:1px solid var(--gold);border-radius:6px;font:600 11px 'Source Sans 3',sans-serif;padding:2px 6px;box-shadow:0 3px 8px rgba(0,0,0,.5)}
+.leaflet-tooltip.nt::before{border-top-color:var(--gold)}
+.tabs .tutta{grid-column:1/-1}
+.tabs button[aria-selected=true]{background:var(--panel2);border-color:var(--line);color:var(--ink)}
+.body{overflow:auto;padding:12px 14px 24px;flex:1}
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:8px;min-height:40px;padding:0 12px;cursor:pointer;font-weight:600}
+.btn:hover{border-color:var(--mute)}
+.btn.pri{background:var(--gold);color:#1b1207;border-color:var(--gold)}
+.btn.sm{min-height:34px;padding:0 10px;font-size:13px}
+.btn:focus-visible,.tabs button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tsel{background:#140e05;border:1px solid var(--line);border-radius:8px;min-height:40px;padding:6px 10px;font-size:16px;color:var(--ink);width:auto}
+.muted{color:var(--mute);font-size:13px}
+.empty{border:1px dashed var(--line);border-radius:10px;padding:14px;color:var(--mute);font-size:14px}
+.gate{position:fixed;inset:0;z-index:2000;background:var(--bg);display:grid;place-items:center;padding:24px;text-align:center}
+.gate div{max-width:420px}.gate h1{color:var(--gold);font-size:26px;margin-bottom:10px}
+.gate a{color:var(--gold)}
+.card{background:rgba(31,22,10,.93);border:1px solid var(--line);border:2px solid var(--neu);border-left-width:6px;border-radius:5px;padding:2px 6px;max-width:130px;color:var(--ink);font:11px/1.2 "Source Sans 3",sans-serif;box-shadow:0 3px 8px rgba(0,0,0,.5);cursor:pointer;white-space:nowrap}
+.card.ally{border-left-color:var(--ally)}.card.foe{border-left-color:var(--foe)}
+.card.sel{outline:2px solid #fff;outline-offset:1px}
+.card b{text-shadow:0 1px 2px #000;font-size:11.5px;display:block;overflow:hidden;text-overflow:ellipsis}
+.card .l{color:var(--mute);font-size:10.5px;overflow:hidden;text-overflow:ellipsis}
+.card .r{display:flex;justify-content:space-between;gap:5px;margin-top:1px}
+.card.mini{padding:1px 5px;font-weight:700}
+.card.mini b{display:inline;font-size:11px}
+.tondo{width:70px;height:70px;border-radius:50%;border:3px solid var(--neu);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:var(--ink);font:11px/1.1 "Source Sans 3",sans-serif;cursor:pointer;text-align:center;box-sizing:border-box;overflow:hidden}
+.tondo .n{font-weight:700;font-size:10.5px;max-width:58px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 1px 2px #000}
+.tondo .s{font-weight:800;font-size:16px;text-shadow:0 1px 2px #000}
+.tondo .st{font-size:8.5px;background:rgba(0,0,0,.45);border-radius:6px;padding:0 4px;max-width:48px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tondo .top{display:flex;align-items:center;gap:2px;height:14px}
+.tondo .stars{font-size:9px}
+.tondo.sel{outline:2px solid #fff;outline-offset:2px}
+.tondo.pre{border-style:dashed;opacity:.78}
+.tondo.vec{opacity:.85}
+.tondo.mini{width:42px;height:42px;border-width:3px}
+.tondo.mini .s{font-size:13px}
+.tondo.mini .n{font-size:8.5px;max-width:34px}
+.tondo.quad{border-radius:7px;width:66px;height:66px}
+.tondo.quad.mini{width:40px;height:40px;border-radius:5px}
+.uw{position:relative;display:inline-block}
+.uw>.band{position:absolute;left:-9px;top:-8px;width:24px;height:24px;filter:drop-shadow(0 1px 2px #000);pointer-events:none}
+.uw>.band.mini{left:-7px;top:-7px;width:17px;height:17px}
+.uw>.piu{position:absolute;right:-9px;top:-7px;min-width:22px;height:22px;padding:0 4px;box-sizing:border-box;border-radius:11px;background:#e8bf6a;color:#1f160a;border:2px solid #1f160a;font:800 12px/18px "Source Sans 3",sans-serif;text-align:center;box-shadow:0 2px 5px rgba(0,0,0,.6)}
+.uw>.dt{position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);padding:0 5px;border-radius:7px;border:1px solid #1f160a;background:#e8bf6a;color:#1f160a;font:800 10px/13px "Source Sans 3",sans-serif;white-space:nowrap;pointer-events:none;box-shadow:0 1px 3px rgba(0,0,0,.6)}
+.uw>.dt.ass{background:#3a2c17;color:#f4e8cc;border-color:#b9a275}
+.raggr{display:inline-block;background:rgba(31,22,10,.93);border:1px solid #e8bf6a;color:#e8bf6a;border-radius:10px;padding:1px 9px;font:700 11px/18px "Source Sans 3",sans-serif;cursor:pointer;white-space:nowrap}
+.viagg{display:flex;flex-direction:column;align-items:center;cursor:pointer}
+.viagg .o{width:40px;height:40px;border-radius:50%;border:3px solid var(--neu);display:flex;align-items:center;justify-content:center;font-size:24px;line-height:1;box-sizing:border-box}
+.viagg .nm{margin-top:2px;font:700 10.5px/1.2 "Source Sans 3",sans-serif;color:var(--ink);background:rgba(31,22,10,.9);border-radius:6px;padding:0 5px;max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 1px 2px #000}
+.viagg.mini .o{width:30px;height:30px;font-size:17px}
+/* eserciti: scudo del colore scelto con lo stemma al centro */
+.sten{display:flex;flex-direction:column;align-items:flex-start;cursor:pointer;width:max-content}
+.sten .fl{position:relative;width:42px;height:46px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.65))}.sten.mini .fl{width:29px;height:32px}
+.sten svg{display:block;width:100%;height:100%;overflow:visible}
+.sten .em{position:absolute!important;left:50%!important;top:47%!important;width:60%!important;height:auto!important;max-width:none;margin:0!important;transform:translate(-50%,-50%);pointer-events:none}
+.sten .ri{display:flex;gap:3px;align-items:center;margin-top:1px;white-space:nowrap}
+.sten .nm{font:700 11.5px/15px "Source Sans 3",sans-serif;color:var(--ink);background:rgba(31,22,10,.92);border-radius:6px;padding:0 5px;max-width:170px;overflow:hidden;text-overflow:ellipsis}
+.sten.mini .nm{font-size:10.5px;line-height:13px;max-width:120px}
+.sten .dt{font:800 10px/13px "Source Sans 3",sans-serif;padding:0 5px;border-radius:7px;border:1px solid #1f160a;background:#e8bf6a;color:#1f160a}
+.sten .dt.ass{background:#3a2c17;color:#f4e8cc;border-color:#b9a275}
+.sten.pre .fl{opacity:.8}.sten.vec .fl{opacity:.88}
+.sten.sel .fl{filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 2px #fff) drop-shadow(0 0 3px #fff)}
+.uw:has(>.uw>.sten)>.piu{right:auto;left:20px;top:-10px;min-width:18px;height:18px;font:800 10.5px/14px "Source Sans 3",sans-serif;padding:0 3px}
+.leaflet-container.lontano .sten.mini .nm{display:none}
+#scelta{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);z-index:1200;display:none;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;max-width:min(92%,560px);box-sizing:border-box;background:rgba(31,22,10,.96);border:1px solid var(--gold);border-radius:12px;padding:9px 12px;color:var(--ink);font-weight:600;box-shadow:0 4px 16px rgba(0,0,0,.6)}
+.leaflet-marker-draggable{cursor:grab}.leaflet-marker-draggable *{cursor:inherit!important}.leaflet-dragging .leaflet-marker-draggable{cursor:grabbing}
+.notaT{width:100%;box-sizing:border-box;min-height:46vh;background:#140e05;border:1px solid var(--line);border-radius:10px;padding:10px;color:var(--ink);font:16px/1.45 "Source Sans 3",sans-serif;resize:vertical}
+.nota{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:6px}
+.viagg .o.pin{border-radius:50% 50% 50% 5px}
+.viagg .o.rombo{border-radius:7px;transform:rotate(45deg) scale(.86)}.viagg .o.rombo>span{transform:rotate(-45deg)}
+.tondo.nave{border-radius:9px 9px 50% 50%/9px 9px 42% 42%}
+.comp{border:1px solid var(--line);border-radius:10px;padding:10px;display:grid;gap:8px;background:rgba(0,0,0,.18)}
+.comp details{border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.comp summary{cursor:pointer;font-weight:700;color:var(--gold);min-height:28px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.comp .pr,.comp .vr{display:grid;gap:4px;align-items:center;margin-top:5px}
+.comp .pr{grid-template-columns:minmax(0,1.6fr) minmax(0,1.1fr) 34px 46px 30px}.comp .vr{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) 30px}
+.comp .pr input,.comp .vr input{min-height:34px;padding:4px 7px;font-size:15px;min-width:0;width:100%;box-sizing:border-box}
+.comp .pr .sc{display:flex;align-items:center;justify-content:center;font-size:17px;cursor:pointer;opacity:.35;filter:grayscale(1)}.comp .pr .sc.on{opacity:1;filter:none}
+.comp .pr .sc input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}.comp .pr .sc:focus-within{outline:2px solid var(--gold);border-radius:6px}
+.comp .pr input::-webkit-calendar-picker-indicator{display:none!important}
+.comp .x{background:none;border:0;color:#ffb3a8;font-size:16px;cursor:pointer;min-height:30px;padding:0}
+.comp .tit{font-size:11px;color:var(--mute);margin-top:4px}
+.viagg.sel .o{outline:2px solid #fff;outline-offset:2px}
+.tag{background:#3a2a12;border-radius:4px;padding:0 4px;font-size:10px}
+.stars{color:var(--gold);letter-spacing:1px;font-size:11px}
+/* lo stemma copre esattamente quello disegnato nella carta di base (centro 18 punti a sinistra e 18 sopra la città, largo 41 a zoom 7) */
+.town{position:relative;width:0;height:0;pointer-events:auto;cursor:pointer}
+.leaflet-container .leaflet-marker-pane .town img{position:absolute;left:calc(-18.2px*var(--s,1));top:calc(-17.8px*var(--s,1));width:max(12px,calc(42px*var(--s,1)));height:auto;transform:translate(-50%,-50%);max-width:none}
+.town span{position:absolute;left:0;top:calc(6px*var(--s,1));transform:translateX(-50%);font:600 12px/1.1 "Source Sans 3",sans-serif;color:#f6e7bf;text-shadow:0 0 3px #000,0 0 3px #000,0 0 2px #000;white-space:nowrap}
+.z-lo .town span{display:none}
+.z-hi .town span{display:none}
+.fr{width:max-content;transform:translate(-50%,-34px);background:#f3d36b;color:#2a1c08;font:800 11px/1 'Source Sans 3',sans-serif;padding:3px 6px;border-radius:10px;border:2px solid #2a1c08;white-space:nowrap;box-shadow:0 0 0 3px rgba(243,211,107,.45),0 2px 6px rgba(0,0,0,.6);animation:frp 2s ease-in-out infinite;cursor:pointer}
+@keyframes frp{50%{box-shadow:0 0 0 7px rgba(243,211,107,.15),0 2px 6px rgba(0,0,0,.6)}}
+.ris{transform:translate(-50%,-50%);width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font:700 11px/1 sans-serif;border:2px solid #1f160a;box-shadow:0 1px 3px rgba(0,0,0,.6);cursor:pointer}
+.ris.c{border-radius:4px}
+#risBtn{max-width:190px;font:inherit;background:#2a2014;color:#f1e4c4;border:1px solid #6b5631;border-radius:6px;padding:2px 6px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#risBtn.on{border-color:#e8bf6a;color:#e8bf6a}
+#risPan{position:fixed;z-index:3000;background:#2a2014;color:#f1e4c4;border:1px solid #6b5631;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.6);width:250px;max-height:70vh;overflow-y:auto;padding:6px 0;font:14px/1.25 "Source Sans 3",sans-serif}
+#risPan[hidden]{display:none}
+#risPan .rh{display:flex;justify-content:space-between;align-items:center;padding:2px 10px 6px;border-bottom:1px solid #6b5631;margin-bottom:4px}
+#risPan .rh button{font:inherit;font-size:12px;background:none;border:1px solid #6b5631;color:#e8bf6a;border-radius:6px;padding:1px 8px;cursor:pointer}
+#risPan label{display:flex;align-items:center;gap:8px;padding:5px 12px 5px 26px;cursor:pointer;margin:0}
+#risPan label.gr{padding-left:10px;font-weight:700;margin-top:4px}
+#risPan label:hover{background:rgba(232,191,106,.12)}
+#risPan input{width:17px;height:17px;accent-color:#e8bf6a;flex:none;margin:0}
+#risPan .pt{width:12px;height:12px;border-radius:50%;flex:none;border:1px solid rgba(0,0,0,.5)}
+.nn{transform:translate(5px,-15px);font:700 10px/1 'Source Sans 3',sans-serif;color:#ffe9b0;background:rgba(31,22,10,.8);border-radius:3px;padding:1px 3px;white-space:nowrap;pointer-events:none}
+.ese{transform:translate(-50%,10px);display:flex;gap:3px;white-space:nowrap;cursor:pointer}
+.ese span{font:800 11px/1 'Source Sans 3',sans-serif;padding:3px 6px;border-radius:9px;border:1.5px solid #e8bf6a;background:rgba(31,22,10,.92);color:#ffe9b0;box-shadow:0 2px 6px rgba(0,0,0,.6)}
+.ese span.vis{background:#e8bf6a;color:#1f160a}
+.ese span.pre{border-style:dashed;opacity:.72}
+.ese span.vec{background:#8a7444;color:#1f160a;opacity:.8}
+.pill{display:inline-block;border-radius:9px;padding:0 7px;font-size:11px;font-weight:700;line-height:18px;color:#1f160a}
+.pill.ally{background:#2b9bff}.pill.foe{background:#ff2d1f;color:#fff}.pill.neu{background:#d0d0c4}.pill.unk{background:#6b5631;color:#f4e8cc}
+.ped{font-size:18px;line-height:1;filter:drop-shadow(0 0 3px #000)}
+.barraR{position:absolute;z-index:700;left:50%;bottom:26px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 20px);background:rgba(31,22,10,.97);border:1px solid var(--gold);border-radius:12px;padding:8px 12px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:center;color:var(--ink);font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+.barraR button:disabled{opacity:.45;cursor:default}
+.disegno{cursor:crosshair!important}
+.disegno .leaflet-marker-pane *{pointer-events:none!important}
+.app:has(.disegno) .maniglia{display:none!important}
+.punto{width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;border:2.5px solid #fff;box-shadow:0 0 4px #000;background:var(--c,#ff8a1a);position:relative}
+.punto.ultimo{background:#f1c40f}.punto.primo{background:#27ae60}
+.punto.mov{cursor:grab}.punto.mov::after{content:'';position:absolute;inset:-11px}
+.punto.fermo{width:10px;height:10px;margin:-5px 0 0 -5px;border-width:1.5px}
+.gx,.gy{font:700 11px/1 'Source Sans 3',sans-serif;color:#f3d36b;text-shadow:0 0 3px #000,0 0 3px #000,0 0 2px #000;white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums}
+.gx{transform:translate(-50%,-20px)}.gy{transform:translate(6px,-50%)}
+.gx.mj,.gy.mj{font-size:12.5px;color:#ffe08a}
+.rl{font:700 var(--rl,12px)/1.05 Cinzel,serif;color:rgba(255,244,220,.62);text-shadow:0 0 3px rgba(0,0,0,.85),0 1px 2px rgba(0,0,0,.9);white-space:nowrap;pointer-events:none;transform:translate(-50%,-50%);text-align:center;letter-spacing:.04em}
+.leaflet-container{font-family:"Source Sans 3",sans-serif;background:var(--sea)}
+.leaflet-bar a{background:var(--panel);color:var(--ink);border-color:var(--line)}
+.leaflet-control-attribution{background:rgba(21,15,4,.85)!important;color:var(--mute)!important;font-size:11px}
+.leaflet-control-attribution a{color:var(--gold)}
+.ul{display:grid;gap:8px;margin-top:10px}
+.ui{background:var(--panel2);border:1px solid var(--line);border-left:4px solid var(--neu);border-radius:10px;padding:10px 12px;cursor:pointer}
+.ui.ally{border-left-color:var(--ally)}.ui.foe{border-left-color:var(--foe)}.ui.ped{border-left-color:var(--gold)}
+.ui.sel{outline:2px solid #fff;outline-offset:1px}
+.ui .t{display:flex;justify-content:space-between;gap:8px;font-weight:700}
+.f{display:grid;gap:10px;margin-top:12px}
+.f label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+.f input,.f select,.f textarea{background:#140e05;border:1px solid var(--line);border-radius:8px;min-height:40px;padding:6px 10px;font-size:16px;color:var(--ink)}
+.f textarea{min-height:70px}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.leg{display:flex;gap:12px;flex-wrap:wrap;margin:8px 0;font-size:13px;color:var(--mute)}
+.leg i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.stop{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;padding:5px 0;border-bottom:1px solid var(--line);font-size:14px}
+.stop .d{color:var(--gold);font-weight:700;font-size:12px}
+.big{font:700 30px/1 Cinzel,serif;color:var(--gold)}
+.kv{display:grid;grid-template-columns:110px minmax(0,1fr);gap:4px 10px;font-size:14px;margin:10px 0}
+.kv dt{color:var(--mute)}.kv dd{margin:0}
+.ttl{display:flex;gap:10px;align-items:center}.ttl img{width:40px;height:40px}
+.ttl h2.nodo{font-size:15px}.ttl .tra{display:block;font:600 12px 'Source Sans 3',sans-serif;color:var(--mute);letter-spacing:0;margin-top:2px}
+.vicini .btn{font-size:12px;min-height:30px;padding:0 8px;font-weight:600}
+.maniglia{position:absolute;z-index:600;right:10px;bottom:22px;display:none;max-width:calc(100% - 20px);background:rgba(31,22,10,.95);border:1px solid var(--gold);color:var(--gold);border-radius:20px;padding:8px 14px;font:600 14px 'Source Sans 3',sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.5);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.app.chiuso{grid-template-columns:minmax(0,1fr) 0}.app.chiuso aside{display:none}.app.chiuso .maniglia{display:block}
+#liv{display:none}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{background:transparent;border:0;border-left:1px solid var(--line);padding:0 12px;min-height:34px;cursor:pointer;color:var(--mute);font-weight:600}
+.seg button:first-child{border-left:0}.seg button[aria-pressed=true]{background:var(--gold);color:#1b1207}
+.seg button:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+.tappe{display:grid;gap:6px;margin-top:12px}
+.tappa{display:flex;gap:6px;align-items:center}
+.tappa>input{flex:1;background:#140e05;border:1px solid var(--line);border-radius:8px;min-height:36px;padding:4px 8px;font-size:15px;color:var(--ink)}
+.tappa .pin{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:800 11px/1 sans-serif;color:#1f160a}
+.tappa .btn.sm{min-height:34px;padding:0 8px}.tappa .btn:disabled{opacity:.35;cursor:default}
+.tappa .gs{display:flex;align-items:center;gap:2px;color:var(--mute);font-size:12px}
+.tappa .gs input{width:42px;background:#140e05;border:1px solid var(--line);border-radius:6px;min-height:34px;padding:2px 4px;color:var(--ink);font-size:14px}
+.notte{transform:translate(-50%,-50%);min-width:18px;height:18px;border-radius:9px;background:#e8bf6a;color:#1f160a;font:800 10px/14px 'Source Sans 3',sans-serif;text-align:center;border:2px solid #1f160a;padding:0 3px;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.6)}
+.notte.fuori{background:#e0503f;color:#fff}
+.top{flex-wrap:nowrap;align-items:flex-start}
+.top>.chip{flex:none}
+.top .chip.livelli{flex:0 1 auto;flex-wrap:wrap;row-gap:4px;padding-top:4px;padding-bottom:4px}
+.top .chip.livelli label{white-space:nowrap}
+@media(max-width:820px){
+ .app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 46vh}
+ aside{border-left:0;border-top:1px solid var(--line)}
+ .top{left:48px;top:6px;right:6px;max-width:none;flex-wrap:nowrap;overflow-x:auto;gap:5px;scrollbar-width:none}
+ .top::-webkit-scrollbar{display:none}
+ .chip{flex:none;min-height:30px;padding:0 8px;gap:8px;border-radius:8px}
+ .chip label{font-size:12px;gap:4px}
+ .chip input[type=checkbox]{width:13px;height:13px}
+ .chip input[type=search]{width:96px;font-size:14px}
+ .leaflet-control-zoom a{width:28px!important;height:28px!important;line-height:28px!important}
+ .app{grid-template-rows:minmax(0,1fr) 40vh}
+ .head{padding:6px 10px 4px}.head h1{font-size:15px}.head p{font-size:11px;margin-top:1px}.head .btn.sm{min-height:28px;font-size:11px;padding:0 8px}
+ .tabs{display:flex;overflow-x:auto;gap:3px;padding:4px 6px;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}
+ .tabs button{flex:none;min-height:30px;font-size:12px;padding:0 9px}
+ .body{padding:8px 10px 16px}
+ .app.chiuso{grid-template-rows:minmax(0,1fr) 0}
+ #liv{display:flex}
+ .top .chip.livelli{display:none;position:fixed;left:48px;right:6px;top:44px;flex-wrap:wrap;padding:8px;gap:10px 14px}
+ .top.aperto .chip.livelli{display:flex}
+ .top{overflow:visible}
+ .leaflet-control-attribution{font-size:9px}
+}
+html.mob .app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 46vh}html.mob aside{border-left:0;border-top:1px solid var(--line)}html.mob .top{left:48px;top:6px;right:6px;max-width:none;flex-wrap:nowrap;overflow-x:auto;gap:5px;scrollbar-width:none}html.mob .top::-webkit-scrollbar{display:none}html.mob .chip{flex:none;min-height:30px;padding:0 8px;gap:8px;border-radius:8px}html.mob .chip label{font-size:12px;gap:4px}html.mob .chip input[type=checkbox]{width:13px;height:13px}html.mob .chip input[type=search]{width:96px;font-size:14px}html.mob .leaflet-control-zoom a{width:28px!important;height:28px!important;line-height:28px!important}html.mob .app{grid-template-rows:minmax(0,1fr) 40vh}html.mob .head{padding:6px 10px 4px}html.mob .head h1{font-size:15px}html.mob .head p{font-size:11px;margin-top:1px}html.mob .head .btn.sm{min-height:28px;font-size:11px;padding:0 8px}html.mob .tabs{display:flex;overflow-x:auto;gap:3px;padding:4px 6px;scrollbar-width:none}html.mob .tabs::-webkit-scrollbar{display:none}html.mob .tabs button{flex:none;min-height:30px;font-size:12px;padding:0 9px}html.mob .body{padding:8px 10px 16px}html.mob .app.chiuso{grid-template-rows:minmax(0,1fr) 0}html.mob #liv{display:flex}html.mob .top .chip.livelli{display:none;position:fixed;left:48px;right:6px;top:44px;flex-wrap:wrap;padding:8px;gap:10px 14px}html.mob .top.aperto .chip.livelli{display:flex}html.mob .top{overflow:visible}html.mob .leaflet-control-attribution{font-size:9px}
+html.mob .top,html.mob aside,html.mob .maniglia,html.mob .leaflet-control-zoom,html.mob .leaflet-tooltip{zoom:var(--uiz,1)}
+.nav .top .chip.livelli,.nav .top .chip.livelli label{align-items:center}.top button.chip{cursor:pointer;color:var(--gold);font-weight:600}
+@media(max-width:820px){.nav .top{flex-wrap:wrap!important;overflow:visible!important;right:6px!important}.nav .top .chip{flex:none}.nav .top .chip input[type=search]{width:92px}.nav .top .chip.livelli{top:84px!important}.nav .tabs{display:flex}.nav aside{min-width:0}}
+html.mob .nav .top{flex-wrap:wrap!important;overflow:visible!important;right:6px!important}html.mob .nav .top .chip{flex:none}html.mob .nav .top .chip input[type=search]{width:92px}html.mob .nav .top .chip.livelli{top:84px!important}html.mob .nav .tabs{display:flex}html.mob .nav aside{min-width:0}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/sessione.js?v=3"></script>
+<script src="/lingua.js?v=7"></script>
+<script>try{var mq=matchMedia('(pointer:coarse)').matches,sw=Math.min(screen.width,screen.height);if(mq&&sw<820){var d=document.documentElement;d.classList.add('mob');var k=innerWidth/sw;if(k>1.3)d.style.setProperty('--uiz',Math.min(k,3).toFixed(2))}}catch(e){}</script>
+</head>
+<body>
+<div class="gate" id="gate"><div><h1>Mappa di navigazione</h1><p id="gateT">Controllo dell'accesso…</p></div></div>
+<div class="app nav">
+<div style="position:relative;min-height:0">
+  <div id="map" aria-label="Mappa"></div>
+  <div class="top">
+    <div class="chip"><span aria-hidden="true">⌕</span><input id="q" type="search" list="towns" placeholder="Cerca una città" aria-label="Cerca una città"><datalist id="towns"></datalist></div>
+    <div class="chip nascosto" id="coordChip" title="Coordinate navali della casella sotto il puntatore" style="color:var(--gold);font-weight:700;font-variant-numeric:tabular-nums">⌖ <span id="coordT">—|—</span></div>
+    <button class="chip" id="bRotte" type="button">🧭 Rotte</button>
+    <button class="chip" id="bNave" type="button" title="Segna una nave incontrata">⛵ + Nave</button>
+    <button class="chip" id="liv" type="button">☰ Livelli</button>
+    <div class="chip livelli">
+      <label title="Griglia per le rotte: ogni casella è un passo della nave, con i numeri scritti dentro (bianco da sinistra, azzurro dall’alto)"><input type="checkbox" id="tRotta">Griglia rotta</label>
+      <label title="Zona di mare vista dai capi porto: 4 caselle per lato attorno a ogni porto"><input type="checkbox" id="tCdp">Vista CdP</label>
+      <label title="Acque entro 3 miglia nautiche: 3 caselle dalla terra. Le isole senza porti non le hanno"><input type="checkbox" id="tMiglia">3 miglia</label>
+      <label title="Le tue rotte disegnate"><input type="checkbox" id="tRotte" checked>Rotte</label>
+      <label title="Le navi avvistate"><input type="checkbox" id="tNavi" checked>Navi</label>
+      <select id="selVista" class="nascosto" aria-label="Di chi è la mappa" style="max-width:170px;font:inherit;background:#2a2014;color:#f1e4c4;border:1px solid #6b5631;border-radius:6px;padding:2px 4px"><option value="mia">Mappa: la mia</option><option value="tutte">Mappa: tutte</option></select>
+    </div>
+  </div>
+  <button class="maniglia" id="maniglia" type="button">▲ Apri il pannello</button>
+  <div class="barraR nascosto" id="barraR" role="toolbar" aria-label="Disegno della rotta"><span id="brT"></span><span class="row" style="gap:6px"><button class="btn sm" id="brU" type="button">↶ Annulla punto</button><button class="btn sm" id="brK" type="button">⟳ Chiudi il giro</button><button class="btn sm pri" id="brF" type="button">✓ Fine</button></span></div>
+  <div class="hint" id="hint"><span id="hintT"></span> <button class="btn sm" id="hintX">Annulla</button></div>
+</div>
+<aside>
+  <div class="head"><div class="row" style="justify-content:space-between"><h1>Mappa di navigazione</h1><span class="row" style="gap:6px"><span data-lingua></span><button class="btn sm" id="chiudi" type="button" title="Nascondi il pannello">✕ Chiudi</button><button class="btn sm" id="esci" type="button">Esci</button></span></div><p id="chi" translate="no"></p></div>
+  <div class="tabs" role="tablist">
+    <button role="tab" data-t="rotte" aria-selected="true">🧭 Rotte</button>
+    <button role="tab" data-t="navi" aria-selected="false">⛵ Navi</button>
+    <button role="tab" data-t="note" aria-selected="false">📝 Blocco note</button>
+    <button role="tab" data-t="acc" aria-selected="false" id="tabAcc" class="nascosto">🔑 Accessi</button>
+  </div>
+  <div class="body" id="pane"></div>
+</aside>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+/* Mappa di navigazione: la carta della mappa tattica con le sole tre maschere marittime
+   (griglia rotta, vista CdP, 3 miglia), le rotte, le navi incontrate e un blocco note.
+   L'accesso è suo, separato dal pannello: si entra con Discord e l'amministratore approva dalla scheda Accessi.
+   Del Registro legge rotte e navi (le stesse della mappa tattica) e le note: niente eserciti, altre unità o popolazione. */
+(async()=>{
+let G;try{G=await (await fetch('/navigazione-dati.json?v=1')).json()}catch(e){document.getElementById('gateT').textContent='Dati della mappa non raggiungibili. Ricarica la pagina.';return}
+const REGISTRO_URL='https://blkvaapvnxdkrnvuveeo.supabase.co',REGISTRO_KEY='sb_publishable_LqJsGDg0OwI-P9lKYgl2mw_Q-_tY591';
+const STEMMA=id=>'https://lesroyaumes.cdn.oxv.fr/images/commun/cartes/marqueurComte'+((id>100||id<0||id==null)?100:id)+'.png';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const chiave=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/ł/g,'l').replace(/[^a-z0-9]/g,'');
+const PORTI_TIPO=[["Approdo naturale",[860,1312,1310,1306,1305,1304,1303,1301,1300,1299,1298,1297,1296,1295,1294,1293,1292,1291,1290,1289,1288,1388,1387,1386,1385,1384,1383,1382,1381,1380,1379,1378,1283,1284,1285,691,2617,2612,2609,2658,2667,2668,1027,2566,2463,2469,2568,1066,1416,1417,1421,48,2801,31,33,176,182,183,879,2544,1277,1425,1302,66,325,770,778,791,2804,2638,2634,2635,2631,2630,2627,2626,2625,2623,2622,2621,2636,623,2611,2661,952,472,2479,2480,2482,2492,743,448,2494,2495,837,956,1218,399,359,464,356,786,785,100,391,59,2711,386,1055,132,187,833,2727,902,906,912,651,915,914,913,2594,869,2589,898,1159,2596,805,807,803,811,598,597,2599,593,293,949,947,277,936,938,567,2778,2779,1144,1150,1345,1347,1349,43,38,458,557,550,549,271,843,759,761,932,2781,1064,2683]],["Porto di pesca",[976,1287,1377,609,1026,1762,1838,1325,1420,1412,328,155,2772,246,2672,510,526,162,188,258,257,584,390,908,248,1335,1000,551,733,625,568,683,2501]],["Porto commerciale",[571,793,816,1216,1018,698,692,611,606,603,1024,731,729,727,716,85,32,42,157,149,147,885,449,1274,744,270,1110,650,1050,1391,406,996,989,987,469,471,459,445,233,494,1154,1161,836,537,767,771,535,385,58,28,44,1319,71,131,242,2579,903,1361,905,911,870,889,1156,599,378,244,294,933,264,675,566,937,939,578,797,852,1348,1186,1011,314,1423]],["Porto militare",[2721,951,966,1249,719,820,957,2502,1314,2524,1763,622,1407,1405,2657,1436,2499,1016,1059,1323,1056,1054,1415,218,47,326,67,56,4,1357,690,576,121,285,315,311,364,172,394,222,1052,769,777,792,1158,409,398,762,831,758,1020,648,1079,1069,355,259,96,101,99,317,868,897,808,804,812,594,591,292,948,935,931,942,1132,1134,1209,1228,1201,1203,1143,1145,1350,78,34,1166,705]]],TIPO_PORTO={};for(const [n,l] of PORTI_TIPO)for(const id of l)TIPO_PORTO[id]=n;
+const P=G.n,adj={};for(const k in P)adj[k]=[];
+for(const [a,b] of G.e){adj[a].push(String(b));adj[b].push(String(a))}
+const K=(x,y)=>[-((y-25)*80+40)/128,((x-60)*80+40)/128];const ZO=0.68;
+const ll=id=>{const p=P[id];return K(p[0],p[1])};
+const townName=id=>G.t[id]?G.t[id][0]:null;
+const VIC={};
+function vicine(id){if(VIC[id])return VIC[id];const d={[id]:0},q=[id],out=[];for(let i=0;i<q.length&&out.length<2;i++){const u=q[i];if(d[u]>4)break;for(const v of adj[u]||[])if(!(v in d)){d[v]=d[u]+1;q.push(v);if(G.t[v]&&out.length<2)out.push(G.t[v][0])}}return VIC[id]=out}
+const label=id=>townName(id)||(()=>{const v=vicine(String(id));return 'Nodo '+id+(v.length?' tra '+v.join(' e '):'')})();
+const perChiave={};for(const id in G.t)perChiave[chiave(G.t[id][0])]=id;
+const map=L.map('map',{crs:L.CRS.Simple,minZoom:1.5,maxZoom:9.25,zoomSnap:.25,zoomDelta:.5,preferCanvas:true,attributionControl:false,renderer:L.canvas({padding:.3,tolerance:7})});
+map.setView(K(172,200),4.2);
+const R=map.options.renderer;
+const gBase=L.tileLayer('https://raw.githubusercontent.com/kmanev/RKMap/master/{z}/{x}/{y}.png',{crossOrigin:true,tileSize:512,zoomOffset:-1,minNativeZoom:1,maxNativeZoom:7,noWrap:true,keepBuffer:4,updateWhenZooming:false,bounds:[[-21200/128,0],[0,19200/128]]}).addTo(map);
+const gR=L.layerGroup().addTo(map),gT=L.layerGroup().addTo(map),gHit=L.layerGroup().addTo(map);
+L.polyline(G.e.map(([a,b])=>[ll(a),ll(b)]),{renderer:R,color:'#b39463',weight:2,opacity:.7,interactive:false}).addTo(gR);
+for(const id in P){L.circleMarker(ll(id),{renderer:R,radius:G.t[id]?11:7,stroke:false,fill:true,fillOpacity:0}).on('click',()=>nodeClick(id)).addTo(gHit)}
+for(const id in G.t){const t=G.t[id];
+  L.marker(ll(id),{icon:L.divIcon({className:'',html:'<div class="town"><img data-st="'+id+'" src="'+STEMMA(t[1])+'" alt="" loading="lazy"><span>'+esc(t[0])+'</span></div>',iconSize:[0,0]})}).on('click',()=>nodeClick(id)).addTo(gT)}
+const zoomCls=()=>{const c=map.getContainer(),z=map.getZoom();c.style.setProperty('--s',Math.pow(2,z-7));c.classList.toggle('z-lo',z-ZO<4.25);c.classList.toggle('z-hi',z>=6.5);c.classList.toggle('lontano',z-ZO<3.9)};
+map.on('zoomend',zoomCls);zoomCls();
+map.on('zoomanim',e=>map.getContainer().style.setProperty('--s',Math.pow(2,e.zoom-7)));
+/* coordinate navali: x da sinistra | y dall'alto, una casella = un passo */
+const CW=80/128,GX0=60,GX1=300,GY0=25,GY1=290;
+const cella=ll2=>({x:Math.floor(ll2.lng/CW)+GX0,y:Math.floor(-ll2.lat/CW)+GY0});
+const coordT=document.getElementById('coordT');
+const mostraCella=e=>{const c=cella(e.latlng);coordT.textContent=(c.x<GX0||c.x>=GX1||c.y<GY0||c.y>=GY1)?'—|—':c.x+'|'+c.y};
+map.on('mousemove click',e=>{if(document.getElementById('tRotta').checked)mostraCella(e)});
+/* griglia rotta: numeri scritti dentro le caselle, bianchi da sinistra e azzurri dall'alto; riga spessa ogni 5 */
+map.createPane('rotta').style.zIndex=441;map.getPane('rotta').style.pointerEvents='none';
+const rottaC=L.DomUtil.create('canvas','leaflet-zoom-hide',map.getPane('rotta'));
+function drawRotta(){const on=document.getElementById('tRotta').checked;rottaC.style.display=on?'':'none';if(!on)return;
+  const sz=map.getSize(),mx=Math.round(sz.x*.3),my=Math.round(sz.y*.3),W=sz.x+2*mx,H=sz.y+2*my,dpr=Math.min(2,devicePixelRatio||1);
+  rottaC.width=W*dpr;rottaC.height=H*dpr;rottaC.style.width=W+'px';rottaC.style.height=H+'px';L.DomUtil.setPosition(rottaC,map.containerPointToLayerPoint([-mx,-my]));
+  const c=rottaC.getContext('2d');c.scale(dpr,dpr);
+  const px=CW*Math.pow(2,map.getZoom()),o=map.latLngToContainerPoint([0,0]),X=x=>o.x+mx+(x-GX0)*px,Y=y=>o.y+my+(y-GY0)*px;
+  const x0=Math.max(GX0,Math.floor(GX0-(o.x+mx)/px)),x1=Math.min(GX1,Math.ceil(GX0+(W-o.x-mx)/px)),y0=Math.max(GY0,Math.floor(GY0-(o.y+my)/px)),y1=Math.min(GY1,Math.ceil(GY0+(H-o.y-my)/px));
+  if(x1<=x0||y1<=y0)return;
+  const step=px>=7?1:px>=2.5?5:10,grosso=step===1?5:10;
+  const righe=(test,w,al)=>{c.beginPath();for(let x=Math.ceil(x0/step)*step;x<=x1;x+=step)if(test(x)){c.moveTo(X(x),Y(y0));c.lineTo(X(x),Y(y1))}for(let y=Math.ceil(y0/step)*step;y<=y1;y+=step)if(test(y)){c.moveTo(X(x0),Y(y));c.lineTo(X(x1),Y(y))}c.lineWidth=w;c.strokeStyle='rgba(0,0,0,'+al+')';c.stroke()};
+  righe(n=>n%grosso!==0,1,.55);righe(n=>n%grosso===0,px>=28?4:px>=12?2.5:1.5,.85);
+  /* ogni quanti numeri (passo) e ogni quante righe si ripetono, secondo lo zoom */
+  const passo=px>=26?1:px>=13?2:px>=6?5:px>=3?10:20,rip=px>=75?1:px>=38?5:px>=9?10:px>=5?20:50;
+  const f=Math.round(Math.max(11,Math.min(20,px*.34)));c.font='700 '+f+'px "Source Sans 3",sans-serif';c.textBaseline='top';c.lineJoin='round';c.lineWidth=3.5;c.strokeStyle='#000';
+  const scrivi=(t,x,y,col)=>{c.strokeText(t,x,y);c.fillStyle=col;c.fillText(t,x,y)},m=Math.max(2,px*.1);
+  for(let y=Math.ceil(y0/rip)*rip;y<y1;y+=rip)for(let x=Math.ceil(x0/passo)*passo;x<x1;x+=passo)scrivi(x,X(x)+m,Y(y)+m,'#fff');
+  for(let x=Math.ceil(x0/rip)*rip;x<x1;x+=rip)for(let y=Math.ceil(y0/passo)*passo;y<y1;y+=passo)scrivi(y,X(x)+m,Y(y)+m+(y%rip===0?f+1:0),'#3df0f5')}
+/* vista CdP: ogni capo porto vede 4 caselle per lato attorno al suo porto (gli approdi naturali non hanno capo porto).
+   La linea è il contorno di tutta la zona vista; toccando un porto si evidenzia il suo quadrato */
+const VCDP=4,PORTI=[...new Set(PORTI_TIPO.filter(r=>!/naturale/i.test(r[0])).flatMap(r=>r[1].map(String)))].filter(id=>P[id]),PORTISET=new Set(PORTI);
+map.createPane('cdp').style.zIndex=442;map.getPane('cdp').style.pointerEvents='none';
+const cdpR=L.canvas({pane:'cdp',padding:.3}),gCdp=L.layerGroup(),gCdp1=L.layerGroup().addTo(gCdp);
+function contornoCdp(){const pieno=new Set();
+  for(const id of PORTI){const [x,y]=P[id];for(let i=-VCDP;i<VCDP;i++)for(let j=-VCDP;j<VCDP;j++)pieno.add((x+i)+','+(y+j))}
+  /* lati esterni, sempre con la zona vista a destra, poi uniti in anelli */
+  const da={},agg=(a,b)=>{(da[a]=da[a]||[]).push(b)};
+  for(const k of pieno){const [x,y]=k.split(',').map(Number);
+    if(!pieno.has(x+','+(y-1)))agg(x+','+y,(x+1)+','+y);if(!pieno.has((x+1)+','+y))agg((x+1)+','+y,(x+1)+','+(y+1));
+    if(!pieno.has(x+','+(y+1)))agg((x+1)+','+(y+1),x+','+(y+1));if(!pieno.has((x-1)+','+y))agg(x+','+(y+1),x+','+y)}
+  const anelli=[];
+  for(const s0 in da)while(da[s0].length){const an=[];let k=s0;do{an.push(k.split(',').map(Number));k=da[k].pop()}while(k&&k!==s0);
+    const n=an.length;anelli.push(an.filter((q,i)=>{const a=an[(i+n-1)%n],b=an[(i+1)%n];return !((a[0]===q[0]&&q[0]===b[0])||(a[1]===q[1]&&q[1]===b[1]))}).map(q=>K(q[0],q[1])))}
+  return anelli}
+L.polygon(contornoCdp(),{renderer:cdpR,color:'#ff1f2d',weight:2.5,dashArray:'7 5',fillColor:'#ff1f2d',fillOpacity:.07,smoothFactor:0,interactive:false}).addTo(gCdp);
+function drawCdp(id){gCdp1.clearLayers();if(!PORTISET.has(String(id)))return;const [x,y]=P[id];
+  L.rectangle([K(x-VCDP,y-VCDP),K(x+VCDP,y+VCDP)],{renderer:cdpR,color:'#fff',weight:2.5,dashArray:'2 5',fillColor:'#ff1f2d',fillOpacity:.16,interactive:false}).addTo(gCdp1)}
+/* terra e mare per casella, ricavati dalla carta: un bit per casella, 1 = terra (almeno mezza casella) */
+const NX=GX1-GX0,NY=GY1-GY0,TERRA=(()=>{const b=atob('AAAAAAAAAAAAAAAAAAAf///////////AAAf/////AAAAAAAAAAAAAAAAAAAf///////////gAAP/////AAAAAAAAAAAAAAAAAAB////////////gAAf/////AAAAAAAAAAAAAAAAAAAf///////////gPwf/////AAAAAAAAAAAAAAAAAAAf///////////jP///////AAAAAAAAAAAAAAAAAAD////////////wP///////AAAAAAAAAAAAAAAAAAB/////8P/////wH///////AAAAAAAAAAAAAAAAAAF/////gD/////4D///////AAAAAAAAAAAAAAAAAAG/////gA/////8Av//////AAAAAAAAAAAAAAAAAAH/////AA/////8AH//////AAAAAAAAAAAAAAAAAAD/////AA//////4D//////AAAAAAAAAAAAAAAAAAP////+AC//////8D//////AAAAAAAAAAAAAAAAAAH////+AE///////3//////AAAAAAAAAAAAAAAAAAz////+AB//////////////AAAAAAAAAAAAAAAAAAn////+AD//////////////AAAAAAAAAAAAAAAAABP////+AD//////////////AAAAAAAAAAAAAAAAAAf////+AH//////////////AAAAAAAAAAAAAAAAAA//////AH//////////////AAAAAAAAAAAAAAAAAG//////AH//////////////AAAAAAAAAAAAAAAAAP/////+AH//////////////AAAAAAAAAAAAAAAAAP/////+AP//////////////AAAAAAAAAAAAAAAAAf/////+B///////////////AAAAAAAAAAAAAAAAA8/////+B///////////////AAAAAAAAAAAAAAAAB9/////8B///////////////AAAAAAAAAAAAAAAAB5/////wD///////////////AAAAAAAAAAAAAAAAAR/////wD///////////////AAAAAAAAAAAAAAAADD/////AD///////////////AAAAAAAAAAAAAAAAfH/////AD///////////////AAAAAAAAAAAAAAAAf/////+AH///////////////AAAAAAAAAAAAAAAB//////4AH///////////////AAAAAAAAAAAAAAAE//////4AP///////////////AAAAAAAAAAAAAAABf/////4AP///////////////AAAAAAAAAAAAAAA///////wAH///////////////AAAAAAAAAAAAAAA///////wAH///////////////AAAAAAAAAAAAAAX///////gAD///////////////AAAAAAAAAAAAAA////////gAD///////////////AAAAAAAAAAAAAA////////gAD///////////////AAAAAAAAAAAAAA////////gAB///////////////AAAAAAAAAAAAAB////////AAB///////////////AAAAAAAAAAAAAA////////AAA///////////////AAAAAAAAAAAAAA////////AAA///////////////AAAAAAAAAAAAAB////////AAA///////////////AAAAAAAAAAAAAB5P//////AAA///////////////AAAAAAAAAAAAAAAP//////AAA///////////////AAAAAAAAAAAAAA/f//////AAA////7//////////AAAAAAAAAAAAAB////////gAAf///h//////////AAAAAAAAAAAAAA////////gAAf//8AT/////////AAAAAAAAAAAAABf///////wAAP//gAA/////////AAAAAAAAAAAAAAc///////4AAH//AAH/////////AAAAAAAAAAAAAAT///////+AADf4AA//////////AAAAAAAAAAAAAAX////////AwAfwAD//////////AAAAAAAAAAAAAAX////////gwB/AAD//////////AAAAAAAAAAAAAAP////////4AAYAAD//////////AAAAAAAAAAAAAAf////////4AAAA/f//////////AAAAAAAAAAAAACH//9/////8AAAH////////////AAAAAAAAAAAAAAf//1/////4AAAf////////////AAAAAAAAAAAAAA7//5////1wAAA/////////////AAAAAAAAAAAAAAX//5///+AAAAB/////////////AAAAAAAAAAAAAAP//4////wAAAD/////////////AAAAAAAAAAAAAAP//4/////wAAD/////////////AAAAAwMAAAAAAAj//Qf////gAA5/////////////AAAAAf+AAAAAAA3/+Af////gAAR/////////////AAADAf8AAAAAAAf/+AP///8AAAP/////////////AAADA/4AAAAAAAf/8AP///4AAA+P////////////AAAHA/wAAAAAAAP/4AP//8AAAA8B////////////AAAHA/gAAAAAAAD/wAP//zwAAAYB////////////AAAHD/AAAAAAAAA/gAP///wAAAQB////////////AAAED/AAAAAAAAAIAAH///wAAAAB////////////AAAAD/gAAAAAAAAAAAH///4BgAAB////////////AAAJH/v8AAAAAAAAAAB///gBgAMB////////////AAAB///+AAAAAAAAABB///wBgAeA////////////AAAA///+AAAAAAAAAAA///wDAAfg////////////AAAA///8AAAAAAAAAOB///4DgAfh////////////AAAI///8AAAAAAAAAeA///4DAAf7////////////AAAQf//8AAAAAAAAA+Qf//yDAA//////////////AAAAP//4AAAAAAAAP2Af//yCAA//////////////AAAAP//4AAAAAAAAYAAf//yAAA//////////////AAAAP//wAAAAAAAAZ8AP//0AAA//////////////AAAAP//wAAAAAAAAB8AH//0AAA//////////////AAAAP//gAAAAAAAAD8AD//0AAA//////////////AAAAH/+AAAAAAAAAf8AD//kAAA//////////////AAAAD/8AAAAAAAAA//gD//gAAA//////////////AAAAD/8AAAAAAAAA/+AD//gAAAf/////////////AAAAf//gAAAAAAAA/5AD/IAAAAf/////////////AAAAP//wAAAAAAAAf5gb/AAAAAf/////////////AAAAD//8AAAAAAAAf4AI+AAAAAP/////////////AAAADf/+AAAAAAAA/wGo/AAAAAP/////////////AAAACf/+AAAAAAAAf0H4/AAAAAH/////////////AAAAGP/+AAAAAAAAH3Hw/AAAAAj/////////////AAAAAP//AAAAAAAAHjn4MAAAABH/////////////AAAQgf//gAAAAAAAHxhwAMAAAD//////////////AAD5wf//gAAAAAAAHwAwAMAAAD//////////////AAP/wf//wAAAAAAAH0QAAAAAAA//////////////AAP/47v/4AAAAAAAHwDQAAADwD//////////////AAf/4of/4AAAAAAAD4BAAAAP4H//////////////AA//4Af/4AAAAAAAD4AAEAB/8f//////////////AAf/4Af/4AAAAAAAD4AAMAD//f//////////////AAf/8AP/+AAAAAAAD/wDoAH//f//////////////AA//8AP//AAAAAAAD/4H4A//////////////////A///4MP//gAAAAAAB/w/8j//////////////////B///wAP//gAAAAAAE/3/+H//////////////////D///wAf//gAAAAAAH////X//////////////////B///gAT//wAAAAAPv///////////////////////Af//gAD//wAAAAfn////////////////////////A///gAD//4AAAA/v////////////////////////B///gAD//4AAAB//////////////////////////A///gGH//4AAAB//////////////////////////AD//wH///4AAAAf/////////////////////////AB//wD///8AAAYf/////////////////////////AH//wH///+gAAcf/////////////////////////AH//4P////4AAe//////////////////////////AH//wH////8AA///////////////////////////Af//wD////8AA///////////////////////////Af//gB////8AA///////////////////////////Af//gB////+AB///////////////////////////B///gB////+AB///////////////////////////D//xAD////8AB///////////////////////////B/+AAf////8AB///////////////////////////B/8AAf////8AD///////////////////////////B/8AAP////wAD///////////////////////////A/gAAB////gAP///////////////////////////AMAAAAf///AAP///////////////////////////AAAAAAA///AA////////////////////////////AAAAAAf///4P////////////////////////////AAAAAA////4f////////////////////////////AAAAAH////h/////////////////////////////AAAAAH////D/////////////////////////////AAAAAP//P8D/////////////////////////////AAAAAP8EAAD/////////////////////////////AAAAAf8AAAD/////////////////////////////AAAAA/4AAAD/////////////////////////////AAAAB8AAAAD/////////////////////////////AAAADwAAAAX/////////////////////////////AAAAAAAAAA//////////////////////////////AAAAAAAAAH//////////////////////////////AAAAAAADgH//////////////////////////////AAAAAAABgH//////////////////////////////AAAAAAABwv//////////////////////////////AAAAAAAB////////////////////////////////AAAAAAAA////////////////////////////////AAAAAAAAf///////////////////////////////AAAAAAAAf///////////////////////////////AAAAAB+Af///////////////////////////////AAAAAD//////////////////////////////////AAAAAP//////////////////////////////////AAAAAP//////////////////////////////////AAAAAP//////////////////////////////////AAAAAP//////////////////////////////////AAAAAH//////////////////////////////////AAAAAAf/////////////////////////////////AAAAAAH/////////////////////////////////AAAAAAB/////////////////////////////////AAAAAAAf////////////////////////////////AAAAAAAP////////////////////////////////AAAAAAAB////////////////////////////////AAAAAAAD////////////////////////////////AAAAAAAD///////////////////////////////4AAAAAAAB///////////////////////////////wAAAAAAAB//////////////////////////+D//+AAAAAAAAB//////////////////////////8B//4AAAAAAAAAP/////////////////////////8H//AAAAAAAAAAP/////////////////////////4D/4AAAAAAAAAAP/////////////////////////4AA8AAAAAAAAAAH/////////////////////////wAA+AAAAAAAAAAP/////////////////////////gAD+AAAAAAAAAAP////////////////////////+AAH/AAAAAAAAAAD////////////////////////+AAP/ijAAAAAAAAL//////////8H////////////+AAf/n3AAAAAAAAP//////////4P/////////////AAD//vAAAAAAAAP//////////wP/////////////AAAfzjAAAAAAAAP//////////4H////////////+AAAfgAAAAAAAAAP//////////4H////////////gAAA/AAAAAAAAAAP//////////4Gj///////////gAAA8AAAAAAAAAAP//////////4Ar///////////gAAA4AAAAAAAAAAP//////////4AH///////////AAAAAAAAAAAAAAAf///////8//8AX///////////AAAAAAAAAAAAAAAf///////8H/+AT///////////AAAAAAAAAAAAAAAf///////wD//AA///////////AAAAAAAAAAAAAAAf///////AB//4D///////////AAAAAAAAAHjkAAAf//////+AA//4B//////////+AAAAAAAAAP//AAD///////8AA//4AP/////////+AAAAAAAAA//////////+D/8AA//8AN/////////4AAAAAAAAA//////////8AfwAA//8AAf////////wAAAAAAAAA//////////wAAgAAf/8AA7////////wAAAAAAAAA//////////gAAABgP/8AAD////////wAAAAAAAAAf/////////AAAABgH/+AAB////////gAAAAAAAAA//////////AAAAHgH/+AAAH///////gAAAAAAAAA//////////AAAAHgD//AAAD///////gAAAAAAAAAf/////////AAAAPgA//gAAB///////wAAAAAAAAAf////////+AAAAHgA//wAAA///////wAAAAwwAAAf////////+AAAAHgAf/8YAAf//////wAAAf/wAAAf////////8AAAAHgAP//8AAP//////4AAB//4AAAf////////8AAAADAAP//4AAH//////4AAD///AAAf////////8AAAABAAB//wAAP//////8AAH///AAAf////////8AAAAAAAA//4AAP///////gA////8AA////////4AAAAAAAAAD//AAP////////5/////AA////////gAAAAADgAAB//8AP//////wP//////AA////////gAAAAAfgAAAf/8AP///4H/AH//////AA////////AAAAAAfwAAAP//Af///EAGAf//////AA////////AAAAAAfwAAAH//gP///AIcAP//////AA///////8AAAAAAfwAAAD/nwH///gAf////////AA///////8AAAAAAPgAAAB/hwH//HgAf////////AA///////4AAOAAAPwAAAA/A4D//ngA/////////AA///////wAAOAAAPwAAAAPAYB//gAg/////////AA///////wAPkAAAPwAAAAPAAB//4AA/////////AA///////gAfgAAAPgAAAAPAAD//4AA/////////AB///////gADAAAAfgAAAAHwAB//4AB/////////AH///////gAAAAAAeAAAAAH4AA//8gA3////////AH///////gMAAAAAcAAAAAHwAA///AAH////////AH///////wIAAAAAMAAAAAHwAAf/+AAH////////AH///////4IAAAAAAAAAAAHwAAH//MAH////////AD///////wAAAAAAAAAAAAHAAAH/+gAH////////AB///////AAAAAAAAAAAAAHAAAT/+ACP////////AAf/////+AAAAAAAAAAAAAOAAAQ/+ACf////////AAf/////+AAAAAAAAAABwDMAAAx//UAH////////AAf/////8AAAAAAAAAAD+/MAAAB//gAH////////AAf/////8AAAAAAAAAAH/+AAAAZ/7gAH////////AAf/////8AAAAAAAAAAD/+AAAAI/84AD////////AAf/////8AAAAAAAAAAA/+AAAAA/8IRD//+/////AAf/////gAAAAAAAAYAAP+AAAAA/8KAB//8/////AA/n///+AAAAAAAAB+AAD+AAAAAf8AQF//8/////AAAB///8AAAAAAAAD+QAAeAAAAAfwAgD//8/////AAAA///8AAAAABGB/+4AAOAAAAAT4AAEP/8P////AAAAf4/4AAAAAD////4AAEAAAAADYMgAN/8H/8A/AAAAfgBgAAAH/P////gAAAAAAAACQAQEA/8D/4A/AAAAPgAAAAAf//////gAAAAAAAAAAAAAYP4A/wB/AAAAGAAAAAf///////AAAAAAAAAAIAAAYDAAAAB/AAAAAAAAAD////////AAAAAAAAAAAAAAwAAAAAB/AAAAAAAAAP////////AAAAAAAAAAAAAAAAAAAAB/AAAAAAAAA/////////wAAAAAAAAAAAAAAAAAAAB/AAAAMAAAB/////////4AAAAAAAAAAAAAAAAAAMD/AAAAPAAAP/////////4AAAAAAAAADwAAAAAAAwD/AAAAfgEAf/////////4AAAAAAAAAD//AAAAAfwB/AAAAf/+B//////////4AAAAAAAAAAf/gAAAB/gB/AAAAf/////////////wAAAAAAAAAADwAAAAB/gB/AAAA//////////////wAAAAAAAAAAAAAAAAA+AB/AAAA//////////////gAAAAAAAAAAAAAAAAAIAB/AAAA//////////////AAAAAAAAAAAAAAAAAAAAD/AAAD/////////////+AAAAAAAAAAAAAAAAAAAAD/AAAH/////////////+AAAAAAAAAAAAAAAAAAAAH/AAAH/////////////8AAAAAAAAAAAAAAAAAAAAH/AAAf/////////////+AAAAAAAAAAAAAAAAAAAAP/AAB///////////////wAAAAAAAAAAAAAAAAAAAf/AAH///////////////4AAAAAAAAAAAAAAAAAAAf/AAP////////////////AAAAAAAAAAAAAAAAAAA//AA/////////////////gAAAAAAAAAAAAAAAAAA//AB/////////////////8IAAAAAB+AAAAAAAAAA//AB///////////////////AAAAAH/gAAAAAAAAA//AD///////////////////4AAAA//wAAAAAAAAA//AD///////////////////8AAAB//4AAAAAAAAB//AH///////////////////8AAAD///AAAAAAAAB//AP////////////////////AAAD///8AAAAAAAB//Af////////////////////AAAD////AAAAAAAB//A/////////////////////AAAD////gAAAAAAD//A/////////////////////4AAD/////IAABwAH//A/////////////////////8AAB//////AA/4AP//A//////////////////////wAB//////wD/7////A//////////////////////+AB//////////////A///////////////////////gB//////////////B///////////////////////4D//////////////B///////////////////////8P//////////////D///////////////////////////////////////D///////////////////////////////////////H///////////////////////////////////////D///////////////////////////////////////'),o=new Uint8Array(NX*NY);for(let i=0;i<o.length;i++)o[i]=b.charCodeAt(i>>3)>>(7-(i&7))&1;return o})();
+const isTerra=(x,y)=>x>=GX0&&x<GX1&&y>=GY0&&y<GY1&&!!TERRA[(y-GY0)*NX+x-GX0];
+/* fiumi e coste navigabili: caselle di terra attraversate dall'acqua, ricavate dal disegno della carta.
+   3 byte per casella: numero della casella (2) e direzioni in cui l'acqua continua (1 bit per ognuna delle 8 vicine) */
+const DIR8=[[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1]];
+const FIUME=(()=>{const b=atob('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'),m=new Map();for(let i=0;i<b.length;i+=3)m.set(b.charCodeAt(i)|b.charCodeAt(i+1)<<8,b.charCodeAt(i+2));return m})();
+const kC=(x,y)=>(y-GY0)*NX+x-GX0,dentroG=(x,y)=>x>=GX0&&x<GX1&&y>=GY0&&y<GY1;
+const isFiume=(x,y)=>dentroG(x,y)&&FIUME.has(kC(x,y)),isAcqua=(x,y)=>dentroG(x,y)&&(!isTerra(x,y)||isFiume(x,y));
+/* si può passare dalla casella (x,y) alla vicina nella direzione i? */
+function passaAcqua(x,y,i){const d=DIR8[i],a=x+d[0],b=y+d[1];if(!dentroG(a,b))return false;const t1=isTerra(x,y),t2=isTerra(a,b);
+  if(!t1&&!t2)return !(d[0]&&d[1]&&isTerra(a,y)&&isTerra(x,b));
+  if(t1)return !!(FIUME.get(kC(x,y))>>i&1);return !!(FIUME.get(kC(a,b))>>(7-i)&1)}
+/* le 3 miglia valgono solo dove c'è un porto: le isole senza porti (Corsica, Sardegna, Sicilia…) non le hanno */
+const COSTA=new Uint8Array(NX*NY);
+for(const id of PORTI){const [px,py]=P[id],q=[];for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)if((!i&&!j||!isTerra(px,py))&&isTerra(px+i,py+j))q.push((py+j-GY0)*NX+px+i-GX0);
+  while(q.length){const k=q.pop();if(COSTA[k]||!TERRA[k])continue;COSTA[k]=1;const x=k%NX;if(x>0)q.push(k-1);if(x<NX-1)q.push(k+1);if(k>=NX)q.push(k-NX);if(k<NX*(NY-1))q.push(k+NX)}}
+/* 3 miglia: caselle di mare fino a 3 caselle da quella terra */
+const MIGLIA=3,FASCIA=new Uint8Array(NX*NY);
+for(let y=0;y<NY;y++)for(let x=0;x<NX;x++)if(COSTA[y*NX+x])for(let j=Math.max(0,y-MIGLIA);j<=Math.min(NY-1,y+MIGLIA);j++)for(let i=Math.max(0,x-MIGLIA);i<=Math.min(NX-1,x+MIGLIA);i++)if(!TERRA[j*NX+i])FASCIA[j*NX+i]=1;
+const inMiglia=(x,y)=>x>=GX0&&x<GX1&&y>=GY0&&y<GY1&&!!FASCIA[(y-GY0)*NX+x-GX0];
+const gMiglia=L.layerGroup();
+(function(){const f=(x,y)=>x>=0&&y>=0&&x<NX&&y<NY?FASCIA[y*NX+x]:0,mare=(x,y)=>x>=0&&y>=0&&x<NX&&y<NY&&!FASCIA[y*NX+x]&&!TERRA[y*NX+x];
+  const q=(x,y)=>[-y*CW,x*CW],fine=[],bordo=[];
+  /* tratti uniti riga per riga: griglia della fascia e bordo verso il mare aperto */
+  const tratti=(n,m,val,seg)=>{for(let a=0;a<=n;a++){let da=-1,v0=0;for(let b=0;b<=m;b++){const v=b<m?val(a,b):0;if(v!==v0){if(v0)(v0===2?bordo:fine).push(seg(a,da,b));da=b;v0=v}}}};
+  const lato=(x1,y1,x2,y2)=>{const a=f(x1,y1),b=f(x2,y2);return a&&mare(x2,y2)||b&&mare(x1,y1)?2:a||b?1:0};
+  tratti(NY,NX,(y,x)=>lato(x,y-1,x,y),(y,a,b)=>[q(a,y),q(b,y)]);tratti(NX,NY,(x,y)=>lato(x-1,y,x,y),(x,a,b)=>[q(x,a),q(x,b)]);
+  L.polyline(fine,{renderer:cdpR,color:'#ffe83d',weight:1,opacity:.55,smoothFactor:0,interactive:false}).addTo(gMiglia);
+  L.polyline(bordo,{renderer:cdpR,color:'#ffe83d',weight:3,opacity:.95,smoothFactor:0,interactive:false}).addTo(gMiglia)})();
+map.on('moveend zoomend resize',drawRotta);
+/* le tre maschere: accese la prima volta, poi come le ha lasciate l'utente (separate dalla mappa tattica) */
+for(const [id,f] of [['tRotta',on=>{document.getElementById('coordChip').classList.toggle('nascosto',!on);drawRotta()}],['tCdp',on=>on?map.addLayer(gCdp):map.removeLayer(gCdp)],['tMiglia',on=>on?map.addLayer(gMiglia):map.removeLayer(gMiglia)]]){
+  const c=document.getElementById(id);try{c.checked=localStorage.getItem('navigazione_'+id)!=='0'}catch(e){c.checked=true}
+  c.addEventListener('change',()=>{try{localStorage.setItem('navigazione_'+id,c.checked?'1':'0')}catch(e){}f(c.checked)});f(c.checked)}
+const tlist=Object.entries(G.t).sort((a,b)=>a[1][0].localeCompare(b[1][0]));
+document.getElementById('towns').innerHTML=tlist.map(([id,t])=>'<option value="'+esc(t[0])+'">').join('');
+document.getElementById('q').addEventListener('change',e=>{const v=chiave(e.target.value);if(!v)return;const f=tlist.find(([,t])=>chiave(t[0])===v)||tlist.find(([,t])=>chiave(t[0]).startsWith(v));if(f){map.flyTo(ll(f[0]),5.7);nodeClick(f[0])}});
+/* stato */
+let rottaDis=null,AUT={},vista='mia',mioId=null,sel=null,mode=null,tab='rotte',db=null,vedeTutti=false;
+const uid=()=>(Date.now().toString(36)+Math.random().toString(36).slice(2,8)).replace(/[^a-z0-9]/g,'');
+function setHint(t){document.getElementById('hintT').textContent=t||'';document.getElementById('hint').style.display=t?'block':'none'}
+document.getElementById('hintX').addEventListener('click',()=>{mode=null;setHint('')});
+const APP=document.querySelector('.app'),MAN=document.getElementById('maniglia');
+function pannello(aperto){APP.classList.toggle('chiuso',!aperto);try{localStorage.setItem('navigazione_pannello',aperto?'1':'0')}catch(e){}setTimeout(()=>map.invalidateSize(),60)}
+(function(){let v=null;try{v=localStorage.getItem('navigazione_pannello')}catch(e){}pannello(v===null?(innerWidth>820&&!document.documentElement.classList.contains('mob')):v==='1')})();
+document.getElementById('chiudi').addEventListener('click',()=>pannello(false));
+MAN.addEventListener('click',()=>pannello(true));
+document.getElementById('liv').addEventListener('click',()=>document.querySelector('.top').classList.toggle('aperto'));
+map.on('click',()=>document.querySelector('.top').classList.remove('aperto'));
+/* toccando un luogo: nome, porto e coordinate; se è un porto si evidenzia il suo quadrato nella vista CdP */
+function nodeClick(id){if(rottaDis)return;drawCdp(id);const [x,y]=P[id],p=TIPO_PORTO[id],nome=G.t[id]?G.t[id][0]:'nodo '+id,acqua=isAcqua(x,y);
+  const metti=k=>{AUTOR[k]=nome;AUTOR.msg=acqua?'':'Quel punto non è sull’acqua.';salvaAutoR();setTab('rotte');pannello(true)};
+  if(mode){if(mode.startsWith('nave:')){posaNave([x,y]);return}const k=mode.slice(3);mode=null;setHint('');metti(k);return}
+  const el=document.createElement('div');el.innerHTML='<b>'+esc(label(id))+'</b><br>'+(p?'⚓ <span>'+esc(p)+'</span><br>':'')+'<span>Coordinate</span>: <b>'+x+'|'+y+'</b>'+(PORTISET.has(String(id))?'<br><span>Vista CdP</span>: '+(x-VCDP)+'–'+(x+VCDP)+' | '+(y-VCDP)+'–'+(y+VCDP):'')+(acqua?'<div class="row" style="margin-top:8px;gap:6px"><button type="button" class="btn sm pri" data-vai="da">Parti da qui</button><button type="button" class="btn sm" data-vai="a">Arriva qui</button></div>':'');
+  L.popup({className:'luogo',offset:[0,-6]}).setLatLng(ll(id)).setContent(el).openOn(map);
+  el.querySelectorAll('[data-vai]').forEach(b=>b.onclick=()=>{map.closePopup();metti(b.dataset.vai)})}
+const pane=document.getElementById('pane');
+function render(){({rotte:renderRotte,navi:renderNavi,note:renderNote,acc:renderAcc})[tab]()}
+function setTab(t){if(t==='note'&&tab!=='note'){notaMsg='';caricaNote()}if(t==='acc'&&tab!=='acc')caricaAcc();tab=t;for(const b of document.querySelectorAll('.tabs button'))b.setAttribute('aria-selected',b.dataset.t===t);render()}
+for(const b of document.querySelectorAll('.tabs button'))b.addEventListener('click',()=>setTab(b.dataset.t));
+document.getElementById('bRotte').addEventListener('click',()=>{if(rottaDis)return;setTab('rotte');pannello(true)});
+/* ── ROTTE: si tocca il mare un punto dopo l'altro e i punti si uniscono in un percorso continuo.
+   Punto verde = partenza, giallo = ultimo messo; si possono trascinare. Ogni punto sta al centro di una casella. */
+let ROTTE=[],rottaAperta=null,rottaMsg='';const TIPI_R=['Viaggio','Pattugliamento'],COL_R=['#ff8a1a','#ffffff','#2fe06a','#c45cff','#ff3fa4','#1fe0d6','#ffd21f','#ff2d1f'];
+map.createPane('rotte').style.zIndex=645;const gRotte=L.layerGroup().addTo(map);
+const rottaR=L.canvas({pane:'cdp',padding:.3});
+const rotteVis=()=>ROTTE.filter(r=>vedeTutti&&vista!=='mia'?(vista==='tutte'||r._aut===vista):r._aut===mioId);
+const rottaMia=r=>r._aut===mioId;
+const pulitaR=r=>({nome:r.nome,tipo:r.tipo,colore:r.colore,punti:r.punti,chiusa:!!r.chiusa,passo:r.passo||'',note:r.note||'',nascosta:!!r.nascosta});
+const tratteR=r=>{const p=r.punti,t=p.slice(1).map((b,i)=>[p[i],b]);if(r.chiusa&&p.length>2)t.push([p[p.length-1],p[0]]);return t};
+/* una casella in diagonale vale quanto una dritta */
+const lungo=(a,b)=>Math.max(Math.abs(a[0]-b[0]),Math.abs(a[1]-b[1]));
+function celleTratta(a,b){const n=lungo(a,b),o=[];for(let i=0;i<=n;i++)o.push([Math.round(a[0]+(b[0]-a[0])*i/(n||1)),Math.round(a[1]+(b[1]-a[1])*i/(n||1))]);return o}
+const vistaDaCdp=(()=>{let m=null;return(x,y)=>{if(!m){m=new Set();for(const id of PORTI){const [a,b]=P[id];for(let i=-VCDP;i<=VCDP;i++)for(let j=-VCDP;j<=VCDP;j++)m.add((a+i)+','+(b+j))}}return m.has(x+','+y)}})();
+function analisiR(r){const tr=tratteR(r),viste=new Set(),cdp=new Set(),mig=new Set();let tot=0;const terra=[];
+  tr.forEach(([a,b],i)=>{tot+=lungo(a,b);const c=celleTratta(a,b);if(c.slice(1,-1).some(q=>isTerra(...q)&&!isFiume(...q)))terra.push(i);c.forEach(([x,y])=>{const k=x+','+y;viste.add(k);if(isTerra(x,y)&&!isFiume(x,y))return;if(vistaDaCdp(x,y))cdp.add(k);if(inMiglia(x,y))mig.add(k)})});
+  return{tot,terra,caselle:viste.size,cdp:cdp.size,mig:mig.size,giorni:+r.passo>0?Math.ceil(tot/+r.passo):null}}
+/* percorso più corto sull'acqua tra due caselle; una diagonale vale quanto un passo dritto.
+   o.cdp = gira al largo dei capi porto se possibile, o.mare = evita i fiumi (tranne partenza e arrivo) */
+function percorsoAcqua(da,a,o){o=o||{};if(!isAcqua(...da)||!isAcqua(...a))return null;
+  const N=NX*NY,costo=new Float64Array(N).fill(Infinity),prec=new Int32Array(N).fill(-1),fatto=new Uint8Array(N),S=kC(...da),E=kC(...a),h=[];
+  const su=(k,c)=>{let i=h.length;h.push([c,k]);while(i){const p=(i-1)>>1;if(h[p][0]<=h[i][0])break;[h[p],h[i]]=[h[i],h[p]];i=p}};
+  const giu=()=>{const t=h[0],u=h.pop();if(h.length){h[0]=u;let i=0;for(;;){let j=2*i+1;if(j>=h.length)break;if(j+1<h.length&&h[j+1][0]<h[j][0])j++;if(h[i][0]<=h[j][0])break;[h[j],h[i]]=[h[i],h[j]];i=j}}return t};
+  costo[S]=0;su(S,0);
+  while(h.length){const [,k]=giu();if(fatto[k])continue;fatto[k]=1;if(k===E)break;const x=k%NX+GX0,y=Math.floor(k/NX)+GY0;
+    for(let i=0;i<8;i++){if(!passaAcqua(x,y,i))continue;const d=DIR8[i],p=x+d[0],q=y+d[1],v=kC(p,q);if(fatto[v])continue;
+      let c=costo[k]+1+(d[0]&&d[1]?.0004:0);if(o.mare&&isTerra(p,q))c+=v===E?0:60;if(o.cdp&&vistaDaCdp(p,q))c+=8;
+      if(c<costo[v]){costo[v]=c;prec[v]=k;su(v,c)}}}
+  if(!fatto[E])return null;const r=[];for(let k=E;k>=0;k=prec[k])r.unshift([k%NX+GX0,Math.floor(k/NX)+GY0]);return r}
+/* riduce il percorso ai soli punti di svolta, senza cambiare la lunghezza e restando sull'acqua */
+function puntiChiave(c,o){const buona=(i,j)=>{const t=celleTratta(c[i],c[j]);if(t.length!==j-i+1)return false;
+    for(let k=1;k<t.length;k++){const [x,y]=t[k-1],[p,q]=t[k],d=DIR8.findIndex(v=>v[0]===p-x&&v[1]===q-y);if(d<0||!passaAcqua(x,y,d))return false;
+      if(k<t.length-1&&(o&&o.cdp&&vistaDaCdp(p,q)&&!vistaDaCdp(...c[i+k])||o&&o.mare&&isTerra(p,q)&&!isTerra(...c[i+k])))return false}return true};
+  const r=[c[0]];let i=0;while(i<c.length-1){let j=i+1;for(let k=Math.min(c.length-1,i+90);k>i+1;k--)if(buona(i,k)){j=k;break}r.push(c[j]);i=j}return r}
+let AUTOR={da:'',per:'',a:'',cdp:false,mare:false,msg:''};
+try{const v=JSON.parse(localStorage.getItem('navigazione_rotta_auto')||'{}');for(const k of ['da','per','a'])if(typeof v[k]==='string')AUTOR[k]=v[k].slice(0,200);AUTOR.cdp=!!v.cdp;AUTOR.mare=!!v.mare}catch(e){}
+const salvaAutoR=()=>{try{const {msg,...v}=AUTOR;localStorage.setItem('navigazione_rotta_auto',JSON.stringify(v))}catch(e){}};
+/* luogo scritto a mano: coordinate 176|193, numero di nodo o nome di città */
+function luogoAcqua(t){t=String(t||'').trim();let m=/^(\d{2,3})\s*[|\/;]\s*(\d{2,3})$/.exec(t),nome=t,c=null;
+  if(m)c=[+m[1],+m[2]];else{m=/^(?:nodo\s*)?(\d+)/i.exec(t);const k=chiave(t),id=m&&P[m[1]]?m[1]:k?perChiave[k]||(tlist.find(([,v])=>chiave(v[0]).startsWith(k))||[])[0]:null;if(id){c=[P[id][0],P[id][1]];nome=label(id)}}
+  if(!c)return{err:'«'+t+'» · luogo non trovato: scrivi una città, il numero di un nodo o le coordinate, per esempio 176|193.'};
+  if(!isAcqua(...c))return{err:'«'+nome+'» · non è sull’acqua: scegli un porto, un approdo o una casella di mare.'};
+  return{nome,c}}
+function calcolaAuto(){const per=AUTOR.per.split(/[,\n]/).map(x=>x.trim()).filter(Boolean),testi=[AUTOR.da,...per,AUTOR.a];
+  if(!AUTOR.da.trim()||!AUTOR.a.trim()){AUTOR.msg='Scrivi da dove parti e dove vuoi arrivare.';return render()}
+  const V=testi.map(luogoAcqua),ko=V.find(x=>x.err);if(ko){AUTOR.msg=ko.err;return render()}
+  const o={cdp:AUTOR.cdp,mare:AUTOR.mare};let pt=[V[0].c];
+  for(let i=1;i<V.length;i++){if(V[i].c.join()===V[i-1].c.join())continue;const c=percorsoAcqua(V[i-1].c,V[i].c,o);
+    if(!c){AUTOR.msg='Nessuna via d’acqua tra '+V[i-1].nome+' e '+V[i].nome+'.';return render()}pt=pt.concat(puntiChiave(c,o).slice(1))}
+  if(pt.length<2){AUTOR.msg='Partenza e arrivo sono nello stesso punto.';return render()}
+  if(pt.length>300){AUTOR.msg='Rotta troppo lunga: dividila in due.';return render()}
+  AUTOR.msg='';
+  if(vedeTutti&&vista!=='mia'){const s=document.getElementById('selVista');s.value='mia';s.dispatchEvent(new Event('change'))}
+  const n=ROTTE.filter(rottaMia).length,r={id:uid(),_aut:mioId,nome:(V[0].nome+' → '+V[V.length-1].nome).slice(0,60),tipo:'Viaggio',colore:COL_R[n%COL_R.length],punti:pt,chiusa:false,passo:'',note:'',nascosta:false};
+  document.getElementById('tRotte').checked=true;ROTTE.unshift(r);rottaAperta=r.id;salvaR(r);setTab('rotte');drawRotte();map.fitBounds(L.latLngBounds(pt.map(p=>K(...p))),{padding:[60,60],maxZoom:6})}
+/* 📍: partenza o arrivo toccando la mappa (un nodo o una casella d'acqua) */
+map.on('click',e=>{if(rottaDis||!mode||!mode.startsWith('ra:'))return;const q=cella(e.latlng),k=mode.slice(3);mode=null;setHint('');AUTOR[k]=q.x+'|'+q.y;AUTOR.msg=isAcqua(q.x,q.y)?'':'Quella casella non è sull’acqua.';salvaAutoR();setTab('rotte')});
+const colR=r=>/^#[0-9a-f]{6}$/i.test(r.colore||'')?r.colore:COL_R[0];
+function drawRotte(){gRotte.clearLayers();if(!document.getElementById('tRotte').checked&&!rottaDis)return;
+  for(const r of rotteVis()){const dis=rottaDis===r;if(r.nascosta&&!dis||!r.punti.length)continue;const c=colR(r),sel=rottaAperta===r.id||dis,an=analisiR(r);
+    tratteR(r).forEach(([a,b],i)=>{const t=[K(...a),K(...b)],male=an.terra.includes(i);
+      L.polyline(t,{renderer:rottaR,color:'#1f160a',weight:sel?7:5.5,opacity:.75,interactive:false}).addTo(gRotte);
+      L.polyline(t,{renderer:rottaR,color:male?'#ff2d1f':c,weight:sel?4:3,dashArray:male?'4 7':null,interactive:false}).addTo(gRotte);
+      /* freccia a metà tratta: direzione di marcia */
+      const g=Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI;
+      L.marker([(t[0][0]+t[1][0])/2,(t[0][1]+t[1][1])/2],{pane:'cdp',interactive:false,icon:L.divIcon({className:'',html:'<svg width="18" height="18" viewBox="-9 -9 18 18" style="position:absolute;left:-9px;top:-9px;transform:rotate('+g+'deg)"><path d="M-5-6L6 0-5 6-2 0z" fill="'+(male?'#ff2d1f':c)+'" stroke="#1f160a" stroke-width="1.5"/></svg>',iconSize:[0,0]})}).addTo(gRotte)});
+    r.punti.forEach((p,j)=>{const n=r.punti.length,cl=j===0?'primo':j===n-1&&dis?'ultimo':'',mov=dis;
+      const m=L.marker(K(...p),{pane:'rotte',draggable:mov,interactive:true,bubblingMouseEvents:false,icon:L.divIcon({className:'',html:'<div class="punto '+cl+(mov?' mov':sel?'':' fermo')+'" style="--c:'+c+'"></div>',iconSize:[0,0]})}).addTo(gRotte);
+      if(mov)m.on('dragend',e=>{const q=cella(e.target.getLatLng());ultMov=Date.now();if(q.x>=GX0&&q.x<GX1&&q.y>=GY0&&q.y<GY1)r.punti[j]=[q.x,q.y];cambiaR(r)});
+      else{m.bindTooltip(esc(r.nome||'Rotta')+' · '+(j+1)+'ª tappa · '+p[0]+'|'+p[1],{direction:'top',offset:[0,-8]});m.on('click',()=>{rottaAperta=r.id;setTab('rotte');drawRotte()})}})}}
+let ultMov=0;map.on('movestart move moveend zoomstart zoomend',()=>{ultMov=Date.now()});
+map.on('click',e=>{if(!rottaDis||Date.now()-ultMov<350)return;const q=cella(e.latlng),r=rottaDis;if(q.x<GX0||q.x>=GX1||q.y<GY0||q.y>=GY1)return;
+  const u=r.punti[r.punti.length-1];if(u&&u[0]===q.x&&u[1]===q.y)return;
+  if(r.punti.length>=300){barraR('Massimo 300 punti per rotta.');return}
+  if(r.chiusa)r.chiusa=false;r.punti.push([q.x,q.y]);cambiaR(r)});
+let tSalva={};
+function cambiaR(r){drawRotte();barraR();if(tab==='rotte')render();clearTimeout(tSalva[r.id]);tSalva[r.id]=setTimeout(()=>salvaR(r),700)}
+async function salvaR(r){clearTimeout(tSalva[r.id]);if(!db||!rottaMia(r)||!ROTTE.includes(r)||!r.punti.length)return;
+  const {error}=await db.from('tattica_rotte').upsert({id:r.id,dati:pulitaR(r)});const m=error?'⚠️ Rotta non salvata: '+error.message:'';if(m!==rottaMsg){rottaMsg=m;if(tab==='rotte')render()}}
+async function caricaRotte(){if(!db||rottaDis)return;const {data,error}=await db.from('tattica_rotte').select('id,dati,autore').order('aggiornato',{ascending:false});if(error){rottaMsg='⚠️ Rotte non disponibili.';return}
+  ROTTE=(data||[]).map(x=>Object.assign({nome:'',tipo:'Viaggio',colore:COL_R[0],chiusa:false,passo:'',note:''},x.dati,{id:x.id,_aut:x.autore,punti:(Array.isArray(x.dati&&x.dati.punti)?x.dati.punti:[]).filter(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite))}));
+  drawRotte();if(tab==='rotte'&&(!document.activeElement||!pane.contains(document.activeElement)))render()}
+function barraR(avviso){const b=document.getElementById('barraR');b.classList.toggle('nascosto',!rottaDis);map.getContainer().classList.toggle('disegno',!!rottaDis);if(!rottaDis)return;
+  const r=rottaDis,n=r.punti.length,a=analisiR(r),u=r.punti[n-1];
+  document.getElementById('brT').textContent=avviso||(!n?'Tocca la mappa dove parte la rotta':n===1?'Partenza '+u[0]+'|'+u[1]+': tocca il punto successivo':n+' punti · '+a.tot+' caselle · ora '+u[0]+'|'+u[1]+(a.terra.length?' · ⚠️ passa sulla terra':''));
+  document.getElementById('brU').disabled=!n;const k=document.getElementById('brK');k.disabled=n<3;k.textContent=r.chiusa?'⟳ Riapri il giro':'⟳ Chiudi il giro'}
+function disegnaR(r){sel=null;mode=null;setHint('');rottaDis=r;rottaAperta=r.id;map.doubleClickZoom.disable();if(matchMedia('(max-width:820px)').matches||document.documentElement.classList.contains('mob'))pannello(false);drawRotte();barraR();if(tab==='rotte')render()}
+function fineR(){const r=rottaDis;rottaDis=null;map.doubleClickZoom.enable();barraR();if(r){if(r.punti.length<2){ROTTE=ROTTE.filter(x=>x!==r);clearTimeout(tSalva[r.id]);if(db)db.from('tattica_rotte').delete().eq('id',r.id).then(()=>{});rottaAperta=null}else salvaR(r)}drawRotte();setTab('rotte')}
+document.getElementById('brU').onclick=()=>{const r=rottaDis;if(!r)return;if(r.chiusa)r.chiusa=false;else r.punti.pop();cambiaR(r)};
+document.getElementById('brK').onclick=()=>{const r=rottaDis;if(!r||r.punti.length<3)return;r.chiusa=!r.chiusa;cambiaR(r)};
+document.getElementById('brF').onclick=fineR;
+L.DomEvent.disableClickPropagation(document.getElementById('barraR'));
+document.getElementById('tRotte').addEventListener('change',()=>drawRotte());
+addEventListener('keydown',e=>{if(!rottaDis||/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||''))return;if(e.key==='Escape'||e.key==='Enter')fineR();if(e.key==='Backspace'||((e.ctrlKey||e.metaKey)&&e.key==='z')){e.preventDefault();document.getElementById('brU').click()}});
+function nuovaR(){const n=ROTTE.filter(rottaMia).length;const r={id:uid(),_aut:mioId,nome:'Rotta '+(n+1),tipo:'Viaggio',colore:COL_R[n%COL_R.length],punti:[],chiusa:false,passo:'',note:'',nascosta:false};
+  if(vedeTutti&&vista!=='mia'&&vista!=='tutte'){const s=document.getElementById('selVista');s.value='mia';s.dispatchEvent(new Event('change'))}
+  document.getElementById('tRotte').checked=true;ROTTE.unshift(r);disegnaR(r)}
+const testoR=r=>(r.nome||'Rotta')+' ('+r.tipo+'): '+r.punti.map(p=>p[0]+'|'+p[1]).join(' → ')+(r.chiusa&&r.punti.length>2?' → '+r.punti[0].join('|'):'')+' · '+analisiR(r).tot+' caselle';
+function renderRotte(){const l=rotteVis();
+  pane.innerHTML='<p class="muted">Disegna la rotta di un viaggio o di un pattugliamento: premi Nuova rotta e tocca il mare un punto dopo l’altro. Punto verde = partenza, giallo = ultimo messo; puoi trascinarli. Le tue rotte le vedono solo l’amministratore e chi vede tutte le mappe tattiche.</p>'+
+    '<div class="row" style="margin:8px 0"><button class="btn pri" id="rN"'+(rottaDis?' disabled':'')+'>✏️ Nuova rotta</button></div>'+
+    '<form class="f" id="autoR" style="background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px;margin:0 0 10px"><b style="color:var(--gold)">🧭 Rotta automatica</b><p class="muted" style="margin:0">Scrivi un porto, un nodo o le coordinate: la mappa trova la via più corta per mare e fiumi. Poi puoi modificarla a mano.</p>'+
+      [['da','Partenza'],['per','Passando per (facoltativo, separa con la virgola)'],['a','Arrivo']].map(([k,t])=>'<label>'+t+'<span class="row" style="flex-wrap:nowrap;gap:6px"><input data-au="'+k+'" maxlength="200" '+(k==='per'?'':'list="towns" ')+'value="'+esc(AUTOR[k])+'" style="flex:1;min-width:0">'+(k==='per'?'':'<button type="button" class="btn sm" data-aup="'+k+'" title="Tocca la mappa">📍</button>')+'</span></label>').join('')+
+      '<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-auc="cdp"'+(AUTOR.cdp?' checked':'')+' style="width:18px;min-height:18px;flex:none">Evita la vista dei capi porto, se si può</label><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-auc="mare"'+(AUTOR.mare?' checked':'')+' style="width:18px;min-height:18px;flex:none">Solo mare, niente fiumi se si può</label>'+
+      (AUTOR.msg?'<p style="color:#ffb3a8;margin:0">⚠️ '+esc(AUTOR.msg)+'</p>':'')+'<div class="row"><button class="btn pri"'+(rottaDis?' disabled':'')+'>Calcola la rotta</button></div></form>'+(rottaMsg?'<p class="muted" style="color:#ffb3a8">'+esc(rottaMsg)+'</p>':'')+
+    (l.length?'<div class="ul">'+l.map(r=>{const a=analisiR(r),ap=rottaAperta===r.id,mia=rottaMia(r),n=r.punti.length;
+      return '<div class="ui'+(ap?' sel':'')+'" data-r="'+esc(r.id)+'" style="border-left:6px solid '+colR(r)+'"><div class="t"><span>'+(r.tipo==='Pattugliamento'?'🛡️ ':'⛵ ')+esc(r.nome||'Rotta')+(r.nascosta?' <span class="muted">(nascosta)</span>':'')+'</span><span style="color:var(--gold)">'+a.tot+' caselle'+(a.giorni?' · '+a.giorni+' g':'')+'</span></div>'+
+        '<div class="muted">'+(n?r.punti[0].join('|')+' → '+(r.chiusa&&n>2?'giro chiuso':r.punti[n-1].join('|')):'ancora nessun punto')+' · '+n+' punti'+(!mia?' · di '+esc(AUT[r._aut]||'?'):'')+'</div>'+
+        (a.terra.length?'<div style="color:#ff8d80">⚠️ '+(a.terra.length===1?'Una tratta passa':a.terra.length+' tratte passano')+' sulla terra (in rosso)</div>':'')+
+        (ap?'<div class="f" data-stop="1" style="margin-top:8px"><dl class="kv"><dt>Viste dai CdP</dt><dd>'+a.cdp+' caselle su '+a.caselle+'</dd><dt>Entro 3 miglia</dt><dd>'+a.mig+' caselle su '+a.caselle+'</dd></dl>'+
+          (mia?'<label>Nome<input data-rk="nome" maxlength="60" value="'+esc(r.nome)+'"></label><label>Tipo<select data-rk="tipo">'+TIPI_R.map(t=>'<option'+(t===r.tipo?' selected':'')+'>'+t+'</option>').join('')+'</select></label>'+
+            '<label>Caselle al giorno della nave (per calcolare i giorni)<input data-rk="passo" type="number" min="1" max="100" inputmode="numeric" value="'+esc(r.passo)+'"></label>'+
+            '<label>Colore<span class="row" style="gap:4px">'+COL_R.map(c=>'<button type="button" data-rc="'+c+'" aria-label="Colore '+c+'" style="width:26px;height:26px;border-radius:50%;border:2px solid '+(colR(r)===c?'var(--gold)':'#1f160a')+';background:'+c+';cursor:pointer;padding:0"></button>').join('')+'</span></label>'+
+            '<label>Note<textarea data-rk="note" maxlength="1000">'+esc(r.note)+'</textarea></label>':r.note?'<p class="muted">'+esc(r.note)+'</p>':'')+
+          '<details><summary style="cursor:pointer">Tappe e coordinate</summary><ol style="margin:6px 0;padding-left:26px">'+r.punti.map((p,i)=>'<li>'+p[0]+'|'+p[1]+(i?' <span class="muted">+'+lungo(r.punti[i-1],p)+'</span>':'')+'</li>').join('')+'</ol></details>'+
+          '<div class="row" style="margin-top:8px">'+(rottaDis===r?'<button type="button" class="btn sm pri" data-ra="fine">✓ Fine</button>':(mia?'<button type="button" class="btn sm pri" data-ra="disegna">✏️ Continua o modifica</button>':'')+'<button type="button" class="btn sm" data-ra="vai">Mostra</button>')+
+          '<button type="button" class="btn sm" data-ra="copia">📋 Copia coordinate</button>'+(mia?'<button type="button" class="btn sm" data-ra="inverti">⇄ Inverti</button><button type="button" class="btn sm" data-ra="nascondi">'+(r.nascosta?'👁 Mostra sulla mappa':'🙈 Nascondi')+'</button><button type="button" class="btn sm" data-ra="elimina">🗑 Elimina</button>':'')+'</div></div>':'')+'</div>'}).join('')+'</div>':'<div class="empty">Nessuna rotta. Premi Nuova rotta per iniziare.</div>');
+  document.getElementById('rN').onclick=nuovaR;
+  const fa=document.getElementById('autoR');fa.addEventListener('input',e=>{const k=e.target.dataset;if(k.au){AUTOR[k.au]=e.target.value;salvaAutoR()}if(k.auc){AUTOR[k.auc]=e.target.checked;salvaAutoR()}});
+  fa.addEventListener('submit',e=>{e.preventDefault();if(!rottaDis)calcolaAuto()});
+  fa.querySelectorAll('[data-aup]').forEach(b=>b.addEventListener('click',()=>{if(rottaDis)return;mode='ra:'+b.dataset.aup;setHint(b.dataset.aup==='da'?'Tocca la mappa dove parte la rotta':'Tocca la mappa dove arriva la rotta')}));
+  const di=el=>ROTTE.find(r=>r.id===el.closest('[data-r]').dataset.r);
+  pane.querySelectorAll('[data-r]').forEach(c=>c.addEventListener('click',ev=>{if(ev.target.closest('[data-stop]')||rottaDis)return;rottaAperta=rottaAperta===c.dataset.r?null:c.dataset.r;render();drawRotte()}));
+  pane.querySelectorAll('[data-rk]').forEach(e=>e.addEventListener('change',()=>{const r=di(e);let v=e.value;if(e.dataset.rk==='passo')v=+v>0?Math.min(100,Math.floor(+v)):'';r[e.dataset.rk]=v;cambiaR(r)}));
+  pane.querySelectorAll('[data-rc]').forEach(b=>b.addEventListener('click',()=>{const r=di(b);r.colore=b.dataset.rc;cambiaR(r)}));
+  pane.querySelectorAll('[data-ra]').forEach(b=>b.addEventListener('click',async()=>{const r=di(b),a=b.dataset.ra;
+    if(a==='fine')fineR();if(a==='disegna'){r.nascosta=false;disegnaR(r)}if(a==='vai'&&r.punti.length)map.fitBounds(L.latLngBounds(r.punti.map(p=>K(...p))),{padding:[60,60],maxZoom:6});
+    if(a==='inverti'){r.punti.reverse();cambiaR(r)}if(a==='nascondi'){r.nascosta=!r.nascosta;cambiaR(r)}
+    if(a==='copia'){try{await navigator.clipboard.writeText(testoR(r));b.textContent='✅ Copiato'}catch(e){prompt('Copia le coordinate:',testoR(r))}}
+    if(a==='elimina'&&confirm('Eliminare la rotta «'+(r.nome||'Rotta')+'»?')){if(rottaDis===r){rottaDis=null;map.doubleClickZoom.enable();barraR()}clearTimeout(tSalva[r.id]);const {error}=await db.from('tattica_rotte').delete().eq('id',r.id);if(error)rottaMsg='⚠️ Non eliminata: '+error.message;else{rottaMsg='';ROTTE=ROTTE.filter(x=>x!==r)}render();drawRotte()}}))}
+/* ── NAVI INCONTRATE: solo navi, salvate come unità di tipo Nave (le stesse della mappa tattica). Ognuno cambia solo le sue ── */
+const tx=(v,n)=>String(v==null||typeof v==='object'?'':v).slice(0,n);
+const TIPI_NAVE=['Cocca','Cocca da guerra','Caracca','Caracca da guerra','Holk','Holk da guerra','Genovese','Genovese da guerra','Snigge'],STATI_NAVE=['In navigazione','In porto','In pattuglia','All’ancora','In costruzione'],LATI={ally:'Alleato',foe:'Nemico',neu:'Neutrale'},LATOC={ally:'#2b9bff',foe:'#ff2d1f',neu:'#d0d0c4'};
+map.createPane('navi').style.zIndex=640;const gNavi=L.layerGroup().addTo(map);
+let NAVI=[],naveAp=null,naviMsg='',tNave={};
+const colN=u=>/^#[0-9a-f]{6}$/i.test(u.colore||'')?u.colore:(LATOC[u.lato]||LATOC.neu);
+const casN=u=>u.pos&&P[u.pos]?[P[u.pos][0],P[u.pos][1]]:Array.isArray(u.posC)&&u.posC.length===2&&dentroG(+u.posC[0],+u.posC[1])?[+u.posC[0],+u.posC[1]]:null;
+const naviVis=()=>NAVI.filter(u=>vedeTutti&&vista!=='mia'?(vista==='tutte'||u._aut===vista):u._aut===mioId);
+const naveMia=u=>u._aut===mioId;
+const NODO_IN={};for(const k in P){const q=P[k][0]+'|'+P[k][1];if(!NODO_IN[q]||G.t[k])NODO_IN[q]=k}
+const doveN=u=>{const c=casN(u);if(!c)return'senza posizione';const n=NODO_IN[c.join('|')];return(n?label(n)+' · ':'')+c.join('|')};
+function mettiN(u,c){if(!dentroG(...c)||!isAcqua(...c))return false;const n=NODO_IN[c.join('|')]||null;u.pos=n;u.posC=n?null:c;return true}
+const quandoV=q=>{const d=new Date(q);return isNaN(d)?'':d.toLocaleString('it-IT',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})};
+function drawNavi(){gNavi.clearLayers();if(!document.getElementById('tNavi').checked)return;
+  for(const u of naviVis()){const c=casN(u);if(!c)continue;const k=colN(u),mia=naveMia(u);
+    const m=L.marker(K(...c),{pane:'navi',draggable:mia,autoPan:mia,bubblingMouseEvents:false,icon:L.divIcon({className:'',iconSize:null,iconAnchor:[17,17],html:'<div translate="no" style="position:relative;width:34px;height:34px;border-radius:50%;border:3px solid '+k+';background:#1f160ae0;display:grid;place-items:center;font-size:18px;line-height:1;box-shadow:0 0 0 1px #000,0 2px 6px #0009'+(naveAp===u.id?',0 0 0 4px #e8bf6a':'')+'">⛵<span style="position:absolute;top:34px;left:50%;transform:translateX(-50%);white-space:nowrap;font:700 12px \'Source Sans 3\',sans-serif;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000,0 1px 2px #000">'+esc(u.nome||'Nave')+'</span></div>'})}).addTo(gNavi);
+    m.on('click',()=>{if(rottaDis)return;naveAp=u.id;setTab('navi');pannello(true);drawNavi()});
+    if(mia)m.on('dragend',e=>{const q=cella(e.target.getLatLng());ultMov=Date.now();if(mettiN(u,[q.x,q.y])){setHint('');salvaN(u)}else setHint('⚠️ Una nave può stare solo sull’acqua');drawNavi();if(tab==='navi')render()})}}
+document.getElementById('tNavi').addEventListener('change',drawNavi);
+async function caricaNavi(){if(!db)return;const {data,error}=await db.from('tattica_unita').select('id,dati,autore').eq('dati->>tipo','Nave');if(error){naviMsg='⚠️ Navi non disponibili.';return}
+  const inCorso=NAVI.filter(u=>tNave[u.id]);NAVI=(data||[]).map(x=>Object.assign({},x.dati,{id:x.id,_aut:x.autore}));for(const u of inCorso){const i=NAVI.findIndex(x=>x.id===u.id);i>=0?NAVI[i]=u:NAVI.push(u)}
+  drawNavi();if(tab==='navi'&&(!document.activeElement||!pane.contains(document.activeElement)))render()}
+async function salvaN(u){clearTimeout(tNave[u.id]);delete tNave[u.id];if(!db||!naveMia(u)||!NAVI.includes(u))return;const d=Object.assign({},u);delete d._aut;
+  const {error}=await db.from('tattica_unita').upsert({id:u.id,dati:d});naviMsg=error?'⚠️ Nave non salvata: '+error.message:'✅ Salvato';const m=document.getElementById('naviM');if(m)m.textContent=naviMsg}
+function chiediNave(id){if(rottaDis)fineR();mode='nave:'+(id||'');setHint(id?'Tocca il mare dove si trova adesso la nave':'Tocca il mare dove hai incontrato la nave');if(matchMedia('(max-width:820px)').matches||document.documentElement.classList.contains('mob'))pannello(false)}
+document.getElementById('bNave').addEventListener('click',()=>chiediNave());
+function posaNave(c){const id=mode.slice(5),u=id?NAVI.find(x=>x.id===id):{_aut:mioId,colore:'',bandiera:'',id:uid(),nome:'',tipo:'Nave',tipoNave:'',lato:'neu',capo:'',soldati:'',stato:'In navigazione',stelle:0,salti:'',abbo:false,giorni:'',note:'',pos:null,dest:null,posC:null,destC:null};
+  if(!u){mode=null;setHint('');return}
+  if(!mettiN(u,c)){setHint('⚠️ Una nave può stare solo sull’acqua: tocca il mare, un fiume o un porto');return}
+  u.vista=new Date().toISOString();mode=null;setHint('');if(!id){NAVI.unshift(u);if(vedeTutti&&vista!=='mia'){const s=document.getElementById('selVista');s.value='mia';s.dispatchEvent(new Event('change'))}}
+  naveAp=u.id;document.getElementById('tNavi').checked=true;salvaN(u);drawNavi();setTab('navi');pannello(true);const f=document.querySelector('[data-nk=nome]');if(f&&!id)f.focus()}
+map.on('click',e=>{if(rottaDis||!mode||!mode.startsWith('nave:'))return;const q=cella(e.latlng);posaNave([q.x,q.y])});
+function renderNavi(){const l=naviVis(),op=(a,v)=>a.map(x=>'<option'+(x===v?' selected':'')+'>'+esc(x)+'</option>').join('');
+  pane.innerHTML='<p class="muted">Segna le navi incontrate durante il viaggio. Puoi spostarle trascinandole sulla mappa.</p><div class="row" style="margin:8px 0"><button class="btn pri" id="nN">⛵ Aggiungi una nave</button><span class="muted" id="naviM">'+esc(naviMsg)+'</span></div><datalist id="tipiNave">'+TIPI_NAVE.map(x=>'<option value="'+x+'">').join('')+'</datalist>'+
+    (l.length?'<div class="ul">'+l.map(u=>{const ap=naveAp===u.id,mia=naveMia(u);
+      return '<div class="ui'+(ap?' sel':'')+'" data-n="'+esc(u.id)+'" style="border-left:6px solid '+colN(u)+'"><div class="t"><span>⛵ <span translate="no" data-nt>'+esc(u.nome||'Nave')+'</span></span><span class="muted" translate="no">'+esc(casN(u)?casN(u).join('|'):'')+'</span></div><div class="muted">'+[u.tipoNave,u.capo?'Capitano '+u.capo:'',LATI[u.lato],u.vista?'vista il '+quandoV(u.vista):'',mia?'':'di '+(AUT[u._aut]||'?')].filter(Boolean).map(x=>'<span>'+esc(x)+'</span>').join(' · ')+'</div>'+(!ap?'':'<div class="f" data-stop="1" style="margin-top:8px">'+
+        (mia?'<label>Nome<input data-nk="nome" maxlength="80" autocomplete="off" value="'+esc(u.nome)+'"></label><div class="g2"><label>Tipo di nave<input data-nk="tipoNave" list="tipiNave" maxlength="40" autocomplete="off" value="'+esc(u.tipoNave)+'"></label><label>Schieramento<select data-nk="lato">'+Object.entries(LATI).map(([k,v])=>'<option value="'+k+'"'+(k===u.lato?' selected':'')+'>'+v+'</option>').join('')+'</select></label></div>'+
+          '<div class="g2"><label>Capitano<input data-nk="capo" maxlength="60" autocomplete="off" value="'+esc(u.capo)+'"></label><label>Marinai<input data-nk="soldati" inputmode="numeric" maxlength="8" value="'+esc(u.soldati)+'"></label></div><label>Stato<select data-nk="stato">'+op(STATI_NAVE,u.stato)+'</select></label><label>Note<textarea data-nk="note" maxlength="1000">'+esc(u.note)+'</textarea></label>':
+          '<p class="muted">'+esc([u.stato,u.soldati?'Marinai: '+u.soldati:'',u.note].filter(Boolean).join(' · '))+'</p>')+
+        '<div class="muted">Posizione: <b style="color:var(--ink)">'+esc(doveN(u))+'</b></div><div class="row"><button type="button" class="btn sm pri" data-na="vai">Mostra</button>'+(mia?'<button type="button" class="btn sm" data-na="sposta">Sposta sulla mappa</button><button type="button" class="btn sm" data-na="via" style="color:#ffb3a8">🗑 Elimina</button>':'')+'</div></div>')+'</div>'}).join('')+'</div>':'<div class="empty">Nessuna nave segnata.</div>');
+  document.getElementById('nN').onclick=()=>chiediNave();const di=e=>NAVI.find(u=>u.id===e.closest('[data-n]').dataset.n);
+  pane.querySelectorAll('[data-n]').forEach(c=>c.addEventListener('click',e=>{if(e.target.closest('[data-stop]'))return;naveAp=naveAp===c.dataset.n?null:c.dataset.n;render();drawNavi()}));
+  pane.querySelectorAll('[data-nk]').forEach(e=>e.addEventListener('input',()=>{const u=di(e);u[e.dataset.nk]=e.value;if(e.dataset.nk==='nome')e.closest('[data-n]').querySelector('[data-nt]').textContent=u.nome||'Nave';drawNavi();clearTimeout(tNave[u.id]);tNave[u.id]=setTimeout(()=>salvaN(u),700)}));
+  pane.querySelectorAll('[data-na]').forEach(b=>b.addEventListener('click',async()=>{const u=di(b),a=b.dataset.na;
+    if(a==='vai'&&casN(u))map.flyTo(K(...casN(u)),6);if(a==='sposta')chiediNave(u.id);
+    if(a==='via'&&confirm('Eliminare la nave «'+(u.nome||'Nave')+'»?')){clearTimeout(tNave[u.id]);delete tNave[u.id];const {error}=await db.from('tattica_unita').delete().eq('id',u.id);naviMsg=error?'⚠️ Eliminazione non riuscita':'';if(!error)NAVI=NAVI.filter(x=>x!==u);render();drawNavi()}}))}
+addEventListener('pagehide',()=>{for(const u of NAVI)if(tNave[u.id])salvaN(u)});
+/* ── BLOCCO NOTE della navigazione: uno per utente, separato da quello della mappa tattica ── */
+let NOTE={},notaMsg='',notaT=null,notaSporca=false;
+async function caricaNote(){if(!db)return;const {data,error}=await db.from('navigazione_note').select('autore,testo,aggiornato');if(error)notaMsg='⚠️ Blocco note non disponibile: '+error.message;
+  else{const mia=NOTE[mioId];NOTE={};for(const r of data||[])NOTE[r.autore]={testo:tx(r.testo,20000),q:r.aggiornato};if(notaSporca&&mia)NOTE[mioId]=mia}
+  if(tab==='note'&&(!document.activeElement||!pane.contains(document.activeElement)))render()}
+async function salvaNota(){clearTimeout(notaT);notaT=null;if(!db||!notaSporca)return;const testo=NOTE[mioId].testo,q=new Date().toISOString(),{error}=await db.from('navigazione_note').upsert({autore:mioId,testo,aggiornato:q});
+  if(!error){if(NOTE[mioId].testo===testo)notaSporca=false;NOTE[mioId].q=q}notaMsg=error?'⚠️ Non salvato: '+error.message:'✅ Salvato';const m=document.getElementById('notaM');if(m)m.textContent=notaMsg}
+const quandoN=q=>{const d=new Date(q);return isNaN(d)?'':d.toLocaleString('it-IT',{day:'numeric',month:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'})};
+function renderNote(){if(!vedeTutti||vista==='mia'){const n=NOTE[mioId]||{testo:''};
+    pane.innerHTML='<p class="muted">Appunti di viaggio. Li leggete solo tu e l’amministratore. Si salvano da soli.</p><div class="row"><button type="button" class="btn sm" id="notaD">+ Data di oggi</button></div><textarea id="notaT" class="notaT" maxlength="20000" placeholder="Scrivi qui i tuoi appunti…" aria-label="Blocco note">'+esc(n.testo)+'</textarea><div class="muted" id="notaM">'+esc(notaMsg||(n.q?'Ultima modifica: '+quandoN(n.q):''))+'</div>';
+    const t=document.getElementById('notaT'),segna=()=>{NOTE[mioId]=Object.assign(NOTE[mioId]||{},{testo:t.value});notaSporca=true;document.getElementById('notaM').textContent='…';clearTimeout(notaT);notaT=setTimeout(salvaNota,800)};
+    t.addEventListener('input',segna);t.addEventListener('change',salvaNota);t.selectionStart=t.selectionEnd=t.value.length;
+    document.getElementById('notaD').onclick=()=>{const a=t.selectionStart,pre=t.value.slice(0,a),x=(pre&&!pre.endsWith('\n')?'\n':'')+new Date().toLocaleDateString('it-IT')+' – ';if(t.value.length+x.length>20000)return;t.setRangeText(x,a,t.selectionEnd,'end');t.focus();segna()};return}
+  const l=Object.entries(NOTE).filter(([a,n])=>n.testo.trim()&&(vista==='tutte'||a===vista));
+  pane.innerHTML='<p class="muted">Appunti degli utenti, in sola lettura. Per scrivere i tuoi scegli «Mappa: la mia».</p>'+(l.length?l.map(([a,n])=>'<div style="margin-bottom:14px"><b translate="no" style="color:var(--gold)">'+esc(a===mioId?'I miei appunti':AUT[a]||'?')+'</b> <span class="muted">'+esc(quandoN(n.q))+'</span><div class="nota" translate="no">'+esc(n.testo)+'</div></div>').join(''):'<p class="empty">Nessun appunto.</p>')}
+addEventListener('pagehide',()=>{if(notaSporca)salvaNota()});document.addEventListener('visibilitychange',()=>{if(document.hidden&&notaSporca)salvaNota()});
+/* ── ACCESSI: solo amministratore ── */
+let ACC=[],accMsg='';
+async function caricaAcc(){const {data,error}=await db.rpc('nav_accessi');accMsg=error?'⚠️ Elenco non disponibile.':'';ACC=data||[];const sv=document.getElementById('selVista');
+  for(const r of ACC){AUT[r.id]=r.nome;if(r.stato==='approvato'&&![...sv.options].some(o=>o.value===r.id))sv.insertAdjacentHTML('beforeend','<option value="'+esc(r.id)+'">Mappa di '+esc(r.nome)+'</option>')}
+  const n=ACC.filter(r=>r.stato==='in_attesa').length;document.getElementById('tabAcc').textContent='🔑 Accessi'+(n?' ('+n+')':'');if(tab==='acc')render()}
+function renderAcc(){const S={in_attesa:'⏳ In attesa',approvato:'✅ Approvato',rifiutato:'⛔ Rifiutato'};
+  pane.innerHTML='<p class="muted">Chi può usare questa mappa. È un elenco a parte: non dà e non toglie niente nel pannello.</p>'+(accMsg?'<p>'+accMsg+'</p>':'')+(ACC.length?'<div class="ul">'+ACC.map(r=>'<div class="ui" data-a="'+esc(r.id)+'"><div class="t"><span translate="no">'+esc(r.nome)+'</span><span>'+S[r.stato]+'</span></div><div class="muted">Ultimo accesso: '+esc(quandoN(r.ultimo))+'</div><div class="row" style="margin-top:6px">'+(r.stato!=='approvato'?'<button type="button" class="btn sm pri" data-s="approvato">Approva</button>':'')+(r.stato!=='rifiutato'?'<button type="button" class="btn sm" data-s="rifiutato">'+(r.stato==='approvato'?'Revoca':'Rifiuta')+'</button>':'')+'</div></div>').join('')+'</div>':'<p class="empty">Nessuna richiesta.</p>');
+  pane.querySelectorAll('[data-s]').forEach(b=>b.addEventListener('click',async()=>{b.disabled=true;const {error}=await db.rpc('nav_decidi',{p_id:b.closest('[data-a]').dataset.a,p_stato:b.dataset.s});await caricaAcc();if(error){accMsg='⚠️ Operazione non riuscita.';render()}}))}
+
+const gate=(t,html)=>{document.getElementById('gate').classList.remove('nascosto');document.getElementById('gateT').innerHTML=html||esc(t)};
+(async()=>{
+  try{db=supabase.createClient(REGISTRO_URL,REGISTRO_KEY,{auth:{persistSession:true,detectSessionInUrl:true,flowType:'pkce',storage:window.VP_STORAGE}})}catch(e){gate('Impossibile caricare il sistema di accesso. Ricarica la pagina.');return}
+  const esci=()=>db.auth.signOut().then(()=>location.reload());document.getElementById('esci').onclick=esci;
+  const entra=()=>{try{localStorage.setItem('vp.torna',JSON.stringify({p:location.pathname,t:Date.now()}))}catch(e){}
+    db.auth.signInWithOAuth({provider:'discord',options:{redirectTo:location.origin+location.pathname,scopes:'identify'}}).then(({error})=>{if(error)gate('Accesso con Discord non riuscito. Riprova.')})};
+  const porta=t=>{gate('','<span>'+t+'</span><br><br><button type="button" class="btn pri" id="entra">Entra con Discord</button>');document.getElementById('entra').onclick=entra};
+  const {data:{session}}=await db.auth.getSession();try{localStorage.removeItem('vp.torna')}catch(e){}
+  if(/[?&](code|error)=/.test(location.search))history.replaceState(null,'',location.pathname+location.hash);
+  if(session&&window.VP_SCADUTO&&await VP_SCADUTO(db)){porta('⏳ Accesso scaduto: entra di nuovo con Discord.');return}
+  if(!session){porta('Entra con il tuo account Discord. La prima volta l’amministratore deve approvarti.');return}
+  const r=await db.rpc('nav_entra'),io=r.data&&r.data[0];
+  if(r.error||!io){gate('Accesso non riuscito. Ricarica la pagina.');return}
+  if(io.stato!=='approvato'){gate('','<span>'+(io.stato==='rifiutato'?'Il tuo account non ha il permesso per questa pagina.':'⏳ Richiesta inviata: aspetta che l’amministratore ti approvi, poi ricarica.')+'</span><br><br><span class="row" style="justify-content:center"><button type="button" class="btn pri" id="gr">Ricarica</button><button type="button" class="btn" id="ge">Esci</button></span>');document.getElementById('gr').onclick=()=>location.reload();document.getElementById('ge').onclick=esci;return}
+  window.VP_RICORDA&&VP_RICORDA(!!io.admin);mioId=session.user&&session.user.id;vedeTutti=!!io.admin;document.getElementById('chi').textContent=io.nome||'';
+  if(vedeTutti){const sv=document.getElementById('selVista');sv.classList.remove('nascosto');document.getElementById('tabAcc').classList.remove('nascosto');
+    sv.addEventListener('change',()=>{vista=sv.value;drawRotte();drawNavi();render()});caricaAcc();setInterval(caricaAcc,5*60*1000)}
+  document.getElementById('gate').classList.add('nascosto');map.invalidateSize();drawRotta();render();
+  await Promise.all([caricaRotte(),caricaNavi(),caricaNote()]);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){caricaRotte();caricaNavi()}});
+})();
+})();
+</script>
+</body>
+</html>

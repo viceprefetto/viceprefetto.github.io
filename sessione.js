@@ -3,6 +3,18 @@
    - Tutti gli altri: in un "cookie di sessione", che il browser cancella quando viene chiuso
      (quindi dopo un riavvio bisogna rientrare). È condiviso fra le schede e le app del sito,
      così le pagine restano aperte finché il browser resta aperto. */
+/* Se Discord riporta su una pagina diversa da quella da cui si è entrati, si torna a quella giusta con lo stesso codice. */
+(function () {
+  try {
+    if (!/[?&](code|error)=/.test(location.search)) return;
+    var v = JSON.parse(localStorage.getItem('vp.torna') || 'null');
+    if (!v || Date.now() - v.t > 600000 || !/^\/[\w-]+\.html$/.test(v.p) || v.p === location.pathname) return;
+    var q = location.search;
+    localStorage.removeItem('vp.torna');
+    history.replaceState(null, '', location.pathname); // così questa pagina non consuma il codice
+    location.replace(v.p + q);
+  } catch (e) {}
+})();
 (function () {
   var FLAG = 'vp.accesso.persistente', PEZZO = 3000;
   function persistente() { try { return localStorage.getItem(FLAG) === '1'; } catch (e) { return false; } }
