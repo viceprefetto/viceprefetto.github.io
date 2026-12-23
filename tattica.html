@@ -276,7 +276,7 @@ html.mob .top,html.mob aside,html.mob .maniglia,html.mob .leaflet-control-zoom,h
   <div class="hint" id="hint"><span id="hintT"></span> <button class="btn sm" id="hintX">Annulla</button></div>
 </div>
 <aside>
-  <div class="head"><div class="row" style="justify-content:space-between"><h1>Mappa tattica</h1><span class="row" style="gap:6px"><span data-lingua></span><button class="btn sm pri nascosto" id="installa" type="button" title="Installa la mappa come app">⬇ Installa</button><button class="btn sm" id="chiudi" type="button" title="Nascondi il pannello">✕ Chiudi</button><a class="btn sm nascosto" id="alPannello" href="/amministrazione.html" style="text-decoration:none">← Torna al pannello</a><button class="btn sm" id="esci" type="button">Esci</button></span></div><p id="sync">Caricamento…</p></div>
+  <div class="head"><div class="row" style="justify-content:space-between"><h1>Mappa tattica</h1><span class="row" style="gap:6px"><span data-lingua></span><button class="btn sm pri nascosto" id="installa" type="button" title="Installa la mappa come app">⬇ Installa</button><button class="btn sm" id="chiudi" type="button" title="Nascondi il pannello">✕ Chiudi</button><button class="btn sm" id="esci" type="button">Esci</button></span></div><p id="sync">Caricamento…</p></div>
   <div class="tabs" role="tablist">
     <button role="tab" data-t="units" aria-selected="true">Unità</button>
     <button role="tab" data-t="ped" aria-selected="false" id="tabPed" class="nascosto">Pedinamenti</button>
@@ -1351,7 +1351,6 @@ const gate=(t,html)=>{document.getElementById('gate').classList.remove('nascosto
   if(r.error||!io){gate('Accesso non riuscito. Ricarica la pagina.');return}
   if(io.stato!=='approvato'){gate('','<span>'+(io.stato==='rifiutato'?'Il tuo account non ha il permesso per la mappa tattica.':'⏳ Richiesta inviata: aspetta che l’amministratore ti approvi, poi ricarica.')+'</span><br><br><span class="row" style="justify-content:center"><button type="button" class="btn pri" id="gr">Ricarica</button><button type="button" class="btn" id="ge">Esci</button></span>');document.getElementById('gr').onclick=()=>location.reload();document.getElementById('ge').onclick=esci;return}
   ioAdmin=!!io.admin;puoPed=ioAdmin||!!io.pedina;vedeTutti=ioAdmin||!!io.tutto;puoCaricare=ioAdmin||!!io.carica;mioId=session.user&&session.user.id;window.VP_RICORDA&&VP_RICORDA(ioAdmin);
-  if(io.registro){const a=document.getElementById('alPannello');a.classList.remove('nascosto');a.style.display='inline-flex';a.style.alignItems='center'}
   if(ioAdmin){document.getElementById('tabAcc').classList.remove('nascosto');caricaAcc();setInterval(caricaAcc,60*1000)}
   if(vedeTutti){const sv=document.getElementById('selVista');sv.classList.remove('nascosto');
     const au=await db.rpc('tattica_autori');for(const r of au.data||[]){AUT[r.id]=r.nome;if(r.id!==mioId)sv.insertAdjacentHTML('beforeend','<option value="'+esc(r.id)+'">Mappa di '+esc(r.nome)+'</option>')}
