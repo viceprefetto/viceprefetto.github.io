@@ -242,7 +242,7 @@ html.mob .top,html.mob aside,html.mob .maniglia,html.mob .leaflet-control-zoom,h
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/sessione.js?v=3"></script>
 <script src="/blacklist.js?v=1"></script>
-<script src="/lingua.js?v=7"></script>
+<script src="/lingua.js?v=8"></script>
 <script>try{var mq=matchMedia('(pointer:coarse)').matches,sw=Math.min(screen.width,screen.height);if(mq&&sw<820){var d=document.documentElement;d.classList.add('mob');var k=innerWidth/sw;if(k>1.3)d.style.setProperty('--uiz',Math.min(k,3).toFixed(2))}}catch(e){}</script>
 </head>
 <body>
@@ -276,7 +276,7 @@ html.mob .top,html.mob aside,html.mob .maniglia,html.mob .leaflet-control-zoom,h
   <div class="hint" id="hint"><span id="hintT"></span> <button class="btn sm" id="hintX">Annulla</button></div>
 </div>
 <aside>
-  <div class="head"><div class="row" style="justify-content:space-between"><h1>Mappa tattica</h1><span class="row" style="gap:6px"><span data-lingua></span><button class="btn sm pri nascosto" id="installa" type="button" title="Installa la mappa come app">⬇ Installa</button><button class="btn sm" id="chiudi" type="button" title="Nascondi il pannello">✕ Chiudi</button><a class="btn sm" href="/amministrazione.html" style="display:inline-flex;align-items:center;text-decoration:none">← Torna al pannello</a></span></div><p id="sync">Caricamento…</p></div>
+  <div class="head"><div class="row" style="justify-content:space-between"><h1>Mappa tattica</h1><span class="row" style="gap:6px"><span data-lingua></span><button class="btn sm pri nascosto" id="installa" type="button" title="Installa la mappa come app">⬇ Installa</button><button class="btn sm" id="chiudi" type="button" title="Nascondi il pannello">✕ Chiudi</button><a class="btn sm nascosto" id="alPannello" href="/amministrazione.html" style="text-decoration:none">← Torna al pannello</a><button class="btn sm" id="esci" type="button">Esci</button></span></div><p id="sync">Caricamento…</p></div>
   <div class="tabs" role="tablist">
     <button role="tab" data-t="units" aria-selected="true">Unità</button>
     <button role="tab" data-t="ped" aria-selected="false" id="tabPed" class="nascosto">Pedinamenti</button>
@@ -288,6 +288,7 @@ html.mob .top,html.mob aside,html.mob .maniglia,html.mob .leaflet-control-zoom,h
     <button role="tab" data-t="pop" aria-selected="false">Popolazione</button>
     <button role="tab" data-t="rotte" aria-selected="false">Rotte</button>
     <button role="tab" data-t="note" aria-selected="false" class="tutta">📝 Blocco note</button>
+    <button role="tab" data-t="acc" aria-selected="false" id="tabAcc" class="tutta nascosto">🔑 Accessi</button>
   </div>
   <div class="body" id="pane"></div>
 </aside>
@@ -838,7 +839,7 @@ function renderNote(){const di=vedeTutti?vista:'mia';
   const l=Object.entries(NOTE).filter(([a,n])=>n.testo.trim()&&(di==='tutte'||a===di)).sort((x,y)=>String(y[1].q).localeCompare(String(x[1].q)));
   pane.innerHTML='<p class="muted">Appunti degli utenti, in sola lettura. Per scrivere i tuoi scegli «Mappa: la mia».</p>'+(l.length?l.map(([a,n])=>'<div style="margin-bottom:14px"><b style="color:var(--gold)">'+esc(a===mioId?'I miei appunti':AUT[a]||'?')+'</b> <span class="muted">'+esc(quandoN(n.q))+'</span><div class="nota">'+esc(n.testo)+'</div></div>').join(''):'<p class="empty">Nessun appunto.</p>')}
 addEventListener('pagehide',()=>{if(notaSporca)salvaNota()});document.addEventListener('visibilitychange',()=>{if(document.hidden&&notaSporca)salvaNota()});
-function setTab(t){if(t==='note'&&tab!=='note'){notaMsg='';caricaNote()}tab=t;for(const b of document.querySelectorAll('.tabs button'))b.setAttribute('aria-selected',b.dataset.t===t);render()}
+function setTab(t){if(t==='note'&&tab!=='note'){notaMsg='';caricaNote()}if(t==='acc'&&tab!=='acc'){canMsg='';caricaAcc();caricaCanale()}tab=t;for(const b of document.querySelectorAll('.tabs button'))b.setAttribute('aria-selected',b.dataset.t===t);render()}
 for(const b of document.querySelectorAll('.tabs button'))b.addEventListener('click',()=>setTab(b.dataset.t));
 const pane=document.getElementById('pane');
 function nodeInfo(id){const t=G.t[id];if(!t)return'<dl class="kv"><dt>Tipo</dt><dd>Nodo di passaggio</dd><dt>ID nodo</dt><dd>'+esc(id)+'</dd>'+risInfo(id)+cdpInfo(id)+'<dt>Coordinate</dt><dd><b style="color:var(--gold)">'+P[id][0]+'|'+P[id][1]+'</b> <span class="muted">(da sinistra | dall’alto)</span></dd></dl>';
@@ -848,6 +849,7 @@ function nodeInfo(id){const t=G.t[id];if(!t)return'<dl class="kv"><dt>Tipo</dt><
 function nomeBL(n){const x=window.VP_BL?VP_BL.spiega(n):'';return x?'<span class="bl" title="'+esc(x)+'">⚫ '+esc(n)+'</span>':esc(n)}
 function pedCard(p){const n=pedNodo(p);return '<div class="ui ped" data-pn="'+esc(n||'')+'"><div class="t"><span>🕵️ '+(p.tipo==='cittadino'?nomeBL(p.nome):esc(p.nome))+'</span><span class="muted">'+esc(p.tipo)+'</span></div><div class="muted">'+(p.citta?esc(p.citta)+' · rapporto del '+esc(p.data_rapporto||'?'):'mai avvistato nelle tue zone')+(p.citta&&!n?' · città non trovata sulla mappa':'')+'</div>'+(p.fascicolo||!p.mio?'<div class="muted">'+(p.fascicolo?'Fascicolo: '+esc(p.fascicolo):'')+(!p.mio?' · di '+esc(p.utente_nome):'')+'</div>':'')+'</div>'}
 function render(){
+  if(tab==='acc'){renderAcc();return}
   if(tab==='ped'){
     const lista=curNode?peds.filter(p=>pedNodo(p)===curNode):peds;
     pane.innerHTML='<p class="muted">Ultima città in cui i resoconti hanno visto i bersagli pedinati. Tocca un bersaglio per andarci sulla mappa.</p>'+(curNode&&lista.length?'<div class="row"><b>'+esc(label(curNode))+'</b><button class="btn sm" id="pall">Mostra tutti</button></div>':'')+
@@ -1319,16 +1321,38 @@ function bindImp(){
     const {data,error}=await db.rpc('tattica_importa_eserciti',{p_righe:sc});
     if(error){b.disabled=false;b.textContent='Carica nell’elenco';document.getElementById('impM').textContent='⚠️ Caricamento non riuscito: '+error.message;return}
     IMP=null;await caricaEserciti();await caricaUltimi();render();document.getElementById('impM').textContent='✅ '+data+' eserciti caricati nell’elenco comune.'}}
+/* ── ACCESSI: solo amministratore. Elenco della mappa tattica, separato dai permessi del pannello ── */
+let ACC=[],accMsg='',canale=null,canMsg='';
+async function caricaCanale(){const {data,error}=await db.rpc('tatt_webhook_impostato');if(!error){canale=!!data;if(tab==='acc'&&(!document.activeElement||!pane.contains(document.activeElement)))render()}}
+async function caricaAcc(){const {data,error}=await db.rpc('tatt_accessi');accMsg=error?'⚠️ Elenco non disponibile.':'';if(!error)ACC=data||[];
+  const n=ACC.filter(r=>r.stato==='in_attesa').length;document.getElementById('tabAcc').textContent='🔑 Accessi'+(n?' ('+n+')':'');if(tab==='acc'&&(!document.activeElement||!pane.contains(document.activeElement)||document.activeElement.tagName!=='INPUT'||document.activeElement.type==='checkbox'))render()}
+function renderAcc(){const S={in_attesa:'⏳ In attesa',approvato:'✅ Approvato',rifiutato:'⛔ Rifiutato'},spunta=(k,v,t)=>'<label style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" data-po="'+k+'"'+(v?' checked':'')+' style="width:18px;height:18px;flex:none"><span>'+t+'</span></label>';
+  pane.innerHTML='<p class="muted">Chi può usare questa mappa. È un elenco a parte: non dà e non toglie niente nel pannello.</p>'+(accMsg?'<p>'+accMsg+'</p>':'')+(ACC.length?'<div class="ul">'+ACC.map(r=>'<div class="ui" data-a="'+esc(r.id)+'"><div class="t"><span translate="no">'+esc(r.nome)+'</span><span>'+S[r.stato]+'</span></div>'+(r.ultimo?'<div class="muted">Ultimo accesso: '+esc(quandoN(r.ultimo))+'</div>':'')+
+    (r.stato==='approvato'?spunta('tutto',r.tutto,'👁️ Vede le mappe di tutti (sola lettura)')+spunta('carica',r.carica,'📥 Carica eserciti e città dal gioco'):'')+
+    '<div class="row" style="margin-top:8px">'+(r.stato!=='approvato'?'<button type="button" class="btn sm pri" data-s="approvato">Approva</button>':'')+(r.stato!=='rifiutato'?'<button type="button" class="btn sm" data-s="rifiutato">'+(r.stato==='approvato'?'Revoca':'Rifiuta')+'</button>':'')+'</div></div>').join('')+'</div>':'<p class="empty">Nessuna richiesta.</p>')+
+    '<form class="f" id="canF" style="margin-top:18px;border-top:1px solid var(--line);padding-top:12px"><b style="color:var(--gold)">🔔 Canale Discord degli accessi</b><p class="muted" style="margin:0">'+(canale===null?'Controllo…':canale?'✅ Canale collegato. Per cambiarlo incolla un nuovo indirizzo; per tornare al canale del pannello salva con la casella vuota.':'Nessun canale suo: gli avvisi vanno in quello del pannello. Incolla qui l’indirizzo del webhook.')+'</p><input id="canU" type="url" autocomplete="off" placeholder="https://discord.com/api/webhooks/…" aria-label="Indirizzo del webhook"><div class="row"><button class="btn sm pri">Salva</button></div><p class="muted" style="margin:0">'+esc(canMsg)+'</p></form>';
+  document.getElementById('canF').addEventListener('submit',async e=>{e.preventDefault();const u=document.getElementById('canU').value.trim(),{error}=await db.rpc('tatt_imposta_webhook',{p_url:u});
+    canMsg=error?(/non valido/.test(error.message)?'⚠️ Indirizzo non valido: deve iniziare con https://discord.com/api/webhooks/':'⚠️ Salvataggio non riuscito.'):u?'✅ Salvato: nel canale dovrebbe essere appena arrivato un messaggio di prova.':'✅ Canale scollegato.';if(!error)canale=!!u;render()});
+  const di=e=>ACC.find(r=>r.id===e.closest('[data-a]').dataset.a),dopo=async error=>{await caricaAcc();if(error){accMsg='⚠️ Operazione non riuscita.';render()}};
+  pane.querySelectorAll('[data-s]').forEach(b=>b.addEventListener('click',async()=>{const r=di(b);if(r.stato==='approvato'&&!confirm('Togliere l’accesso alla mappa a '+r.nome+'?'))return;b.disabled=true;const {error}=await db.rpc('tatt_decidi',{p_id:r.id,p_stato:b.dataset.s});await dopo(error)}));
+  pane.querySelectorAll('[data-po]').forEach(c=>c.addEventListener('change',async()=>{const r=di(c);r[c.dataset.po]=c.checked;c.disabled=true;const {error}=await db.rpc('tatt_poteri',{p_id:r.id,p_tutto:!!r.tutto,p_carica:!!r.carica});await dopo(error)}))}
 const gate=(t,html)=>{document.getElementById('gate').classList.remove('nascosto');document.getElementById('gateT').innerHTML=html||esc(t)};
 (async()=>{
-  try{db=supabase.createClient(REGISTRO_URL,REGISTRO_KEY,{auth:{persistSession:true,detectSessionInUrl:false,flowType:'pkce',storage:window.VP_STORAGE}})}catch(e){gate('Impossibile caricare il sistema di accesso. Ricarica la pagina.');return}
-  const {data:{session}}=await db.auth.getSession();
-  if(session&&window.VP_SCADUTO&&await VP_SCADUTO(db)){gate('','⏳ Accesso scaduto: dopo 12 ore bisogna rientrare con Discord dal pannello.<br><br><a class="btn" href="/amministrazione.html" style="display:inline-flex;align-items:center;text-decoration:none">← Vai al pannello</a>');return}
-  if(!session){gate('','Accedi prima dal pannello con Discord, poi torna qui dal suo collegamento.<br><br><a class="btn" href="/amministrazione.html" style="display:inline-flex;align-items:center;text-decoration:none">← Vai al pannello</a>');return}
-  const mp=await db.rpc('miei_permessi');
-  const io=mp.data&&mp.data[0];
-  if(mp.error||!io||!(io.admin||(io.permessi||[]).includes('tattica'))){gate('','Il tuo account non ha il permesso per la mappa tattica.<br><br><a class="btn" href="/amministrazione.html" style="display:inline-flex;align-items:center;text-decoration:none">← Torna al pannello</a>');return}
-  puoPed=io.admin||(io.permessi||[]).includes('pedinamento');ioAdmin=!!io.admin;vedeTutti=ioAdmin||(io.permessi||[]).includes('tattica_tutto');window.VP_RICORDA&&VP_RICORDA(ioAdmin);puoCaricare=!!io.admin||(io.permessi||[]).includes('caricamento');mioId=session.user&&session.user.id;
+  try{db=supabase.createClient(REGISTRO_URL,REGISTRO_KEY,{auth:{persistSession:true,detectSessionInUrl:true,flowType:'pkce',storage:window.VP_STORAGE}})}catch(e){gate('Impossibile caricare il sistema di accesso. Ricarica la pagina.');return}
+  const esci=()=>db.auth.signOut().then(()=>location.reload());document.getElementById('esci').onclick=esci;
+  const entra=()=>{try{localStorage.setItem('vp.torna',JSON.stringify({p:location.pathname,t:Date.now()}))}catch(e){}
+    db.auth.signInWithOAuth({provider:'discord',options:{redirectTo:location.origin+location.pathname,scopes:'identify'}}).then(({error})=>{if(error)gate('Accesso con Discord non riuscito. Riprova.')})};
+  const porta=t=>{gate('','<span>'+t+'</span><br><br><button type="button" class="btn pri" id="entra">Entra con Discord</button>');document.getElementById('entra').onclick=entra};
+  const {data:{session}}=await db.auth.getSession();try{localStorage.removeItem('vp.torna')}catch(e){}
+  if(/[?&](code|error)=/.test(location.search))history.replaceState(null,'',location.pathname+location.hash);
+  if(session&&window.VP_SCADUTO&&await VP_SCADUTO(db)){porta('⏳ Accesso scaduto: entra di nuovo con Discord.');return}
+  if(!session){porta('Entra con il tuo account Discord. La prima volta l’amministratore deve approvarti.');return}
+  const r=await db.rpc('tatt_entra'),io=r.data&&r.data[0];
+  if(r.error||!io){gate('Accesso non riuscito. Ricarica la pagina.');return}
+  if(io.stato!=='approvato'){gate('','<span>'+(io.stato==='rifiutato'?'Il tuo account non ha il permesso per la mappa tattica.':'⏳ Richiesta inviata: aspetta che l’amministratore ti approvi, poi ricarica.')+'</span><br><br><span class="row" style="justify-content:center"><button type="button" class="btn pri" id="gr">Ricarica</button><button type="button" class="btn" id="ge">Esci</button></span>');document.getElementById('gr').onclick=()=>location.reload();document.getElementById('ge').onclick=esci;return}
+  ioAdmin=!!io.admin;puoPed=ioAdmin||!!io.pedina;vedeTutti=ioAdmin||!!io.tutto;puoCaricare=ioAdmin||!!io.carica;mioId=session.user&&session.user.id;window.VP_RICORDA&&VP_RICORDA(ioAdmin);
+  if(io.registro){const a=document.getElementById('alPannello');a.classList.remove('nascosto');a.style.display='inline-flex';a.style.alignItems='center'}
+  if(ioAdmin){document.getElementById('tabAcc').classList.remove('nascosto');caricaAcc();setInterval(caricaAcc,60*1000)}
   if(vedeTutti){const sv=document.getElementById('selVista');sv.classList.remove('nascosto');
     const au=await db.rpc('tattica_autori');for(const r of au.data||[]){AUT[r.id]=r.nome;if(r.id!==mioId)sv.insertAdjacentHTML('beforeend','<option value="'+esc(r.id)+'">Mappa di '+esc(r.nome)+'</option>')}
     try{const v=localStorage.getItem('tattica_vista');if(v&&[...sv.options].some(o=>o.value===v))vista=v}catch(e){}sv.value=vista;
@@ -1337,7 +1361,7 @@ const gate=(t,html)=>{document.getElementById('gate').classList.remove('nascosto
   if(puoPed){document.getElementById('tabPed').classList.remove('nascosto');document.getElementById('lPed').classList.remove('nascosto')}
   map.invalidateSize();render();
   const vaiHash=()=>{const m=/^#nodo-(\d+)$/.exec(location.hash);if(m&&P[m[1]]){map.setView(ll(m[1]),6.7);nodeClick(m[1])}};vaiHash();window.addEventListener('hashchange',vaiHash);
-  if(window.VP_BL&&(io.admin||(io.permessi||[]).includes('blacklist')))await VP_BL.carica(db).catch(()=>false);
+  if(window.VP_BL&&io.bl)await VP_BL.carica(db).catch(()=>false);
   await caricaUnita();caricaRotte();caricaPed();caricaNote();caricaGC();caricaUltimi();caricaEserciti().then(caricaColoriEse);
   db.channel('tattica_eserciti').on('postgres_changes',{event:'*',schema:'public',table:'tattica_eserciti'},()=>{clearTimeout(window.__re);window.__re=setTimeout(caricaEserciti,400)}).subscribe();
   setInterval(caricaEserciti,5*60*1000);

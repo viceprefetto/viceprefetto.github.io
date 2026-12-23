@@ -2239,9 +2239,7 @@ const PERMESSI = [
   ['rapporti', '📜 Rapporti completi'], ['copia', '📋 Copia BBCode'],
   ['invii', '📨 Rapporti inviati (senza dispositivi e IP)'], ['ricerche', '📖 Ultime ricerche'],
   ['utenti', '👑 Elenco utenti (sola lettura)'], ['ped_tutti', '🕵️ Pedinamenti di tutti (sola lettura)'],
-  ['cartina', '🗺️ Cartina'], ['tattica', '⚔️ Mappa tattica'],
-  ['tattica_tutto', '👁️ Mappe tattiche di tutti, con rotte e appunti (sola lettura, serve anche Mappa tattica)'],
-  ['caricamento', '📥 Caricamento dati (eserciti e città dal gioco)'],
+  ['cartina', '🗺️ Cartina'], // mappa tattica e navigazione hanno il loro elenco (scheda Accessi delle mappe)
   ['blacklist', '⚫ Black List (elenchi e nomi in rosso)'],
   ['censimento', '👥 Censimento (vede)'], ['censimento_carica', '👥 Censimento: carica ed elimina'],
 ];
@@ -2250,13 +2248,13 @@ const PROFILI = {
   'Agente': ['traccia'],
   'Prefetto': ['traccia', 'pedinamento', 'milizia', 'citta'],
   'Ufficiale': ['traccia', 'pedinamento', 'milizia', 'citta', 'rapporti', 'copia', 'cartina', 'invii', 'censimento'],
-  'Stato maggiore': ['traccia', 'pedinamento', 'milizia', 'citta', 'rapporti', 'copia', 'cartina', 'invii', 'censimento', 'censimento_carica', 'tattica', 'blacklist', 'caricamento'],
-  'Reggente': ['traccia', 'pedinamento', 'milizia', 'citta', 'rapporti', 'copia', 'cartina', 'invii', 'censimento', 'censimento_carica', 'tattica', 'blacklist', 'caricamento', 'utenti', 'ricerche', 'ped_tutti'],
+  'Stato maggiore': ['traccia', 'pedinamento', 'milizia', 'citta', 'rapporti', 'copia', 'cartina', 'invii', 'censimento', 'censimento_carica', 'blacklist'],
+  'Reggente': ['traccia', 'pedinamento', 'milizia', 'citta', 'rapporti', 'copia', 'cartina', 'invii', 'censimento', 'censimento_carica', 'blacklist', 'utenti', 'ricerche', 'ped_tutti'],
 };
 // permessi da tenere d'occhio se chi li ha non entra da tempo
-const PERM_ALTI = ['tattica', 'tattica_tutto', 'blacklist', 'caricamento', 'censimento_carica', 'utenti', 'ricerche', 'ped_tutti'];
+const PERM_ALTI = ['blacklist', 'censimento_carica', 'utenti', 'ricerche', 'ped_tutti'];
 function nomeProfilo(lista) {
-  const x = (lista || []).slice().sort().join(',');
+  const x = (lista || []).filter(k => !['tattica', 'tattica_tutto', 'caricamento'].includes(k)).sort().join(',');
   for (const [n, v] of Object.entries(PROFILI)) if (v.slice().sort().join(',') === x) return n;
   return 'Personalizzato';
 }
@@ -2501,7 +2499,7 @@ function applicaPermessi(io) {
   ['box-chips-citta', 'box-oggi', 'box-citta'].forEach(i => vedi(i, puo('citta')));
   vedi('box-ricerche', puo('ricerche'));
   vedi('box-cartina', puo('cartina'));
-  vedi('box-tattica', puo('tattica'));
+  db.rpc('utente_ha', { p: 'tattica' }).then(r => vedi('box-tattica', r.data === true));
   vedi('box-blacklist', puo('blacklist'));
   vedi('box-censimento', puo('censimento'));
   vedi('box-provenienze', puo('rapporti'));
