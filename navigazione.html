@@ -615,10 +615,13 @@ function renderNote(){if(!vedeTutti||vista==='mia'){const n=NOTE[mioId]||{testo:
   pane.innerHTML='<p class="muted">Appunti degli utenti, in sola lettura. Per scrivere i tuoi scegli «Mappa: la mia».</p>'+(l.length?l.map(([a,n])=>'<div style="margin-bottom:14px"><b translate="no" style="color:var(--gold)">'+esc(a===mioId?'I miei appunti':AUT[a]||'?')+'</b> <span class="muted">'+esc(quandoN(n.q))+'</span><div class="nota" translate="no">'+esc(n.testo)+'</div></div>').join(''):'<p class="empty">Nessun appunto.</p>')}
 addEventListener('pagehide',()=>{if(notaSporca)salvaNota()});document.addEventListener('visibilitychange',()=>{if(document.hidden&&notaSporca)salvaNota()});
 /* ── ACCESSI: solo amministratore ── */
+/* menu «Mappa:»: chi è approvato qui e chi ha rotte, navi o note, anche se fatte nella mappa tattica */
+function vociVista(){if(!vedeTutti)return;const sv=document.getElementById('selVista'),ids=new Set([...ACC.filter(r=>r.stato==='approvato').map(r=>r.id),...ROTTE.map(r=>r._aut),...NAVI.map(u=>u._aut),...Object.keys(NOTE).filter(a=>NOTE[a].testo.trim())]);
+  for(const id of ids)if(id!==mioId&&AUT[id]&&![...sv.options].some(o=>o.value===id))sv.insertAdjacentHTML('beforeend','<option value="'+esc(id)+'">Mappa di '+esc(AUT[id])+'</option>')}
 let ACC=[],accMsg='',canale=null,canMsg='';
 async function caricaCanale(){const {data,error}=await db.rpc('nav_webhook_impostato');if(!error){canale=!!data;if(tab==='acc'&&(!document.activeElement||!pane.contains(document.activeElement)))render()}}
-async function caricaAcc(){const {data,error}=await db.rpc('nav_accessi');accMsg=error?'⚠️ Elenco non disponibile.':'';ACC=data||[];const sv=document.getElementById('selVista');
-  for(const r of ACC){AUT[r.id]=r.nome;if(r.stato==='approvato'&&![...sv.options].some(o=>o.value===r.id))sv.insertAdjacentHTML('beforeend','<option value="'+esc(r.id)+'">Mappa di '+esc(r.nome)+'</option>')}
+async function caricaAcc(){const {data,error}=await db.rpc('nav_accessi');accMsg=error?'⚠️ Elenco non disponibile.':'';ACC=data||[];
+  for(const r of ACC)AUT[r.id]=r.nome;vociVista()
   const n=ACC.filter(r=>r.stato==='in_attesa').length;document.getElementById('tabAcc').textContent='🔑 Accessi'+(n?' ('+n+')':'');if(tab==='acc')render()}
 function renderAcc(){const S={in_attesa:'⏳ In attesa',approvato:'✅ Approvato',rifiutato:'⛔ Rifiutato'};
   pane.innerHTML='<p class="muted">Chi può usare questa mappa. È un elenco a parte: non dà e non toglie niente nel pannello.</p>'+(accMsg?'<p>'+accMsg+'</p>':'')+(ACC.length?'<div class="ul">'+ACC.map(r=>'<div class="ui" data-a="'+esc(r.id)+'"><div class="t"><span translate="no">'+esc(r.nome)+'</span><span>'+S[r.stato]+'</span></div><div class="muted">Ultimo accesso: '+esc(quandoN(r.ultimo))+'</div><div class="row" style="margin-top:6px">'+(r.stato!=='approvato'?'<button type="button" class="btn sm pri" data-s="approvato">Approva</button>':'')+(r.stato!=='rifiutato'?'<button type="button" class="btn sm" data-s="rifiutato">'+(r.stato==='approvato'?'Revoca':'Rifiuta')+'</button>':'')+'</div></div>').join('')+'</div>':'<p class="empty">Nessuna richiesta.</p>')+
@@ -643,10 +646,14 @@ const gate=(t,html)=>{document.getElementById('gate').classList.remove('nascosto
   if(io.stato!=='approvato'){gate('','<span>'+(io.stato==='rifiutato'?'Il tuo account non ha il permesso per questa pagina.':'⏳ Richiesta inviata: aspetta che l’amministratore ti approvi, poi ricarica.')+'</span><br><br><span class="row" style="justify-content:center"><button type="button" class="btn pri" id="gr">Ricarica</button><button type="button" class="btn" id="ge">Esci</button></span>');document.getElementById('gr').onclick=()=>location.reload();document.getElementById('ge').onclick=esci;return}
   window.VP_RICORDA&&VP_RICORDA(!!io.admin);mioId=session.user&&session.user.id;vedeTutti=!!io.admin;document.getElementById('chi').textContent=io.nome||'';
   if(vedeTutti){const sv=document.getElementById('selVista');sv.classList.remove('nascosto');document.getElementById('tabAcc').classList.remove('nascosto');
-    sv.addEventListener('change',()=>{vista=sv.value;drawRotte();drawNavi();render()});caricaAcc();setInterval(caricaAcc,5*60*1000)}
+    sv.addEventListener('change',()=>{vista=sv.value;drawRotte();drawNavi();render()});
+    const au=await db.rpc('tattica_autori');for(const x of au.data||[])AUT[x.id]=x.nome;caricaAcc()}
   document.getElementById('gate').classList.add('nascosto');map.invalidateSize();drawRotta();render();
-  await Promise.all([caricaRotte(),caricaNavi(),caricaNote()]);
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden){caricaRotte();caricaNavi()}});
+  /* aggiornamento da solo ogni 30 secondi, mai mentre si sta disegnando, trascinando o scrivendo */
+  let toccato=0;for(const e of ['pointerdown','pointerup','keydown','input'])document.addEventListener(e,()=>{toccato=Date.now()},true);document.addEventListener('pointermove',e=>{if(e.buttons)toccato=Date.now()},true);
+  const aggiorna=async()=>{if(document.hidden||rottaDis||mode||Date.now()-toccato<5000)return;await Promise.all([caricaRotte(),caricaNavi(),caricaNote(),vedeTutti&&caricaAcc()]);vociVista()};
+  await Promise.all([caricaRotte(),caricaNavi(),caricaNote()]);vociVista();
+  setInterval(aggiorna,30000);document.addEventListener('visibilitychange',aggiorna);
 })();
 })();
 </script>
