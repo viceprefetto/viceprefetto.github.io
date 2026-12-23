@@ -1,6 +1,6 @@
 {
-  "version": 19,
-  "release_date": "2026-12-21",
-  "message": "Lista dei cittadini divisa in residenti e non residenti, ricerca dei non residenti e nuovo modello francese del rapporto.",
+  "version": 20,
+  "release_date": "2026-12-23",
+  "message": "Controllo dei residenti dal generatore: con il segnalibro nel gioco si ha la residenza esatta e il rapporto si crea da solo.",
   "url": "https://viceprefetto.github.io/"
 }

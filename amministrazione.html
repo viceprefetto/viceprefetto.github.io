@@ -327,7 +327,7 @@
     </div>
     <div class="sezione nascosto" id="box-provenienze">
       <div class="sezione-title">🧭 Provenienze</div>
-      <p class="hint">Residenze lette dalle schede dei personaggi con il segnalibro «Provenienza RK». Scrivi una città per vedere chi c'era quando è stato usato il segnalibro, oppure lascia vuoto per vedere tutto.</p>
+      <p class="hint">Residenze lette dalle schede dei personaggi con il segnalibro «Controllo residenti RK». Scrivi una città per vedere chi c'era quando è stato usato il segnalibro, oppure lascia vuoto per vedere tutto.</p>
       <div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center">
         <input id="prov-citta" placeholder="Città (es. Orbetello)" style="flex:1;min-width:10rem">
         <button class="btn piccolo" type="button" onclick="caricaProvenienze()">🔎 Mostra</button>
@@ -1826,7 +1826,7 @@ async function svuotaProve() {
   caricaProve();
 }
 
-// ─── Provenienze (segnalibro «Provenienza RK») ───
+// ─── Provenienze (segnalibro «Controllo residenti RK») ───
 async function incollaProvenienze() {
   const t = document.getElementById('prov-incolla').value, stato = document.getElementById('prov-stato');
   const testa = (t.match(/RK-SEGNALIBRO\|provenienza\|([^|\n]*)\|([^|\n]*)/) || []);
