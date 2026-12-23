@@ -1,0 +1,17 @@
+{
+  "id": "/navigazione.html",
+  "name": "Vice Prefetto - Mappa di navigazione",
+  "short_name": "Navigazione",
+  "start_url": "/navigazione.html",
+  "scope": "/navigazione.html",
+  "display": "standalone",
+  "background_color": "#150f04",
+  "theme_color": "#150f04",
+  "description": "Mappa di navigazione: griglia rotta, vista CdP, 3 miglia, rotte e navi",
+  "lang": "it",
+  "icons": [
+    { "src": "/icona-navigazione-192.png?v=1", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icona-navigazione-512.png?v=1", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icona-navigazione.svg?v=1", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

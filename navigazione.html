@@ -5,7 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>Mappa di navigazione — Area riservata</title>
-<link rel="icon" href="/icona-tattica.svg?v=1" type="image/svg+xml">
+<link rel="icon" href="/icona-navigazione.svg?v=1" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icona-navigazione-192.png?v=1">
+<link rel="manifest" href="/navigazione.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Navigazione">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#150f04">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -266,7 +272,7 @@ html.mob .nav .top{flex-wrap:wrap!important;overflow:visible!important;right:6px
   <div class="hint" id="hint"><span id="hintT"></span> <button class="btn sm" id="hintX">Annulla</button></div>
 </div>
 <aside>
-  <div class="head"><div class="row" style="justify-content:space-between"><h1>Mappa di navigazione</h1><span class="row" style="gap:6px"><span data-lingua></span><button class="btn sm" id="chiudi" type="button" title="Nascondi il pannello">✕ Chiudi</button><button class="btn sm" id="esci" type="button">Esci</button></span></div><p id="chi" translate="no"></p></div>
+  <div class="head"><div class="row" style="justify-content:space-between"><h1>Mappa di navigazione</h1><span class="row" style="gap:6px"><span data-lingua></span><button class="btn sm pri nascosto" id="installa" type="button" title="Installa la mappa come app">⬇ Installa</button><button class="btn sm" id="chiudi" type="button" title="Nascondi il pannello">✕ Chiudi</button><button class="btn sm" id="esci" type="button">Esci</button></span></div><p id="chi" translate="no"></p></div>
   <div class="tabs" role="tablist">
     <button role="tab" data-t="rotte" aria-selected="true">🧭 Rotte</button>
     <button role="tab" data-t="navi" aria-selected="false">⛵ Navi</button>
@@ -642,6 +648,24 @@ const gate=(t,html)=>{document.getElementById('gate').classList.remove('nascosto
   await Promise.all([caricaRotte(),caricaNavi(),caricaNote()]);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){caricaRotte();caricaNavi()}});
 })();
+})();
+</script>
+<script>
+/* app installabile: solo sul sito, non nelle anteprime o aprendo il file dal computer */
+(function(){
+  const sito=location.hostname==='viceprefetto.github.io';
+  if('serviceWorker' in navigator&&sito)addEventListener('load',()=>navigator.serviceWorker.register('/navigazione-sw.js',{scope:'/navigazione.html'}).catch(e=>console.warn('App installabile non attivata:',e)));
+  const b=document.getElementById('installa');if(!b||!sito)return;
+  const giaApp=matchMedia('(display-mode: standalone)').matches||navigator.standalone;if(giaApp)return;
+  let richiesta=null;
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  addEventListener('beforeinstallprompt',e=>{e.preventDefault();richiesta=e;b.classList.remove('nascosto')});
+  addEventListener('appinstalled',()=>{b.classList.add('nascosto');richiesta=null});
+  if(ios)b.classList.remove('nascosto');
+  b.addEventListener('click',async()=>{
+    if(richiesta){richiesta.prompt();const r=await richiesta.userChoice;richiesta=null;if(r.outcome==='accepted')b.classList.add('nascosto');return}
+    if(ios)alert('Per installare la mappa su iPhone o iPad: tocca il pulsante Condividi di Safari, poi "Aggiungi alla schermata Home".');
+  });
 })();
 </script>
 </body>
