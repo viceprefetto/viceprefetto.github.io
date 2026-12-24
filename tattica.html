@@ -244,7 +244,7 @@ html.mob .top,html.mob aside,html.mob .maniglia,html.mob .leaflet-control-zoom,h
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/sessione.js?v=3"></script>
 <script src="/blacklist.js?v=1"></script>
-<script src="/lingua.js?v=13"></script>
+<script src="/lingua.js?v=14"></script>
 <script src="/condividi.js?v=1"></script>
 <script>try{var mq=matchMedia('(pointer:coarse)').matches,sw=Math.min(screen.width,screen.height);if(mq&&sw<820){var d=document.documentElement;d.classList.add('mob');var k=innerWidth/sw;if(k>1.3)d.style.setProperty('--uiz',Math.min(k,3).toFixed(2))}}catch(e){}</script>
 </head>
@@ -716,22 +716,67 @@ function scriviItin(){if(gruppo()){salvaPercG();return}try{localStorage.setItem(
 function nodoVicino(latlng,max){const q=map.latLngToContainerPoint(latlng);let m=null,dm=max;for(const id in P){const d=q.distanceTo(map.latLngToContainerPoint(ll(id)));if(d<dm){dm=d;m=id}}return m}
 function segnoViaggio(id,html,z,titolo,sposta){
   const m=L.marker(ll(id),{zIndexOffset:z,draggable:true,autoPan:true,title:titolo,icon:L.divIcon({className:'presa',html,iconSize:[0,0]})}).addTo(gX);let meta=null;
-  m.on('click',()=>nodeClick(id));
+  m.on('click',()=>toccaPunto(id));
   m.on('drag',e=>{const n=nodoVicino(e.target.getLatLng(),45);if(meta)gX.removeLayer(meta);meta=n?L.circleMarker(ll(n),{radius:14,color:'#ffd76a',weight:4,fill:false,interactive:false}).addTo(gX).bindTooltip(esc(label(n)),{permanent:true,direction:'top',offset:[0,-14],className:'nt'}):null});
   m.on('dragend',e=>{const n=nodoVicino(e.target.getLatLng(),45);let t='';
     if(n&&n!==String(id))t=sposta(n)||'';
     const ps=salvaItin(true);setTab('route');if(ps)scelta('Sosta spostata → '+label(n),[['↩ Annulla',()=>{if(ultimoPasso()===ps)annullaPasso()}]],7000);
     const x=document.getElementById('itM');if(x&&(t||!n))x.textContent=t||'Nessun nodo lì vicino: la sosta resta dov’era.'})}
 addEventListener('keydown',e=>{if(tab!=='route'||rottaDis||!(e.ctrlKey||e.metaKey)||e.shiftKey||e.key.toLowerCase()!=='z'||/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||'')||!ultimoPasso())return;e.preventDefault();annullaPasso()});
+/* nel menu Percorso toccare un punto del percorso ne mostra solo il nome: non si apre la scheda Luogo */
+function toccaPunto(id){if(mode||tab!=='route'){nodeClick(id);return}
+  map.openTooltip(L.tooltip({className:'nt',direction:'top',offset:[0,-14]}).setLatLng(ll(id)).setContent(esc(label(id))))}
+/* LINEA NERA: si prende in qualunque punto e si trascina su un altro nodo. Se lì c'è una sosta (o la partenza, o l'arrivo)
+   si sposta quella, altrimenti il nodo scelto diventa una nuova sosta di quella tratta. LINEA: nodi in ordine, i = tratta, s = sosta o capo */
+let LINEA=[];
+(function(){const box=map.getContainer(),gL=L.layerGroup().addTo(map);let pr=null,zitto=0;
+  const punto=e=>{const t=e.touches&&e.touches[0]||e,q=box.getBoundingClientRect();return L.point(t.clientX-q.left,t.clientY-q.top)};
+  function presa(q,t,raggio){if(tab!=='route'||mode||rottaDis||!LINEA.length||!puoTutto())return null;
+    if(t.closest('.leaflet-control,.leaflet-popup'))return null;
+    const seg=t.closest('.leaflet-marker-icon'),st=seg&&seg.querySelector('.town img[data-st]');if(seg&&!st)return null;
+    const px=LINEA.map(x=>map.latLngToContainerPoint(ll(x.id)));let k=-1,d=Math.min(raggio,14);
+    if(st){k=LINEA.findIndex(x=>x.id===st.dataset.st);if(k<0)return null}
+    else px.forEach((c,i)=>{const v=q.distanceTo(c);if(v<d){d=v;k=i}});
+    if(k>=0)return{id:LINEA[k].id,i:LINEA[k].i,s:LINEA[k].s,da:[LINEA[k-1],LINEA[k+1]]};
+    d=raggio;for(let i=1;i<px.length;i++){const v=L.LineUtil.pointToSegmentDistance(q,px[i-1],px[i]);if(v<d){d=v;k=i}}
+    return k<0?null:{id:null,i:LINEA[k].i,da:[LINEA[k-1],LINEA[k]]}}
+  const via=()=>{pr=null;gL.clearLayers();box.style.cursor=''};
+  function giu(e){if(e.touches&&e.touches.length>1){via();return}if(!e.touches&&e.button)return;
+    const q=punto(e),R0=e.touches?20:11;if(!presa(q,e.target,R0))return;
+    if(document.activeElement&&document.activeElement!==document.body)document.activeElement.blur();
+    const g=presa(q,e.target,R0);if(!g)return;
+    e.stopPropagation();e.preventDefault();pr=Object.assign(g,{q,mosso:false,stato:statoV(),tocco:!!e.touches})}
+  function muovi(e){if(!pr){if(!e.touches&&!e.buttons)box.style.cursor=presa(punto(e),e.target,11)?'grab':'';return}
+    e.preventDefault();e.stopPropagation();const q=punto(e);if(!pr.mosso&&q.distanceTo(pr.q)<(pr.tocco?9:5))return;
+    pr.mosso=true;box.style.cursor='grabbing';const c=map.containerPointToLatLng(q),n=nodoVicino(c,45);pr.n=n;gL.clearLayers();
+    L.polyline([pr.da[0]&&ll(pr.da[0].id),n?ll(n):c,pr.da[1]&&ll(pr.da[1].id)].filter(Boolean),{color:'#000000',weight:4,opacity:.8,dashArray:'7 7',interactive:false}).addTo(gL);
+    if(n)L.circleMarker(ll(n),{radius:14,color:'#ffd76a',weight:4,fill:false,interactive:false}).addTo(gL).bindTooltip(esc(label(n)),{permanent:true,direction:'top',offset:[0,-14],className:'nt'})}
+  function su(e){if(!pr)return;const g=pr;via();e.stopPropagation();if(e.cancelable)e.preventDefault();zitto=Date.now();
+    if(!g.mosso){if(g.id)toccaPunto(g.id);return}
+    const n=g.n;let t='';if(n&&n===g.id)return;
+    if(!n)t='Nessun nodo lì vicino: il percorso resta com’era.';
+    else if(g.stato!==statoV())t='Il percorso è cambiato nel frattempo: riprova.';
+    else if(g.s==='a'||g.s==='b'){const pts=puntiItin(),v=g.s==='a'?pts[1]:pts[pts.length-2];
+      if(n===String(v))t='Lì il viaggio si ferma già: scegli un altro nodo.';
+      else if(!(n in bfs(v).d))t='Quel nodo non è raggiungibile via terra.';else route[g.s]=n}
+    else t=(g.s!=null?spostaSosta(g.s,n,false):spostaSosta(g.i,n,true))||'';
+    const ps=t?null:salvaItin(true);setTab('route');
+    if(ps)scelta('Percorso spostato → '+label(n),[['↩ Annulla',()=>{if(ultimoPasso()===ps)annullaPasso()}]],7000);
+    else if(t){scelta(t,[],4000);const x=document.getElementById('itM');if(x)x.textContent=t}}
+  box.addEventListener('mousedown',giu,true);box.addEventListener('touchstart',giu,{capture:true,passive:false});
+  document.addEventListener('mousemove',e=>{if(pr||box.contains(e.target))muovi(e)},true);document.addEventListener('touchmove',e=>{if(pr)muovi(e)},{capture:true,passive:false});
+  document.addEventListener('mouseup',su,true);document.addEventListener('touchend',su,{capture:true,passive:false});document.addEventListener('touchcancel',via,true);
+  /* il clic che segue il rilascio non deve aprire la scheda del nodo sotto il dito */
+  box.addEventListener('click',e=>{if(Date.now()-zitto<400){zitto=0;e.stopPropagation();e.preventDefault()}},true)})();
 /* i = posizione nell'elenco delle soste; nuova = la notte non era ancora una sosta fissa */
 function spostaSosta(i,n,nuova){const pts=puntiItin(),pr=pts[i],do_=pts[nuova?i+1:i+2];
   if(n===String(pr)||n===String(do_))return 'Lì il viaggio si ferma già: scegli un altro nodo.';
   if(!(n in bfs(pr).d))return 'Quel nodo non è raggiungibile via terra.';
   if(nuova)route.soste.splice(i,0,{id:n,g:0});else route.soste[i].id=n}
 function drawRoute(){
-  gX.clearLayers();const pts=puntiItin(),r=calcItin();
-  if(r){const linea=[pts[0]];let g=0;
-    r.tratte.forEach((t,i)=>{t.giorni.forEach((d,k)=>{linea.push(...d.w);g++;
+  gX.clearLayers();LINEA=[];const pts=puntiItin(),r=calcItin();
+  if(r){const linea=[pts[0]];let g=0;LINEA=[{id:String(pts[0]),i:0,s:'a'}];
+    r.tratte.forEach((t,i)=>{t.giorni.forEach((d,k)=>{linea.push(...d.w);d.w.forEach((w,z)=>LINEA.push({id:String(w),i,s:k===t.giorni.length-1&&z===d.w.length-1?(i<route.soste.length?i:'b'):null}));g++;
         if(k<t.giorni.length-1)segnoViaggio(d.a,'<div class="notte'+(isC(d.a)===nottiFuori()?' fuori':'')+'">'+g+'</div>',800,'Notte del giorno '+g+' (trascina per spostarla)',n=>spostaSosta(i,n,true))});
       if(route.soste[i])g+=+route.soste[i].g||0});
     /* percorso pianificato in nero, con un leggero bordo chiaro per vederlo anche sulle zone scure */
@@ -965,7 +1010,7 @@ function render(){
       '<div class="row" style="margin-top:8px"><button type="button" class="btn sm" id="pz"'+(ultimoPasso()?'':' disabled')+'>'+((ultimoPasso()||{sposta:1}).sposta?'↩ Annulla spostamento':'↩ Annulla modifica')+'</button><button class="btn sm" id="pinv">⇅ Inverti</button><button class="btn sm" id="pr">Azzera</button><span class="muted" id="itM"></span></div>'+
       (route.a&&route.b?'<div class="row" style="margin-top:8px" role="group" aria-label="Condividi questo percorso"><button type="button" class="btn sm" id="pl">🔗 Copia link</button><button type="button" class="btn sm" id="pf">💾 Scarica file</button></div>':'')+VP_CONDIVIDI.riquadro('Carica percorso',!puoTutto());
     const pts=puntiItin();
-    if(pts){const r=calcItin();h+='<p class="muted" style="margin-top:8px">✋ Sulla mappa trascina il numero di una notte, o una sosta S, su un altro nodo per cambiare dove ci si ferma. Se sbagli premi «Annulla spostamento»: si torna indietro di una mossa alla volta.</p>';
+    if(pts){const r=calcItin();h+='<p class="muted" style="margin-top:8px">✋ Sulla mappa tieni premuta la linea nera e trascinala su un altro nodo per far passare il viaggio da lì. Puoi trascinare anche il numero di una notte o una sosta S. Se sbagli premi «Annulla spostamento»: si torna indietro di una mossa alla volta.</p>';
       if(r.errore!=null)h+='<p class="empty" style="margin-top:12px">Non c’è una strada di terra tra '+esc(label(pts[r.errore]))+' e '+esc(label(pts[r.errore+1]))+': sono su reti separate, per esempio un’isola.</p>';
       else{const fermi=route.soste.reduce((a,x)=>a+(+x.g||0),0),tot=r.giorni+fermi;
         h+='<div class="g2" style="margin-top:14px"><div><div class="big">'+tot+'</div><div class="muted">giorni'+(fermi?' ('+r.giorni+' di viaggio + '+fermi+' di sosta)':'')+'</div></div><div><div class="big">'+r.salti+'</div><div class="muted">salti</div></div><div><div class="big" style="color:'+(r.notti&&!nottiFuori()?'#ff8f7f':'var(--gold)')+'">'+r.notti+'</div><div class="muted">notti fuori città</div></div><div><div class="big">'+r.citta.size+'</div><div class="muted">città toccate</div></div></div>';
