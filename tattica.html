@@ -244,7 +244,7 @@ html.mob .top,html.mob aside,html.mob .maniglia,html.mob .leaflet-control-zoom,h
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/sessione.js?v=3"></script>
 <script src="/blacklist.js?v=1"></script>
-<script src="/lingua.js?v=12"></script>
+<script src="/lingua.js?v=13"></script>
 <script src="/condividi.js?v=1"></script>
 <script>try{var mq=matchMedia('(pointer:coarse)').matches,sw=Math.min(screen.width,screen.height);if(mq&&sw<820){var d=document.documentElement;d.classList.add('mob');var k=innerWidth/sw;if(k>1.3)d.style.setProperty('--uiz',Math.min(k,3).toFixed(2))}}catch(e){}</script>
 </head>
@@ -542,6 +542,14 @@ const CAPITALI={"Comté de Provence":"288","Duché d'Alençon":"434","Graafschap
 let rottaDis=null;
 let units=[],tuttiU=[],AUT={},vista='mia',mioId=null,peds=[],sel=null,mode=null,route={a:null,b:null,soste:[]},curNode=null,tab='units',db=null,puoPed=false,ioAdmin=false,vedeTutti=false,GC={},ultimoCambio='';
 let VIAGGIO={j:2,modo:'veloce',extra:2,notte:'libera'};
+/* ANNULLA DEL PERCORSO: ogni modifica fatta qui lascia com'era prima. Se intanto il percorso è cambiato per altre vie
+   (altra mappa, o un altro utente nella mappa condivisa) non si annulla nulla, per non cancellare il lavoro altrui. */
+let PASSI=[],ULT='';
+const statoV=()=>JSON.stringify([gruppo(),route.a,route.b,route.soste.map(x=>[String(x.id),+x.g||0]),VIAGGIO.j,VIAGGIO.modo,VIAGGIO.extra,VIAGGIO.notte]);
+const ultimoPasso=()=>{const p=PASSI[PASSI.length-1];return p&&puoTutto()&&p.dopo===statoV()?p:null};
+function annullaPasso(){const p=ultimoPasso();if(!p)return;PASSI.pop();const [,a,b,so,j,modo,extra,notte]=JSON.parse(p.prima);
+  route={a,b,soste:so.map(([id,g])=>({id,g}))};VIAGGIO={j,modo,extra,notte};mode=null;setHint('');scelta('');scriviItin();ULT=statoV();setTab('route');
+  const x=document.getElementById('itM');if(x)x.textContent=p.sposta?'Spostamento annullato.':'Modifica annullata.'}
 function leggiViaggioMio(){VIAGGIO={j:2,modo:'veloce',extra:2,notte:'libera'};try{const v=JSON.parse(localStorage.getItem('tattica_viaggio')||'{}');if(v.j==2||v.j==3)VIAGGIO.j=+v.j;if(v.modo==='veloce'||v.modo==='citta')VIAGGIO.modo=v.modo;if(v.notte==='fuori')VIAGGIO.notte='fuori';if(+v.extra>=0&&+v.extra<=5)VIAGGIO.extra=Math.floor(+v.extra)}catch(e){}}
 leggiViaggioMio();
 /* ── MAPPE CONDIVISE: vista = 'g:'+id. Unità, rotte, percorso e note stanno nella tabella tattica_mappe_cose;
@@ -555,7 +563,7 @@ const puoIns=()=>!gruppo()||ruoloG()!=='legge';
 const puoTutto=()=>!gruppo()||ruoloG()==='capo'||ruoloG()==='tutto';
 const puoCosaG=a=>puoTutto()||(ruoloG()==='propri'&&a===mioId);
 const nomeU=id=>id===mioId?'te':AUT[id]||'un altro utente';
-function leggiItinMio(){route={a:null,b:null,soste:[]};try{const r=JSON.parse(localStorage.getItem('tattica_itin')||'null');if(r&&typeof r==='object')route={a:P[r.a]?String(r.a):null,b:P[r.b]?String(r.b):null,soste:(Array.isArray(r.soste)?r.soste:[]).filter(x=>x&&P[x.id]).map(x=>({id:String(x.id),g:Math.max(0,Math.min(30,Math.floor(+x.g)||0))}))}}catch(e){}}
+function leggiItinMio(){route={a:null,b:null,soste:[]};try{const r=JSON.parse(localStorage.getItem('tattica_itin')||'null');if(r&&typeof r==='object')route={a:P[r.a]?String(r.a):null,b:P[r.b]?String(r.b):null,soste:(Array.isArray(r.soste)?r.soste:[]).filter(x=>x&&P[x.id]).map(x=>({id:String(x.id),g:Math.max(0,Math.min(30,Math.floor(+x.g)||0))}))}}catch(e){}ULT=statoV()}
 leggiItinMio();
 const uid=()=>(Date.now().toString(36)+Math.random().toString(36).slice(2,8)).replace(/[^a-z0-9]/g,'');
 function jumps(u){return +u.salti||(u.tipo==='Personaggio'?(u.abbo?3:2):2)}
@@ -700,7 +708,9 @@ map.on('click',e=>{if(rottaDis||!mode)return;const [k,v]=mode.split(':');if(k!==
 const puntiItin=()=>route.a&&route.b?[route.a,...route.soste.map(x=>x.id),route.b]:null;
 const nottiFuori=()=>VIAGGIO.modo==='veloce'&&VIAGGIO.notte==='fuori';
 const calcItin=(modo)=>{const pts=puntiItin();return pts?itinerario(pts,VIAGGIO.j,modo||(nottiFuori()?'fuori':VIAGGIO.modo),VIAGGIO.extra):null};
-function salvaItin(){if(gruppo()){salvaPercG();return}try{localStorage.setItem('tattica_itin',JSON.stringify(route));localStorage.setItem('tattica_viaggio',JSON.stringify(VIAGGIO))}catch(e){}}
+function salvaItin(sposta){const prima=ULT;scriviItin();ULT=statoV();if(!prima||prima===ULT)return null;
+  if(PASSI.length&&PASSI[PASSI.length-1].dopo!==prima)PASSI=[];const p={prima,dopo:ULT,sposta:!!sposta};PASSI.push(p);if(PASSI.length>50)PASSI.shift();return p}
+function scriviItin(){if(gruppo()){salvaPercG();return}try{localStorage.setItem('tattica_itin',JSON.stringify(route));localStorage.setItem('tattica_viaggio',JSON.stringify(VIAGGIO))}catch(e){}}
 /* percorso interattivo: i segni delle notti e delle soste si trascinano su un altro nodo.
    Una notte spostata diventa una sosta fissa (0 giorni fermi) in quel punto del viaggio: il resto si ricalcola */
 function nodoVicino(latlng,max){const q=map.latLngToContainerPoint(latlng);let m=null,dm=max;for(const id in P){const d=q.distanceTo(map.latLngToContainerPoint(ll(id)));if(d<dm){dm=d;m=id}}return m}
@@ -710,7 +720,9 @@ function segnoViaggio(id,html,z,titolo,sposta){
   m.on('drag',e=>{const n=nodoVicino(e.target.getLatLng(),45);if(meta)gX.removeLayer(meta);meta=n?L.circleMarker(ll(n),{radius:14,color:'#ffd76a',weight:4,fill:false,interactive:false}).addTo(gX).bindTooltip(esc(label(n)),{permanent:true,direction:'top',offset:[0,-14],className:'nt'}):null});
   m.on('dragend',e=>{const n=nodoVicino(e.target.getLatLng(),45);let t='';
     if(n&&n!==String(id))t=sposta(n)||'';
-    salvaItin();setTab('route');const x=document.getElementById('itM');if(x&&(t||!n))x.textContent=t||'Nessun nodo lì vicino: la sosta resta dov’era.'})}
+    const ps=salvaItin(true);setTab('route');if(ps)scelta('Sosta spostata → '+label(n),[['↩ Annulla',()=>{if(ultimoPasso()===ps)annullaPasso()}]],7000);
+    const x=document.getElementById('itM');if(x&&(t||!n))x.textContent=t||'Nessun nodo lì vicino: la sosta resta dov’era.'})}
+addEventListener('keydown',e=>{if(tab!=='route'||rottaDis||!(e.ctrlKey||e.metaKey)||e.shiftKey||e.key.toLowerCase()!=='z'||/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||'')||!ultimoPasso())return;e.preventDefault();annullaPasso()});
 /* i = posizione nell'elenco delle soste; nuova = la notte non era ancora una sosta fissa */
 function spostaSosta(i,n,nuova){const pts=puntiItin(),pr=pts[i],do_=pts[nuova?i+1:i+2];
   if(n===String(pr)||n===String(do_))return 'Lì il viaggio si ferma già: scegli un altro nodo.';
@@ -950,10 +962,10 @@ function render(){
       route.soste.map((x,i)=>riga('S'+(i+1),'#c77dff','s'+i,x.id,'s:'+i,'<label class="gs" title="Giorni fermi alla sosta"><input type="number" min="0" max="30" data-sg="'+i+'" value="'+(+x.g||0)+'" aria-label="Giorni fermi alla sosta '+(i+1)+'">g</label><button type="button" class="btn sm" data-su="'+i+'" title="Sposta su"'+(i?'':' disabled')+'>↑</button><button type="button" class="btn sm" data-sx="'+i+'" title="Togli la sosta">✕</button>')).join('')+
       '<div class="tappa"><span class="pin" style="background:#3a2a12;color:#c77dff">+</span><input id="itN" list="towns" placeholder="Aggiungi una sosta: città o nodo" autocomplete="off" aria-label="Aggiungi una sosta"><button type="button" class="btn sm" data-pick="s:" title="Scegli sulla mappa">📍</button></div>'+
       riga('B','#e0503f','b',route.b,'b:')+'</div>'+
-      '<div class="row" style="margin-top:8px"><button class="btn sm" id="pinv">⇅ Inverti</button><button class="btn sm" id="pr">Azzera</button><span class="muted" id="itM"></span></div>'+
+      '<div class="row" style="margin-top:8px"><button type="button" class="btn sm" id="pz"'+(ultimoPasso()?'':' disabled')+'>'+((ultimoPasso()||{sposta:1}).sposta?'↩ Annulla spostamento':'↩ Annulla modifica')+'</button><button class="btn sm" id="pinv">⇅ Inverti</button><button class="btn sm" id="pr">Azzera</button><span class="muted" id="itM"></span></div>'+
       (route.a&&route.b?'<div class="row" style="margin-top:8px" role="group" aria-label="Condividi questo percorso"><button type="button" class="btn sm" id="pl">🔗 Copia link</button><button type="button" class="btn sm" id="pf">💾 Scarica file</button></div>':'')+VP_CONDIVIDI.riquadro('Carica percorso',!puoTutto());
     const pts=puntiItin();
-    if(pts){const r=calcItin();h+='<p class="muted" style="margin-top:8px">✋ Sulla mappa trascina il numero di una notte, o una sosta S, su un altro nodo per cambiare dove ci si ferma. Per annullare premi ✕ accanto alla sosta.</p>';
+    if(pts){const r=calcItin();h+='<p class="muted" style="margin-top:8px">✋ Sulla mappa trascina il numero di una notte, o una sosta S, su un altro nodo per cambiare dove ci si ferma. Se sbagli premi «Annulla spostamento»: si torna indietro di una mossa alla volta.</p>';
       if(r.errore!=null)h+='<p class="empty" style="margin-top:12px">Non c’è una strada di terra tra '+esc(label(pts[r.errore]))+' e '+esc(label(pts[r.errore+1]))+': sono su reti separate, per esempio un’isola.</p>';
       else{const fermi=route.soste.reduce((a,x)=>a+(+x.g||0),0),tot=r.giorni+fermi;
         h+='<div class="g2" style="margin-top:14px"><div><div class="big">'+tot+'</div><div class="muted">giorni'+(fermi?' ('+r.giorni+' di viaggio + '+fermi+' di sosta)':'')+'</div></div><div><div class="big">'+r.salti+'</div><div class="muted">salti</div></div><div><div class="big" style="color:'+(r.notti&&!nottiFuori()?'#ff8f7f':'var(--gold)')+'">'+r.notti+'</div><div class="muted">notti fuori città</div></div><div><div class="big">'+r.citta.size+'</div><div class="muted">città toccate</div></div></div>';
@@ -986,6 +998,7 @@ function render(){
     pane.querySelectorAll('[data-sx]').forEach(b=>b.onclick=()=>{route.soste.splice(+b.dataset.sx,1);cambia()});
     VP_CONDIVIDI.collega(render,usaCondiviso);const cp=()=>VP_CONDIVIDI.percorso(route,VIAGGIO);
     if(document.getElementById('pl')){document.getElementById('pl').onclick=e=>VP_CONDIVIDI.copiaLink(cp(),e.currentTarget);document.getElementById('pf').onclick=()=>VP_CONDIVIDI.scarica(cp(),label(route.a)+' - '+label(route.b))}
+    document.getElementById('pz').onclick=annullaPasso;
     document.getElementById('pinv').onclick=()=>{[route.a,route.b]=[route.b,route.a];route.soste.reverse();cambia()};
     document.getElementById('pr').onclick=()=>{route={a:null,b:null,soste:[]};mode=null;setHint('');cambia()};return}
   if(tab==='reinf'){
@@ -1444,7 +1457,7 @@ async function caricaG(){const g=gruppo(),n=++giroG;if(!db||!g)return;
 function pulisciPerc(d){d=d&&typeof d==='object'?d:{};const nodo=x=>P[x]?String(x):null;
   return{a:nodo(d.a),b:nodo(d.b),soste:(Array.isArray(d.soste)?d.soste:[]).slice(0,60).filter(x=>x&&P[x.id]).map(x=>({id:String(x.id),g:Math.max(0,Math.min(30,Math.floor(+x.g)||0))})),
     j:+d.j===3?3:2,modo:d.modo==='citta'?'citta':'veloce',extra:Math.max(0,Math.min(5,Math.floor(+d.extra)||0)),notte:d.notte==='fuori'?'fuori':'libera',inizio:/^\d{4}-\d\d-\d\d$/.test(d.inizio||'')?d.inizio:''}}
-function applicaPerc(){const p=PERC||pulisciPerc({extra:2});route={a:p.a,b:p.b,soste:p.soste.map(x=>Object.assign({},x))};VIAGGIO={j:p.j,modo:p.modo,extra:p.extra,notte:p.notte}}
+function applicaPerc(){const p=PERC||pulisciPerc({extra:2});route={a:p.a,b:p.b,soste:p.soste.map(x=>Object.assign({},x))};VIAGGIO={j:p.j,modo:p.modo,extra:p.extra,notte:p.notte};ULT=statoV()}
 function salvaPercG(inizio){const g=gruppo();if(!puoTutto()){applicaPerc();return}
   const d=pulisciPerc(Object.assign({inizio:inizio!=null?inizio:PERC?PERC.inizio:''},route,VIAGGIO));PERC=Object.assign({},d,{_da:mioId,_q:new Date().toISOString()});applicaPerc();
   salvaCosa(g,'percorso','percorso',d).then(({error})=>sync(error?'⚠️ Percorso non salvato':'Percorso salvato per tutti'))}
