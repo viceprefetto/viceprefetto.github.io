@@ -242,7 +242,8 @@ html.mob .top,html.mob aside,html.mob .maniglia,html.mob .leaflet-control-zoom,h
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/sessione.js?v=3"></script>
 <script src="/blacklist.js?v=1"></script>
-<script src="/lingua.js?v=10"></script>
+<script src="/lingua.js?v=11"></script>
+<script src="/condividi.js?v=1"></script>
 <script>try{var mq=matchMedia('(pointer:coarse)').matches,sw=Math.min(screen.width,screen.height);if(mq&&sw<820){var d=document.documentElement;d.classList.add('mob');var k=innerWidth/sw;if(k>1.3)d.style.setProperty('--uiz',Math.min(k,3).toFixed(2))}}catch(e){}</script>
 </head>
 <body>
@@ -808,9 +809,23 @@ function nuovaR(){const n=ROTTE.filter(rottaMia).length;const r={id:uid(),_aut:m
   if(vedeTutti&&vista!=='mia'&&vista!=='tutte'){const s=document.getElementById('selVista');s.value='mia';s.dispatchEvent(new Event('change'))}
   document.getElementById('tRotte').checked=true;ROTTE.unshift(r);disegnaR(r)}
 const testoR=r=>(r.nome||'Rotta')+' ('+r.tipo+'): '+r.punti.map(p=>p[0]+'|'+p[1]).join(' → ')+(r.chiusa&&r.punti.length>2?' → '+r.punti[0].join('|'):'')+' · '+analisiR(r).tot+' caselle';
+/* un percorso ricevuto prende il posto di quello aperto, con le stesse scelte di viaggio */
+function usaPercorso(o){const id=[o.a,...o.soste.map(x=>x.id),o.b];if(id.some(x=>!P[x]))return 'Questo percorso usa nodi che non ci sono sulla mappa.';
+  const nuova={a:o.a,b:o.b,soste:o.soste};
+  if(route.a&&route.b&&JSON.stringify(route)!==JSON.stringify(nuova)&&!confirm('Caricare il percorso condiviso? Prende il posto di quello che hai adesso.'))return 'Percorso non caricato: resta il tuo.';
+  route=nuova;Object.assign(VIAGGIO,{j:o.j,modo:o.modo,extra:o.extra,notte:o.notte});mode=null;setHint('');salvaItin();setTab('route');
+  const r=calcItin(),n=id.concat(...(r?r.tratte:[]).map(t=>[].concat(...t.giorni.map(d=>d.w))));map.fitBounds(L.latLngBounds(n.map(ll)),{padding:[60,60],maxZoom:6.5})}
+const usaCondiviso=o=>o.t==='rotta'?usaRotta(o):usaPercorso(o);
+/* una rotta ricevuta diventa una rotta di chi la carica; se ce l'ha già identica si apre quella */
+function usaRotta(o){if(rottaDis)return 'Prima finisci la rotta che stai disegnando.';
+  if(o.punti.some(([x,y])=>x<GX0||x>=GX1||y<GY0||y>=GY1))return 'Questa rotta esce dalla mappa.';
+  if(vedeTutti&&vista!=='mia'){const s=document.getElementById('selVista');s.value='mia';s.dispatchEvent(new Event('change'))}
+  let r=ROTTE.find(x=>rottaMia(x)&&x.nome===o.nome&&!!x.chiusa===o.chiusa&&JSON.stringify(x.punti)===JSON.stringify(o.punti));
+  if(r){if(r.nascosta){r.nascosta=false;salvaR(r)}}else{r={id:uid(),_aut:mioId,nome:o.nome,tipo:o.tipo,colore:o.colore,punti:o.punti,chiusa:o.chiusa,passo:o.passo,note:'',nascosta:false};ROTTE.unshift(r);salvaR(r)}
+  document.getElementById('tRotte').checked=true;rottaAperta=r.id;setTab('rotte');drawRotte();map.fitBounds(L.latLngBounds(r.punti.map(p=>K(...p))),{padding:[60,60],maxZoom:6})}
 function renderRotte(){const l=rotteVis();
   pane.innerHTML='<p class="muted">Disegna la rotta di un viaggio o di un pattugliamento: premi Nuova rotta e tocca il mare un punto dopo l’altro. Punto verde = partenza, giallo = ultimo messo; puoi trascinarli. Le tue rotte le vedono solo l’amministratore e chi ha il permesso di vedere tutte le mappe.</p>'+
-    '<div class="row" style="margin:8px 0"><button class="btn pri" id="rN"'+(rottaDis?' disabled':'')+'>✏️ Nuova rotta</button></div>'+
+    '<div class="row" style="margin:8px 0"><button class="btn pri" id="rN"'+(rottaDis?' disabled':'')+'>✏️ Nuova rotta</button></div>'+VP_CONDIVIDI.riquadro('Carica rotta',!!rottaDis)+
     '<form class="f" id="autoR" style="background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px;margin:0 0 10px"><b style="color:var(--gold)">🧭 Rotta automatica</b><p class="muted" style="margin:0">Scrivi un porto, un nodo o le coordinate: la mappa trova la via più corta per mare e fiumi. Poi puoi modificarla a mano.</p>'+
       [['da','Partenza'],['per','Passando per (facoltativo, separa con la virgola)'],['a','Arrivo']].map(([k,t])=>'<label>'+t+'<span class="row" style="flex-wrap:nowrap;gap:6px"><input data-au="'+k+'" maxlength="200" '+(k==='per'?'':'list="towns" ')+'value="'+esc(AUTOR[k])+'" style="flex:1;min-width:0">'+(k==='per'?'':'<button type="button" class="btn sm" data-aup="'+k+'" title="Tocca la mappa">📍</button>')+'</span></label>').join('')+
       '<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-auc="cdp"'+(AUTOR.cdp?' checked':'')+' style="width:18px;min-height:18px;flex:none">Evita la vista dei capi porto, se si può</label><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-auc="mare"'+(AUTOR.mare?' checked':'')+' style="width:18px;min-height:18px;flex:none">Solo mare, niente fiumi se si può</label>'+
@@ -826,8 +841,8 @@ function renderRotte(){const l=rotteVis();
             '<label>Note<textarea data-rk="note" maxlength="1000">'+esc(r.note)+'</textarea></label>':r.note?'<p class="muted">'+esc(r.note)+'</p>':'')+
           '<details><summary style="cursor:pointer">Tappe e coordinate</summary><ol style="margin:6px 0;padding-left:26px">'+r.punti.map((p,i)=>'<li>'+p[0]+'|'+p[1]+(i?' <span class="muted">+'+lungo(r.punti[i-1],p)+'</span>':'')+'</li>').join('')+'</ol></details>'+
           '<div class="row" style="margin-top:8px">'+(rottaDis===r?'<button type="button" class="btn sm pri" data-ra="fine">✓ Fine</button>':(mia?'<button type="button" class="btn sm pri" data-ra="disegna">✏️ Continua o modifica</button>':'')+'<button type="button" class="btn sm" data-ra="vai">Mostra</button>')+
-          '<button type="button" class="btn sm" data-ra="copia">📋 Copia coordinate</button>'+(mia?'<button type="button" class="btn sm" data-ra="inverti">⇄ Inverti</button><button type="button" class="btn sm" data-ra="nascondi">'+(r.nascosta?'👁 Mostra sulla mappa':'🙈 Nascondi')+'</button><button type="button" class="btn sm" data-ra="elimina">🗑 Elimina</button>':'')+'</div></div>':'')+'</div>'}).join('')+'</div>':'<div class="empty">Nessuna rotta. Premi Nuova rotta per iniziare.</div>');
-  document.getElementById('rN').onclick=nuovaR;
+          '<button type="button" class="btn sm" data-ra="copia">📋 Copia coordinate</button>'+(n>1&&rottaDis!==r?'<button type="button" class="btn sm" data-ra="link">🔗 Copia link</button><button type="button" class="btn sm" data-ra="file">💾 Scarica file</button>':'')+(mia?'<button type="button" class="btn sm" data-ra="inverti">⇄ Inverti</button><button type="button" class="btn sm" data-ra="nascondi">'+(r.nascosta?'👁 Mostra sulla mappa':'🙈 Nascondi')+'</button><button type="button" class="btn sm" data-ra="elimina">🗑 Elimina</button>':'')+'</div></div>':'')+'</div>'}).join('')+'</div>':'<div class="empty">Nessuna rotta. Premi Nuova rotta per iniziare.</div>');
+  document.getElementById('rN').onclick=nuovaR;VP_CONDIVIDI.collega(render,usaCondiviso);
   const fa=document.getElementById('autoR');fa.addEventListener('input',e=>{const k=e.target.dataset;if(k.au){AUTOR[k.au]=e.target.value;salvaAutoR()}if(k.auc){AUTOR[k.auc]=e.target.checked;salvaAutoR()}});
   fa.addEventListener('submit',e=>{e.preventDefault();if(!rottaDis)calcolaAuto()});
   fa.querySelectorAll('[data-aup]').forEach(b=>b.addEventListener('click',()=>{if(rottaDis)return;mode='ra:'+b.dataset.aup;setHint(b.dataset.aup==='da'?'Tocca la mappa dove parte la rotta':'Tocca la mappa dove arriva la rotta')}));
@@ -838,6 +853,7 @@ function renderRotte(){const l=rotteVis();
   pane.querySelectorAll('[data-ra]').forEach(b=>b.addEventListener('click',async()=>{const r=di(b),a=b.dataset.ra;
     if(a==='fine')fineR();if(a==='disegna'){r.nascosta=false;disegnaR(r)}if(a==='vai'&&r.punti.length)map.fitBounds(L.latLngBounds(r.punti.map(p=>K(...p))),{padding:[60,60],maxZoom:6});
     if(a==='inverti'){r.punti.reverse();cambiaR(r)}if(a==='nascondi'){r.nascosta=!r.nascosta;cambiaR(r)}
+    if(a==='link')VP_CONDIVIDI.copiaLink(VP_CONDIVIDI.rotta(r),b);if(a==='file')VP_CONDIVIDI.scarica(VP_CONDIVIDI.rotta(r),r.nome);
     if(a==='copia'){try{await navigator.clipboard.writeText(testoR(r));b.textContent='✅ Copiato'}catch(e){prompt('Copia le coordinate:',testoR(r))}}
     if(a==='elimina'&&confirm('Eliminare la rotta «'+(r.nome||'Rotta')+'»?')){if(rottaDis===r){rottaDis=null;map.doubleClickZoom.enable();barraR()}clearTimeout(tSalva[r.id]);const {error}=await db.from('tattica_rotte').delete().eq('id',r.id);if(error)rottaMsg='⚠️ Non eliminata: '+error.message;else{rottaMsg='';ROTTE=ROTTE.filter(x=>x!==r)}render();drawRotte()}}))}
 /* ── BLOCCO NOTE: uno per utente (tabella tattica_note). Ognuno legge e scrive solo il suo; l'amministratore legge quelli di tutti, senza modificarli ── */
@@ -913,7 +929,8 @@ function render(){
       route.soste.map((x,i)=>riga('S'+(i+1),'#c77dff','s'+i,x.id,'s:'+i,'<label class="gs" title="Giorni fermi alla sosta"><input type="number" min="0" max="30" data-sg="'+i+'" value="'+(+x.g||0)+'" aria-label="Giorni fermi alla sosta '+(i+1)+'">g</label><button type="button" class="btn sm" data-su="'+i+'" title="Sposta su"'+(i?'':' disabled')+'>↑</button><button type="button" class="btn sm" data-sx="'+i+'" title="Togli la sosta">✕</button>')).join('')+
       '<div class="tappa"><span class="pin" style="background:#3a2a12;color:#c77dff">+</span><input id="itN" list="towns" placeholder="Aggiungi una sosta: città o nodo" autocomplete="off" aria-label="Aggiungi una sosta"><button type="button" class="btn sm" data-pick="s:" title="Scegli sulla mappa">📍</button></div>'+
       riga('B','#e0503f','b',route.b,'b:')+'</div>'+
-      '<div class="row" style="margin-top:8px"><button class="btn sm" id="pinv">⇅ Inverti</button><button class="btn sm" id="pr">Azzera</button><span class="muted" id="itM"></span></div>';
+      '<div class="row" style="margin-top:8px"><button class="btn sm" id="pinv">⇅ Inverti</button><button class="btn sm" id="pr">Azzera</button><span class="muted" id="itM"></span></div>'+
+      (route.a&&route.b?'<div class="row" style="margin-top:8px" role="group" aria-label="Condividi questo percorso"><button type="button" class="btn sm" id="pl">🔗 Copia link</button><button type="button" class="btn sm" id="pf">💾 Scarica file</button></div>':'')+VP_CONDIVIDI.riquadro('Carica percorso');
     const pts=puntiItin();
     if(pts){const r=calcItin();h+='<p class="muted" style="margin-top:8px">✋ Sulla mappa trascina il numero di una notte, o una sosta S, su un altro nodo per cambiare dove ci si ferma. Per annullare premi ✕ accanto alla sosta.</p>';
       if(r.errore!=null)h+='<p class="empty" style="margin-top:12px">Non c’è una strada di terra tra '+esc(label(pts[r.errore]))+' e '+esc(label(pts[r.errore+1]))+': sono su reti separate, per esempio un’isola.</p>';
@@ -945,6 +962,8 @@ function render(){
     pane.querySelectorAll('[data-sg]').forEach(el=>el.onchange=()=>{route.soste[+el.dataset.sg].g=Math.max(0,Math.min(30,Math.floor(+el.value)||0));cambia()});
     pane.querySelectorAll('[data-su]').forEach(b=>b.onclick=()=>{const i=+b.dataset.su;if(i>0){[route.soste[i-1],route.soste[i]]=[route.soste[i],route.soste[i-1]];cambia()}});
     pane.querySelectorAll('[data-sx]').forEach(b=>b.onclick=()=>{route.soste.splice(+b.dataset.sx,1);cambia()});
+    VP_CONDIVIDI.collega(render,usaCondiviso);const cp=()=>VP_CONDIVIDI.percorso(route,VIAGGIO);
+    if(document.getElementById('pl')){document.getElementById('pl').onclick=e=>VP_CONDIVIDI.copiaLink(cp(),e.currentTarget);document.getElementById('pf').onclick=()=>VP_CONDIVIDI.scarica(cp(),label(route.a)+' - '+label(route.b))}
     document.getElementById('pinv').onclick=()=>{[route.a,route.b]=[route.b,route.a];route.soste.reverse();cambia()};
     document.getElementById('pr').onclick=()=>{route={a:null,b:null,soste:[]};mode=null;setHint('');cambia()};return}
   if(tab==='reinf'){
@@ -1389,7 +1408,7 @@ const gate=(t,html)=>{document.getElementById('gate').classList.remove('nascosto
   map.invalidateSize();render();
   const vaiHash=()=>{const m=/^#nodo-(\d+)$/.exec(location.hash);if(m&&P[m[1]]){map.setView(ll(m[1]),6.7);nodeClick(m[1])}};vaiHash();window.addEventListener('hashchange',vaiHash);
   if(window.VP_BL&&io.bl)await VP_BL.carica(db).catch(()=>false);
-  await caricaUnita();caricaRotte();caricaPed();caricaNote();caricaGC();caricaUltimi();caricaEserciti().then(caricaColoriEse);
+  await caricaUnita();caricaRotte().then(()=>VP_CONDIVIDI.avvia(usaCondiviso));caricaPed();caricaNote();caricaGC();caricaUltimi();caricaEserciti().then(caricaColoriEse);
   db.channel('tattica_eserciti').on('postgres_changes',{event:'*',schema:'public',table:'tattica_eserciti'},()=>{clearTimeout(window.__re);window.__re=setTimeout(caricaEserciti,400)}).subscribe();
   setInterval(caricaEserciti,5*60*1000);
   db.channel('tattica').on('postgres_changes',{event:'*',schema:'public',table:'tattica_unita'},()=>{clearTimeout(window.__rt);window.__rt=setTimeout(caricaUnita,400)}).subscribe();

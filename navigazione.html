@@ -244,7 +244,8 @@ html.mob .nav .top{flex-wrap:wrap!important;overflow:visible!important;right:6px
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/sessione.js?v=3"></script>
-<script src="/lingua.js?v=9"></script>
+<script src="/lingua.js?v=11"></script>
+<script src="/condividi.js?v=1"></script>
 <script>try{var mq=matchMedia('(pointer:coarse)').matches,sw=Math.min(screen.width,screen.height);if(mq&&sw<820){var d=document.documentElement;d.classList.add('mob');var k=innerWidth/sw;if(k>1.3)d.style.setProperty('--uiz',Math.min(k,3).toFixed(2))}}catch(e){}</script>
 </head>
 <body>
@@ -519,9 +520,17 @@ function nuovaR(){const n=ROTTE.filter(rottaMia).length;const r={id:uid(),_aut:m
   if(vedeTutti&&vista!=='mia'&&vista!=='tutte'){const s=document.getElementById('selVista');s.value='mia';s.dispatchEvent(new Event('change'))}
   document.getElementById('tRotte').checked=true;ROTTE.unshift(r);disegnaR(r)}
 const testoR=r=>(r.nome||'Rotta')+' ('+r.tipo+'): '+r.punti.map(p=>p[0]+'|'+p[1]).join(' → ')+(r.chiusa&&r.punti.length>2?' → '+r.punti[0].join('|'):'')+' · '+analisiR(r).tot+' caselle';
+const usaCondiviso=o=>o.t==='rotta'?usaRotta(o):'Questo è un percorso via terra: si apre nella mappa tattica.';
+/* una rotta ricevuta diventa una rotta di chi la carica; se ce l'ha già identica si apre quella */
+function usaRotta(o){if(rottaDis)return 'Prima finisci la rotta che stai disegnando.';
+  if(o.punti.some(([x,y])=>x<GX0||x>=GX1||y<GY0||y>=GY1))return 'Questa rotta esce dalla mappa.';
+  if(vedeTutti&&vista!=='mia'){const s=document.getElementById('selVista');s.value='mia';s.dispatchEvent(new Event('change'))}
+  let r=ROTTE.find(x=>rottaMia(x)&&x.nome===o.nome&&!!x.chiusa===o.chiusa&&JSON.stringify(x.punti)===JSON.stringify(o.punti));
+  if(r){if(r.nascosta){r.nascosta=false;salvaR(r)}}else{r={id:uid(),_aut:mioId,nome:o.nome,tipo:o.tipo,colore:o.colore,punti:o.punti,chiusa:o.chiusa,passo:o.passo,note:'',nascosta:false};ROTTE.unshift(r);salvaR(r)}
+  document.getElementById('tRotte').checked=true;rottaAperta=r.id;setTab('rotte');drawRotte();map.fitBounds(L.latLngBounds(r.punti.map(p=>K(...p))),{padding:[60,60],maxZoom:6})}
 function renderRotte(){const l=rotteVis();
   pane.innerHTML='<p class="muted">Disegna la rotta di un viaggio o di un pattugliamento: premi Nuova rotta e tocca il mare un punto dopo l’altro. Punto verde = partenza, giallo = ultimo messo; puoi trascinarli. Le tue rotte le vedono solo l’amministratore e chi vede tutte le mappe tattiche.</p>'+
-    '<div class="row" style="margin:8px 0"><button class="btn pri" id="rN"'+(rottaDis?' disabled':'')+'>✏️ Nuova rotta</button></div>'+
+    '<div class="row" style="margin:8px 0"><button class="btn pri" id="rN"'+(rottaDis?' disabled':'')+'>✏️ Nuova rotta</button></div>'+VP_CONDIVIDI.riquadro('Carica rotta',!!rottaDis)+
     '<form class="f" id="autoR" style="background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px;margin:0 0 10px"><b style="color:var(--gold)">🧭 Rotta automatica</b><p class="muted" style="margin:0">Scrivi un porto, un nodo o le coordinate: la mappa trova la via più corta per mare e fiumi. Poi puoi modificarla a mano.</p>'+
       [['da','Partenza'],['per','Passando per (facoltativo, separa con la virgola)'],['a','Arrivo']].map(([k,t])=>'<label>'+t+'<span class="row" style="flex-wrap:nowrap;gap:6px"><input data-au="'+k+'" maxlength="200" '+(k==='per'?'':'list="towns" ')+'value="'+esc(AUTOR[k])+'" style="flex:1;min-width:0">'+(k==='per'?'':'<button type="button" class="btn sm" data-aup="'+k+'" title="Tocca la mappa">📍</button>')+'</span></label>').join('')+
       '<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-auc="cdp"'+(AUTOR.cdp?' checked':'')+' style="width:18px;min-height:18px;flex:none">Evita la vista dei capi porto, se si può</label><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-auc="mare"'+(AUTOR.mare?' checked':'')+' style="width:18px;min-height:18px;flex:none">Solo mare, niente fiumi se si può</label>'+
@@ -537,8 +546,8 @@ function renderRotte(){const l=rotteVis();
             '<label>Note<textarea data-rk="note" maxlength="1000">'+esc(r.note)+'</textarea></label>':r.note?'<p class="muted">'+esc(r.note)+'</p>':'')+
           '<details><summary style="cursor:pointer">Tappe e coordinate</summary><ol style="margin:6px 0;padding-left:26px">'+r.punti.map((p,i)=>'<li>'+p[0]+'|'+p[1]+(i?' <span class="muted">+'+lungo(r.punti[i-1],p)+'</span>':'')+'</li>').join('')+'</ol></details>'+
           '<div class="row" style="margin-top:8px">'+(rottaDis===r?'<button type="button" class="btn sm pri" data-ra="fine">✓ Fine</button>':(mia?'<button type="button" class="btn sm pri" data-ra="disegna">✏️ Continua o modifica</button>':'')+'<button type="button" class="btn sm" data-ra="vai">Mostra</button>')+
-          '<button type="button" class="btn sm" data-ra="copia">📋 Copia coordinate</button>'+(mia?'<button type="button" class="btn sm" data-ra="inverti">⇄ Inverti</button><button type="button" class="btn sm" data-ra="nascondi">'+(r.nascosta?'👁 Mostra sulla mappa':'🙈 Nascondi')+'</button><button type="button" class="btn sm" data-ra="elimina">🗑 Elimina</button>':'')+'</div></div>':'')+'</div>'}).join('')+'</div>':'<div class="empty">Nessuna rotta. Premi Nuova rotta per iniziare.</div>');
-  document.getElementById('rN').onclick=nuovaR;
+          '<button type="button" class="btn sm" data-ra="copia">📋 Copia coordinate</button>'+(n>1&&rottaDis!==r?'<button type="button" class="btn sm" data-ra="link">🔗 Copia link</button><button type="button" class="btn sm" data-ra="file">💾 Scarica file</button>':'')+(mia?'<button type="button" class="btn sm" data-ra="inverti">⇄ Inverti</button><button type="button" class="btn sm" data-ra="nascondi">'+(r.nascosta?'👁 Mostra sulla mappa':'🙈 Nascondi')+'</button><button type="button" class="btn sm" data-ra="elimina">🗑 Elimina</button>':'')+'</div></div>':'')+'</div>'}).join('')+'</div>':'<div class="empty">Nessuna rotta. Premi Nuova rotta per iniziare.</div>');
+  document.getElementById('rN').onclick=nuovaR;VP_CONDIVIDI.collega(render,usaCondiviso);
   const fa=document.getElementById('autoR');fa.addEventListener('input',e=>{const k=e.target.dataset;if(k.au){AUTOR[k.au]=e.target.value;salvaAutoR()}if(k.auc){AUTOR[k.auc]=e.target.checked;salvaAutoR()}});
   fa.addEventListener('submit',e=>{e.preventDefault();if(!rottaDis)calcolaAuto()});
   fa.querySelectorAll('[data-aup]').forEach(b=>b.addEventListener('click',()=>{if(rottaDis)return;mode='ra:'+b.dataset.aup;setHint(b.dataset.aup==='da'?'Tocca la mappa dove parte la rotta':'Tocca la mappa dove arriva la rotta')}));
@@ -549,6 +558,7 @@ function renderRotte(){const l=rotteVis();
   pane.querySelectorAll('[data-ra]').forEach(b=>b.addEventListener('click',async()=>{const r=di(b),a=b.dataset.ra;
     if(a==='fine')fineR();if(a==='disegna'){r.nascosta=false;disegnaR(r)}if(a==='vai'&&r.punti.length)map.fitBounds(L.latLngBounds(r.punti.map(p=>K(...p))),{padding:[60,60],maxZoom:6});
     if(a==='inverti'){r.punti.reverse();cambiaR(r)}if(a==='nascondi'){r.nascosta=!r.nascosta;cambiaR(r)}
+    if(a==='link')VP_CONDIVIDI.copiaLink(VP_CONDIVIDI.rotta(r),b);if(a==='file')VP_CONDIVIDI.scarica(VP_CONDIVIDI.rotta(r),r.nome);
     if(a==='copia'){try{await navigator.clipboard.writeText(testoR(r));b.textContent='✅ Copiato'}catch(e){prompt('Copia le coordinate:',testoR(r))}}
     if(a==='elimina'&&confirm('Eliminare la rotta «'+(r.nome||'Rotta')+'»?')){if(rottaDis===r){rottaDis=null;map.doubleClickZoom.enable();barraR()}clearTimeout(tSalva[r.id]);const {error}=await db.from('tattica_rotte').delete().eq('id',r.id);if(error)rottaMsg='⚠️ Non eliminata: '+error.message;else{rottaMsg='';ROTTE=ROTTE.filter(x=>x!==r)}render();drawRotte()}}))}
 /* ── NAVI INCONTRATE: solo navi, salvate come unità di tipo Nave (le stesse della mappa tattica). Ognuno cambia solo le sue ── */
@@ -652,7 +662,7 @@ const gate=(t,html)=>{document.getElementById('gate').classList.remove('nascosto
   /* aggiornamento da solo ogni 30 secondi, mai mentre si sta disegnando, trascinando o scrivendo */
   let toccato=0;for(const e of ['pointerdown','pointerup','keydown','input'])document.addEventListener(e,()=>{toccato=Date.now()},true);document.addEventListener('pointermove',e=>{if(e.buttons)toccato=Date.now()},true);
   const aggiorna=async()=>{if(document.hidden||rottaDis||mode||Date.now()-toccato<5000)return;await Promise.all([caricaRotte(),caricaNavi(),caricaNote(),vedeTutti&&caricaAcc()]);vociVista()};
-  await Promise.all([caricaRotte(),caricaNavi(),caricaNote()]);vociVista();
+  await Promise.all([caricaRotte(),caricaNavi(),caricaNote()]);vociVista();VP_CONDIVIDI.avvia(usaCondiviso);
   setInterval(aggiorna,30000);document.addEventListener('visibilitychange',aggiorna);
 })();
 })();
