@@ -187,7 +187,8 @@ aside{background:var(--panel);border-left:1px solid var(--line);display:flex;fle
 .g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .leg{display:flex;gap:12px;flex-wrap:wrap;margin:8px 0;font-size:13px;color:var(--mute)}
 .leg i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-1px}
-.stop{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;padding:5px 0;border-bottom:1px solid var(--line);font-size:14px}
+.perc i{display:inline-block;width:12px;height:12px;border-radius:50%;border:1px solid var(--line);margin-right:6px;vertical-align:-1px}.perc[aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}.stop .btn{align-self:center}
+.stop{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:8px;padding:5px 0;border-bottom:1px solid var(--line);font-size:14px}
 .stop .d{color:var(--gold);font-weight:700;font-size:12px}
 .big{font:700 30px/1 Cinzel,serif;color:var(--gold)}
 .kv{display:grid;grid-template-columns:110px minmax(0,1fr);gap:4px 10px;font-size:14px;margin:10px 0}
@@ -244,8 +245,8 @@ html.mob .top,html.mob aside,html.mob .maniglia,html.mob .leaflet-control-zoom,h
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/sessione.js?v=3"></script>
 <script src="/blacklist.js?v=1"></script>
-<script src="/lingua.js?v=14"></script>
-<script src="/condividi.js?v=1"></script>
+<script src="/lingua.js?v=15"></script>
+<script src="/condividi.js?v=2"></script>
 <script>try{var mq=matchMedia('(pointer:coarse)').matches,sw=Math.min(screen.width,screen.height);if(mq&&sw<820){var d=document.documentElement;d.classList.add('mob');var k=innerWidth/sw;if(k>1.3)d.style.setProperty('--uiz',Math.min(k,3).toFixed(2))}}catch(e){}</script>
 </head>
 <body>
@@ -545,10 +546,45 @@ let VIAGGIO={j:2,modo:'veloce',extra:2,notte:'libera'};
 /* ANNULLA DEL PERCORSO: ogni modifica fatta qui lascia com'era prima. Se intanto il percorso è cambiato per altre vie
    (altra mappa, o un altro utente nella mappa condivisa) non si annulla nulla, per non cancellare il lavoro altrui. */
 let PASSI=[],ULT='';
-const statoV=()=>JSON.stringify([gruppo(),route.a,route.b,route.soste.map(x=>[String(x.id),+x.g||0]),VIAGGIO.j,VIAGGIO.modo,VIAGGIO.extra,VIAGGIO.notte]);
+/* PIÙ PERCORSI: LP è l'elenco (ognuno con nome e colore), ATT quello aperto. Quello aperto si lavora in route e VIAGGIO
+   e si rimette in LP a ogni salvataggio. Nelle mappe condivise stanno tutti nella stessa scheda «percorso»: il primo in cima, gli altri in «altri». */
+const MAX_P=12,COL_P=['#000000','#ff8a1a','#2fe06a','#ff3fa4','#1fe0d6','#ffd21f','#ff2d1f','#c45cff','#ffffff','#3d8bff'];
+let LP=[],ATT='',altriVia=false;
+const idP=()=>(Date.now().toString(36)+Math.random().toString(36).slice(2,8)).replace(/[^a-z0-9]/g,'');
+const attP=()=>LP.find(x=>x.id===ATT)||LP[0];
+const nomeP=p=>p.nome||'Percorso '+(LP.indexOf(p)+1);
+const chiaroP=c=>parseInt(c.slice(1,3),16)*.3+parseInt(c.slice(3,5),16)*.59+parseInt(c.slice(5,7),16)*.11>140;
+function pulisciLista(l){const o=[];for(const x of l.slice(0,MAX_P)){const q=pulisciPerc(x);if(o.some(y=>y.id===q.id))q.id=idP();o.push(q)}return o.length?o:[pulisciPerc({extra:2})]}
+function prendiP(p){route={a:p.a,b:p.b,soste:p.soste.map(x=>Object.assign({},x))};VIAGGIO={j:p.j,modo:p.modo,extra:p.extra,notte:p.notte};ULT=statoV()}
+function mettiP(altro){const i=LP.indexOf(attP());LP[i]=pulisciPerc(Object.assign({},LP[i],route,VIAGGIO,altro));if(gruppo())PERC=Object.assign({},LP[i],{_da:mioId,_q:new Date().toISOString()})}
+const datiLP=()=>Object.assign({},LP[0],{altri:LP.slice(1)});
+function salvaLP(){const g=gruppo();
+  if(g){salvaCosa(g,'percorso','percorso',datiLP()).then(({error})=>sync(error?'⚠️ Percorso non salvato':'Percorso salvato per tutti'));return}
+  try{localStorage.setItem('tattica_percorsi',JSON.stringify({att:ATT,lista:LP}));localStorage.setItem('tattica_itin',JSON.stringify(attP()));localStorage.setItem('tattica_viaggio',JSON.stringify(VIAGGIO))}catch(e){}}
+function vuotoG(){LP=[pulisciPerc({extra:2})];ATT=LP[0].id;prendiP(LP[0])}
+function apriP(id){ATT=id;mode=null;setHint('');scelta('');if(gruppo())PERC=PERC&&Object.assign({},attP(),{_da:PERC._da,_q:PERC._q});prendiP(attP())}
+function scegliP(id){if(id===ATT)return;apriP(id);if(!gruppo())salvaLP();render()}
+function nuovoP(d){if(!puoTutto()||LP.length>=MAX_P)return false;
+  const p=pulisciPerc(Object.assign({colore:COL_P.find(c=>!LP.some(x=>x.colore===c))||COL_P[0]},VIAGGIO,d,{id:idP()}));LP.push(p);apriP(p.id);mettiP();salvaLP();return true}
+function eliminaP(){if(!puoTutto())return;const p=attP(),i=LP.indexOf(p);if((p.a||p.b||p.soste.length)&&!confirm('Eliminare il percorso «'+nomeP(p)+'»?'))return;
+  LP.splice(i,1);if(!LP.length)LP=[pulisciPerc({extra:2})];apriP(LP[Math.max(0,i-1)].id);mettiP();salvaLP();render()}
+const calcP=p=>p.a&&p.b?itinerario([p.a,...p.soste.map(x=>x.id),p.b],p.j,p.modo==='veloce'&&p.notte==='fuori'?'fuori':p.modo,p.extra):null;
+function lineaP(p){const x=calcP(p);if(!x||x.errore!=null)return null;const l=[p.a];for(const t of x.tratte)for(const d of t.giorni)l.push(...d.w);return l.length>1?l:null}
+const targaP=(p,l)=>L.marker(ll(l[0]),{zIndexOffset:700,interactive:false,icon:L.divIcon({className:'',html:'<div class="notte" translate="no" style="background:'+p.colore+';color:'+(chiaroP(p.colore)?'#1f160a':'#fff')+';transform:translate(10px,8px);width:max-content">'+esc(nomeP(p))+'</div>',iconSize:[0,0]})});
+/* TAPPE FATTE: il viaggio riparte da dove si è arrivati (tratta i, giorno k; fermo = finiti anche i giorni di sosta), g = giorni passati.
+   Le notti che restano devono rimanere quelle: se il calcolo ne sceglierebbe altre, si fissano come soste */
+function tappaFatta(i,k,g,fermo){const r=calcItin();if(!puoTutto()||!r||r.errore!=null||!r.tratte[i])return;const gg=r.tratte[i].giorni,ult=fermo||k===gg.length-1;if(ult&&i>=route.soste.length)return;
+  const qui=fermo||ult?String(route.soste[i].id):String(gg[k].a),resto=ult?[]:gg.slice(k+1),w=JSON.stringify(resto.map(d=>d.w));let avviso='';
+  route.a=qui;route.soste=route.soste.slice(ult?i+1:i);
+  if(!ult){const uguale=n=>{const x=calcItin();return x.errore==null&&JSON.stringify([].concat(...x.tratte.slice(0,n).map(t=>t.giorni.map(d=>d.w))))===w};
+    if(!uguale(1)){const prima=route.soste,f=resto.slice(0,-1).map(d=>({id:String(d.a),g:0}));route.soste=f.concat(prima);if(!uguale(f.length+1)){route.soste=prima;avviso='Il resto del viaggio è stato ricalcolato.'}}}
+  let ini;const da=gruppo()&&attP().inizio;if(da){const [a,m,d]=da.split('-').map(Number);ini=new Date(Date.UTC(a,m-1,d+g)).toISOString().slice(0,10)}
+  const ps=salvaItin(false,ini);setTab('route');if(ps)scelta('Tappe fatte tolte: ora parti da '+label(qui),[['↩ Annulla',()=>{if(ultimoPasso()===ps)annullaPasso()}]],7000);
+  const x=document.getElementById('itM');if(x&&avviso)x.textContent=avviso}
+const statoV=()=>JSON.stringify([gruppo(),route.a,route.b,route.soste.map(x=>[String(x.id),+x.g||0]),VIAGGIO.j,VIAGGIO.modo,VIAGGIO.extra,VIAGGIO.notte,ATT,gruppo()&&(attP()||{}).inizio||'']);
 const ultimoPasso=()=>{const p=PASSI[PASSI.length-1];return p&&puoTutto()&&p.dopo===statoV()?p:null};
-function annullaPasso(){const p=ultimoPasso();if(!p)return;PASSI.pop();const [,a,b,so,j,modo,extra,notte]=JSON.parse(p.prima);
-  route={a,b,soste:so.map(([id,g])=>({id,g}))};VIAGGIO={j,modo,extra,notte};mode=null;setHint('');scelta('');scriviItin();ULT=statoV();setTab('route');
+function annullaPasso(){const p=ultimoPasso();if(!p)return;PASSI.pop();const [,a,b,so,j,modo,extra,notte,,inizio]=JSON.parse(p.prima);
+  route={a,b,soste:so.map(([id,g])=>({id,g}))};VIAGGIO={j,modo,extra,notte};mode=null;setHint('');scelta('');scriviItin(inizio);ULT=statoV();setTab('route');
   const x=document.getElementById('itM');if(x)x.textContent=p.sposta?'Spostamento annullato.':'Modifica annullata.'}
 function leggiViaggioMio(){VIAGGIO={j:2,modo:'veloce',extra:2,notte:'libera'};try{const v=JSON.parse(localStorage.getItem('tattica_viaggio')||'{}');if(v.j==2||v.j==3)VIAGGIO.j=+v.j;if(v.modo==='veloce'||v.modo==='citta')VIAGGIO.modo=v.modo;if(v.notte==='fuori')VIAGGIO.notte='fuori';if(+v.extra>=0&&+v.extra<=5)VIAGGIO.extra=Math.floor(+v.extra)}catch(e){}}
 leggiViaggioMio();
@@ -563,7 +599,9 @@ const puoIns=()=>!gruppo()||ruoloG()!=='legge';
 const puoTutto=()=>!gruppo()||ruoloG()==='capo'||ruoloG()==='tutto';
 const puoCosaG=a=>puoTutto()||(ruoloG()==='propri'&&a===mioId);
 const nomeU=id=>id===mioId?'te':AUT[id]||'un altro utente';
-function leggiItinMio(){route={a:null,b:null,soste:[]};try{const r=JSON.parse(localStorage.getItem('tattica_itin')||'null');if(r&&typeof r==='object')route={a:P[r.a]?String(r.a):null,b:P[r.b]?String(r.b):null,soste:(Array.isArray(r.soste)?r.soste:[]).filter(x=>x&&P[x.id]).map(x=>({id:String(x.id),g:Math.max(0,Math.min(30,Math.floor(+x.g)||0))}))}}catch(e){}ULT=statoV()}
+function leggiItinMio(){let l=null,att='';try{const d=JSON.parse(localStorage.getItem('tattica_percorsi')||'null');if(d&&Array.isArray(d.lista)&&d.lista.length){l=d.lista;att=d.att}
+    else{const v=JSON.parse(localStorage.getItem('tattica_itin')||'null');l=[Object.assign({},v&&typeof v==='object'?v:{},VIAGGIO)]}}catch(e){}
+  LP=pulisciLista(l||[VIAGGIO]);ATT=LP.some(x=>x.id===att)?att:LP[0].id;prendiP(attP())}
 leggiItinMio();
 const uid=()=>(Date.now().toString(36)+Math.random().toString(36).slice(2,8)).replace(/[^a-z0-9]/g,'');
 function jumps(u){return +u.salti||(u.tipo==='Personaggio'?(u.abbo?3:2):2)}
@@ -708,9 +746,9 @@ map.on('click',e=>{if(rottaDis||!mode)return;const [k,v]=mode.split(':');if(k!==
 const puntiItin=()=>route.a&&route.b?[route.a,...route.soste.map(x=>x.id),route.b]:null;
 const nottiFuori=()=>VIAGGIO.modo==='veloce'&&VIAGGIO.notte==='fuori';
 const calcItin=(modo)=>{const pts=puntiItin();return pts?itinerario(pts,VIAGGIO.j,modo||(nottiFuori()?'fuori':VIAGGIO.modo),VIAGGIO.extra):null};
-function salvaItin(sposta){const prima=ULT;scriviItin();ULT=statoV();if(!prima||prima===ULT)return null;
+function salvaItin(sposta,inizio){const prima=ULT;scriviItin(inizio);ULT=statoV();if(!prima||prima===ULT)return null;
   if(PASSI.length&&PASSI[PASSI.length-1].dopo!==prima)PASSI=[];const p={prima,dopo:ULT,sposta:!!sposta};PASSI.push(p);if(PASSI.length>50)PASSI.shift();return p}
-function scriviItin(){if(gruppo()){salvaPercG();return}try{localStorage.setItem('tattica_itin',JSON.stringify(route));localStorage.setItem('tattica_viaggio',JSON.stringify(VIAGGIO))}catch(e){}}
+function scriviItin(inizio){if(gruppo()){salvaPercG(inizio);return}mettiP();salvaLP()}
 /* percorso interattivo: i segni delle notti e delle soste si trascinano su un altro nodo.
    Una notte spostata diventa una sosta fissa (0 giorni fermi) in quel punto del viaggio: il resto si ricalcola */
 function nodoVicino(latlng,max){const q=map.latLngToContainerPoint(latlng);let m=null,dm=max;for(const id in P){const d=q.distanceTo(map.latLngToContainerPoint(ll(id)));if(d<dm){dm=d;m=id}}return m}
@@ -749,7 +787,7 @@ let LINEA=[];
   function muovi(e){if(!pr){if(!e.touches&&!e.buttons)box.style.cursor=presa(punto(e),e.target,11)?'grab':'';return}
     e.preventDefault();e.stopPropagation();const q=punto(e);if(!pr.mosso&&q.distanceTo(pr.q)<(pr.tocco?9:5))return;
     pr.mosso=true;box.style.cursor='grabbing';const c=map.containerPointToLatLng(q),n=nodoVicino(c,45);pr.n=n;gL.clearLayers();
-    L.polyline([pr.da[0]&&ll(pr.da[0].id),n?ll(n):c,pr.da[1]&&ll(pr.da[1].id)].filter(Boolean),{color:'#000000',weight:4,opacity:.8,dashArray:'7 7',interactive:false}).addTo(gL);
+    L.polyline([pr.da[0]&&ll(pr.da[0].id),n?ll(n):c,pr.da[1]&&ll(pr.da[1].id)].filter(Boolean),{color:attP().colore,weight:4,opacity:.8,dashArray:'7 7',interactive:false}).addTo(gL);
     if(n)L.circleMarker(ll(n),{radius:14,color:'#ffd76a',weight:4,fill:false,interactive:false}).addTo(gL).bindTooltip(esc(label(n)),{permanent:true,direction:'top',offset:[0,-14],className:'nt'})}
   function su(e){if(!pr)return;const g=pr;via();e.stopPropagation();if(e.cancelable)e.preventDefault();zitto=Date.now();
     if(!g.mosso){if(g.id)toccaPunto(g.id);return}
@@ -774,13 +812,16 @@ function spostaSosta(i,n,nuova){const pts=puntiItin(),pr=pts[i],do_=pts[nuova?i+
   if(!(n in bfs(pr).d))return 'Quel nodo non è raggiungibile via terra.';
   if(nuova)route.soste.splice(i,0,{id:n,g:0});else route.soste[i].id=n}
 function drawRoute(){
-  gX.clearLayers();LINEA=[];const pts=puntiItin(),r=calcItin();
+  gX.clearLayers();LINEA=[];const pts=puntiItin(),r=calcItin(),col=attP().colore;
+  /* gli altri percorsi stanno sotto, a spessori diversi: così si vedono anche dove fanno la stessa strada */
+  if(!altriVia){const o=LP.filter(p=>p.id!==ATT).map(p=>[p,lineaP(p)]).filter(x=>x[1]);o.forEach(([p,l],i)=>{const w=8+3*Math.min(4,o.length-1-i);
+    L.polyline(l.map(ll),{color:chiaroP(p.colore)?'#1f160a':'#fff8e6',weight:w+2,opacity:.45,interactive:false}).addTo(gX);L.polyline(l.map(ll),{color:p.colore,weight:w,opacity:.8,interactive:false}).addTo(gX);targaP(p,l).addTo(gX)})}
   if(r){const linea=[pts[0]];let g=0;LINEA=[{id:String(pts[0]),i:0,s:'a'}];
     r.tratte.forEach((t,i)=>{t.giorni.forEach((d,k)=>{linea.push(...d.w);d.w.forEach((w,z)=>LINEA.push({id:String(w),i,s:k===t.giorni.length-1&&z===d.w.length-1?(i<route.soste.length?i:'b'):null}));g++;
         if(k<t.giorni.length-1)segnoViaggio(d.a,'<div class="notte'+(isC(d.a)===nottiFuori()?' fuori':'')+'">'+g+'</div>',800,'Notte del giorno '+g+' (trascina per spostarla)',n=>spostaSosta(i,n,true))});
       if(route.soste[i])g+=+route.soste[i].g||0});
-    /* percorso pianificato in nero, con un leggero bordo chiaro per vederlo anche sulle zone scure */
-    if(linea.length>1){L.polyline(linea.map(ll),{color:'#fff8e6',weight:8,opacity:.55,interactive:false}).addTo(gX);L.polyline(linea.map(ll),{color:'#000000',weight:4.5,opacity:.95,interactive:false}).addTo(gX)}}
+    /* percorso aperto nel suo colore, con un leggero bordo a contrasto */
+    if(linea.length>1){L.polyline(linea.map(ll),{color:chiaroP(col)?'#1f160a':'#fff8e6',weight:8,opacity:.55,interactive:false}).addTo(gX);L.polyline(linea.map(ll),{color:col,weight:4.5,opacity:.95,interactive:false}).addTo(gX)}}
   const anello=(id,col,txt)=>{L.circleMarker(ll(id),{radius:12,color:col,weight:3,fill:false,interactive:false}).addTo(gX);if(txt)L.marker(ll(id),{zIndexOffset:850,interactive:false,icon:L.divIcon({className:'',html:'<div class="notte" style="background:'+col+';transform:translate(6px,-26px)">'+txt+'</div>',iconSize:[0,0]})}).addTo(gX)};
   if(route.a)anello(route.a,'#5fc27a');route.soste.forEach((x,i)=>{anello(x.id,'#c77dff');const h='<div class="notte" style="background:#c77dff;transform:translate(6px,-26px)">S'+(i+1)+'</div>',tt='Sosta '+(i+1)+' (trascina per spostarla)';
     if(r)segnoViaggio(x.id,h,850,tt,n=>spostaSosta(i,n,false));else L.marker(ll(x.id),{zIndexOffset:850,interactive:false,icon:L.divIcon({className:'',html:h,iconSize:[0,0]})}).addTo(gX)});if(route.b)anello(route.b,'#e0503f');
@@ -886,11 +927,13 @@ function nuovaR(){if(!puoIns())return;const n=ROTTE.filter(rottaMia).length;cons
   if(vedeTutti&&vista!=='mia'&&vista!=='tutte'&&!gruppo()){const s=document.getElementById('selVista');s.value='mia';s.dispatchEvent(new Event('change'))}
   document.getElementById('tRotte').checked=true;ROTTE.unshift(r);disegnaR(r)}
 const testoR=r=>(r.nome||'Rotta')+' ('+r.tipo+'): '+r.punti.map(p=>p[0]+'|'+p[1]).join(' → ')+(r.chiusa&&r.punti.length>2?' → '+r.punti[0].join('|'):'')+' · '+analisiR(r).tot+' caselle';
-/* un percorso ricevuto prende il posto di quello aperto, con le stesse scelte di viaggio */
+/* un percorso ricevuto si aggiunge ai propri; se c'è già identico si apre quello */
 function usaPercorso(o){if(!puoTutto())return 'In questa mappa condivisa il percorso lo cambia solo chi può modificare tutto.';const id=[o.a,...o.soste.map(x=>x.id),o.b];if(id.some(x=>!P[x]))return 'Questo percorso usa nodi che non ci sono sulla mappa.';
-  const nuova={a:o.a,b:o.b,soste:o.soste};
-  if(route.a&&route.b&&JSON.stringify(route)!==JSON.stringify(nuova)&&!confirm('Caricare il percorso condiviso? Prende il posto di quello che hai adesso.'))return 'Percorso non caricato: resta il tuo.';
-  route=nuova;Object.assign(VIAGGIO,{j:o.j,modo:o.modo,extra:o.extra,notte:o.notte});mode=null;setHint('');salvaItin();setTab('route');
+  const v={a:o.a,b:o.b,soste:o.soste,j:o.j,modo:o.modo,extra:o.extra,notte:o.notte},f=x=>JSON.stringify([x.a,x.b,x.soste.map(y=>[y.id,y.g]),x.j,x.modo,x.extra,x.notte]),c=LP.find(x=>f(x)===f(v)),q=attP();
+  if(c){if(c.id!==ATT){apriP(c.id);if(!gruppo())salvaLP()}}
+  else if(!q.a&&!q.b&&!q.soste.length){Object.assign(q,{nome:q.nome||o.nome||'',colore:o.colore||q.colore});route={a:v.a,b:v.b,soste:v.soste};Object.assign(VIAGGIO,{j:v.j,modo:v.modo,extra:v.extra,notte:v.notte});mode=null;setHint('');salvaItin()}
+  else if(!nuovoP(Object.assign(v,{nome:o.nome||''},o.colore&&!LP.some(x=>x.colore===o.colore)?{colore:o.colore}:{})))return 'Hai già 12 percorsi: eliminane uno.';
+  setTab('route');
   const r=calcItin(),n=id.concat(...(r?r.tratte:[]).map(t=>[].concat(...t.giorni.map(d=>d.w))));map.fitBounds(L.latLngBounds(n.map(ll)),{padding:[60,60],maxZoom:6.5})}
 const usaCondiviso=o=>o.t==='rotta'?usaRotta(o):usaPercorso(o);
 /* una rotta ricevuta diventa una rotta di chi la carica; se ce l'ha già identica si apre quella */
@@ -998,7 +1041,11 @@ function render(){
     const breve=n=>isC(n)?'<b>'+esc(townName(n))+'</b>':'<span class="muted">nodo '+esc(n)+'</span>';
     const seg=(attr,val,lista)=>'<span class="seg">'+lista.map(([v,t])=>'<button type="button" data-'+attr+'="'+v+'" aria-pressed="'+(String(val)===String(v))+'">'+t+'</button>').join('')+'</span>';
     const riga=(pin,col,chiaveP,id,pick,extra)=>'<div class="tappa"><span class="pin" style="background:'+col+'">'+pin+'</span><input data-p="'+chiaveP+'" value="'+esc(id?label(id):'')+'" list="towns" placeholder="Città o numero di nodo" autocomplete="off" aria-label="'+(chiaveP==='a'?'Partenza':chiaveP==='b'?'Arrivo':'Sosta')+'"><button type="button" class="btn sm" data-pick="'+pick+'" title="Scegli sulla mappa">📍</button>'+(extra||'')+'</div>';
-    let h=(gruppo()?'<p class="avvG">👥 Percorso comune di <b translate="no">'+esc((mappaG()||{}).nome||'')+'</b>. '+(puoTutto()?'Le modifiche le vedono tutti.':'Puoi guardarlo; lo cambia solo chi può modificare tutto.')+'</p>':'')+'<p class="muted">Ogni strada tra due nodi vale un salto. Ogni giorno si fanno al massimo 2 o 3 salti e si passa la notte dove ci si ferma: meglio in una città che sulla strada.</p>'+
+    let h=(gruppo()?'<p class="avvG">👥 Percorso comune di <b translate="no">'+esc((mappaG()||{}).nome||'')+'</b>. '+(puoTutto()?'Le modifiche le vedono tutti.':'Puoi guardarlo; lo cambia solo chi può modificare tutto.')+'</p>':'')+
+      '<div class="row" role="group" aria-label="I percorsi" style="margin-bottom:8px">'+LP.map(p=>'<button type="button" class="btn sm perc" data-lp="'+esc(p.id)+'" aria-pressed="'+(p.id===ATT)+'"><i style="background:'+p.colore+'"></i><span translate="no">'+esc(nomeP(p))+'</span></button>').join('')+
+      '<button type="button" class="btn sm" id="pcA"'+(puoTutto()&&LP.length<MAX_P?'':' disabled')+'>➕ Nuovo percorso</button></div>'+
+      '<div class="tappa" style="margin-bottom:8px"><input type="color" id="pcC" value="'+attP().colore+'" title="Colore del percorso" aria-label="Colore del percorso" style="flex:none;width:44px;padding:3px"'+(puoTutto()?'':' disabled')+'><input id="pcN" maxlength="40" value="'+esc(attP().nome)+'" placeholder="Nome del percorso" aria-label="Nome del percorso" autocomplete="off"'+(puoTutto()?'':' disabled')+'><button type="button" class="btn sm" id="pcX" title="Elimina questo percorso" aria-label="Elimina questo percorso"'+(puoTutto()?'':' disabled')+'>🗑</button></div>'+
+      (LP.length>1?'<div class="row" style="margin-bottom:8px"><button type="button" class="btn sm" id="pcV">'+(altriVia?'👁 Mostra gli altri percorsi':'🙈 Nascondi gli altri percorsi')+'</button></div>':'')+'<p class="muted">Ogni strada tra due nodi vale un salto. Ogni giorno si fanno al massimo 2 o 3 salti e si passa la notte dove ci si ferma: meglio in una città che sulla strada.</p>'+
       '<div class="row" style="margin-top:8px"><span class="muted" style="width:90px">Salti al giorno</span>'+seg('j',VIAGGIO.j,[[2,'2 nodi'],[3,'3 nodi']])+'</div>'+
       '<div class="row" style="margin-top:6px"><span class="muted" style="width:90px">Percorso</span>'+seg('m',VIAGGIO.modo,[['veloce','Più veloce'],['citta','Più città']])+'</div>'+
       (VIAGGIO.modo==='veloce'?'<div class="row" style="margin-top:6px"><span class="muted" style="width:90px">Notti</span>'+seg('n',VIAGGIO.notte,[['libera','Dove capita'],['fuori','Mai in città']])+'</div>'+(nottiFuori()?'<p class="muted" style="margin:4px 0 0">Le città si possono attraversare, ma la notte si passa sempre su un nodo fuori, anche a costo di qualche giorno in più. Restano le soste che scegli tu.</p>':''):'')+
@@ -1010,7 +1057,7 @@ function render(){
       '<div class="row" style="margin-top:8px"><button type="button" class="btn sm" id="pz"'+(ultimoPasso()?'':' disabled')+'>'+((ultimoPasso()||{sposta:1}).sposta?'↩ Annulla spostamento':'↩ Annulla modifica')+'</button><button class="btn sm" id="pinv">⇅ Inverti</button><button class="btn sm" id="pr">Azzera</button><span class="muted" id="itM"></span></div>'+
       (route.a&&route.b?'<div class="row" style="margin-top:8px" role="group" aria-label="Condividi questo percorso"><button type="button" class="btn sm" id="pl">🔗 Copia link</button><button type="button" class="btn sm" id="pf">💾 Scarica file</button></div>':'')+VP_CONDIVIDI.riquadro('Carica percorso',!puoTutto());
     const pts=puntiItin();
-    if(pts){const r=calcItin();h+='<p class="muted" style="margin-top:8px">✋ Sulla mappa tieni premuta la linea nera e trascinala su un altro nodo per far passare il viaggio da lì. Puoi trascinare anche il numero di una notte o una sosta S. Se sbagli premi «Annulla spostamento»: si torna indietro di una mossa alla volta.</p>';
+    if(pts){const r=calcItin();h+='<p class="muted" style="margin-top:8px">✋ Sulla mappa tieni premuta la linea del percorso e trascinala su un altro nodo per far passare il viaggio da lì. Puoi trascinare anche il numero di una notte o una sosta S. Se sbagli premi «Annulla spostamento»: si torna indietro di una mossa alla volta.</p>';
       if(r.errore!=null)h+='<p class="empty" style="margin-top:12px">Non c’è una strada di terra tra '+esc(label(pts[r.errore]))+' e '+esc(label(pts[r.errore+1]))+': sono su reti separate, per esempio un’isola.</p>';
       else{const fermi=route.soste.reduce((a,x)=>a+(+x.g||0),0),tot=r.giorni+fermi;
         h+='<div class="g2" style="margin-top:14px"><div><div class="big">'+tot+'</div><div class="muted">giorni'+(fermi?' ('+r.giorni+' di viaggio + '+fermi+' di sosta)':'')+'</div></div><div><div class="big">'+r.salti+'</div><div class="muted">salti</div></div><div><div class="big" style="color:'+(r.notti&&!nottiFuori()?'#ff8f7f':'var(--gold)')+'">'+r.notti+'</div><div class="muted">notti fuori città</div></div><div><div class="big">'+r.citta.size+'</div><div class="muted">città toccate</div></div></div>';
@@ -1018,10 +1065,11 @@ function render(){
         if(v.errore==null&&c.errore==null&&(v.giorni!==c.giorni||v.notti!==c.notti||v.citta.size!==c.citta.size))
           h+='<p class="muted" style="margin-top:10px">Confronto: più veloce '+v.giorni+' g, '+v.notti+' notti fuori, '+v.citta.size+' città · più città '+c.giorni+' g, '+c.notti+' notti fuori, '+c.citta.size+' città'+(VIAGGIO.modo==='citta'?'':' (con fino a '+VIAGGIO.extra+' giorni in più per tratta)')+'</p>';
         if(nottiFuori()&&r.incitta)h+='<p class="empty" style="margin-top:10px">⚠ Su questa strada non si può evitare ogni notte in città: guarda quelle in rosso.</p>';
-        h+='<p class="muted" style="margin-top:12px">Giorno per giorno</p><div class="stop"><span class="d">Via</span><span>'+esc(label(pts[0]))+'</span></div>';let g=0;
+        h+='<p class="muted" style="margin-top:12px">Giorno per giorno</p>'+(puoTutto()&&tot>1?'<p class="muted" style="margin:4px 0">Finita una tappa premi «✓ Fatta»: sparisce insieme a quelle prima e il viaggio riparte da lì.</p>':'')+'<div class="stop"><span class="d">Via</span><span>'+esc(label(pts[0]))+'</span></div>';let g=0;
+        const fatta=(i,k,g,f)=>puoTutto()?'<button type="button" class="btn sm" data-tf="'+[i,k,g,f]+'" title="Togli dal percorso le tappe fino a qui">✓ Fatta</button>':'';
         r.tratte.forEach((t,i)=>{t.giorni.forEach((d,k)=>{g++;const ult=k===t.giorni.length-1,sosta=ult&&i<route.soste.length,fin=ult&&!sosta;
-            h+='<div class="stop"><span class="d">G'+g+'</span><span>'+d.w.map(breve).join(' › ')+'<br><span class="muted">'+(fin?'🏁 Arrivo':sosta?'⛺ Sosta '+(i+1)+(+route.soste[i].g?' · fermi '+route.soste[i].g+' g':''):nottiFuori()?(isC(d.a)?'<span style="color:#ff8f7f">⚠ Notte in città</span>':'Notte sulla strada'):isC(d.a)?'Notte in città':'<span style="color:#ff8f7f">⚠ Notte sulla strada</span>')+' · '+d.w.length+' salt'+(d.w.length===1?'o':'i')+'</span></span></div>'});
-          if(i<route.soste.length&&+route.soste[i].g){const n=+route.soste[i].g;h+='<div class="stop"><span class="d">G'+(g+1)+(n>1?'–'+(g+n):'')+'</span><span class="muted">Fermi a '+esc(label(route.soste[i].id))+'</span></div>';g+=n}})}}
+            h+='<div class="stop"><span class="d">G'+g+'</span><span>'+d.w.map(breve).join(' › ')+'<br><span class="muted">'+(fin?'🏁 Arrivo':sosta?'⛺ Sosta '+(i+1)+(+route.soste[i].g?' · fermi '+route.soste[i].g+' g':''):nottiFuori()?(isC(d.a)?'<span style="color:#ff8f7f">⚠ Notte in città</span>':'Notte sulla strada'):isC(d.a)?'Notte in città':'<span style="color:#ff8f7f">⚠ Notte sulla strada</span>')+' · '+d.w.length+' salt'+(d.w.length===1?'o':'i')+'</span></span>'+(fin||(sosta&&+route.soste[i].g)?'':fatta(i,k,g,0))+'</div>'});
+          if(i<route.soste.length&&+route.soste[i].g){const n=+route.soste[i].g;h+='<div class="stop"><span class="d">G'+(g+1)+(n>1?'–'+(g+n):'')+'</span><span class="muted">Fermi a '+esc(label(route.soste[i].id))+'</span>'+fatta(i,0,g+n,1)+'</div>';g+=n}})}}
     else h+='<p class="empty" style="margin-top:12px">Scegli partenza e arrivo: scrivi il nome di una città o il numero di un nodo, oppure premi 📍 e tocca la mappa. Puoi aggiungere quante soste vuoi, anche dalla scheda Luogo.</p>';
     if(gruppo())h+=pianoG();
     pane.innerHTML=h;drawRoute();if(gruppo())legaPiano();
@@ -1041,9 +1089,14 @@ function render(){
     pane.querySelectorAll('[data-sg]').forEach(el=>el.onchange=()=>{route.soste[+el.dataset.sg].g=Math.max(0,Math.min(30,Math.floor(+el.value)||0));cambia()});
     pane.querySelectorAll('[data-su]').forEach(b=>b.onclick=()=>{const i=+b.dataset.su;if(i>0){[route.soste[i-1],route.soste[i]]=[route.soste[i],route.soste[i-1]];cambia()}});
     pane.querySelectorAll('[data-sx]').forEach(b=>b.onclick=()=>{route.soste.splice(+b.dataset.sx,1);cambia()});
-    VP_CONDIVIDI.collega(render,usaCondiviso);const cp=()=>VP_CONDIVIDI.percorso(route,VIAGGIO);
+    VP_CONDIVIDI.collega(render,usaCondiviso);const cp=()=>VP_CONDIVIDI.percorso(route,VIAGGIO,attP());
     if(document.getElementById('pl')){document.getElementById('pl').onclick=e=>VP_CONDIVIDI.copiaLink(cp(),e.currentTarget);document.getElementById('pf').onclick=()=>VP_CONDIVIDI.scarica(cp(),label(route.a)+' - '+label(route.b))}
     document.getElementById('pz').onclick=annullaPasso;
+    pane.querySelectorAll('[data-lp]').forEach(b=>b.onclick=()=>scegliP(b.dataset.lp));
+    document.getElementById('pcA').onclick=()=>{nuovoP();render()};document.getElementById('pcX').onclick=eliminaP;
+    const pcV=document.getElementById('pcV');if(pcV)pcV.onclick=()=>{altriVia=!altriVia;render()};
+    for(const [i,c] of [['pcC','colore'],['pcN','nome']]){const el=document.getElementById(i);el.onchange=()=>{mettiP({[c]:el.value});salvaLP();el.blur();render()}}
+    pane.querySelectorAll('[data-tf]').forEach(b=>b.onclick=()=>tappaFatta(...b.dataset.tf.split(',').map(Number)));
     document.getElementById('pinv').onclick=()=>{[route.a,route.b]=[route.b,route.a];route.soste.reverse();cambia()};
     document.getElementById('pr').onclick=()=>{route={a:null,b:null,soste:[]};mode=null;setHint('');cambia()};return}
   if(tab==='reinf'){
@@ -1484,7 +1537,7 @@ async function caricaMappe(){if(!db)return;const {data,error}=await db.rpc('mapp
 async function cambiaVista(v){if(v===vista)return;if(rottaDis)fineR();for(const x of ROTTE)if(tSalva[x.id])salvaR(x);
   const prima=gruppo();vista=v;try{localStorage.setItem('tattica_vista',v)}catch(e){}
   document.getElementById('selVista').value=v;sel=null;mode=null;setHint('');gX.clearLayers();
-  if(prima!==gruppo()){units=[];tuttiU=[];ROTTE=[];NOTEG=[];PERC=null;rottaAperta=null;leggiViaggioMio();if(gruppo())route={a:null,b:null,soste:[]};else leggiItinMio();
+  if(prima!==gruppo()){units=[];tuttiU=[];ROTTE=[];NOTEG=[];PERC=null;rottaAperta=null;leggiViaggioMio();if(gruppo())vuotoG();else leggiItinMio();
     drawUnits();drawPercG();caricaRotte()}
   await caricaUnita();caricaColoriEse();drawRotte();render()}
 let giroG=0;
@@ -1495,21 +1548,19 @@ async function caricaG(){const g=gruppo(),n=++giroG;if(!db||!g)return;
   tuttiU=di('unita').map(leggiUn);filtra();
   if(!rottaDis)ROTTE=di('rotta').map(x=>ROTTE.find(y=>y.id===x.id&&tSalva[y.id])||leggiR(x));
   NOTEG=di('nota').map(x=>({id:x.id,testo:tx(x.dati.testo,4000),a:x.autore,q:x.aggiornato}));
-  const p=di('percorso')[0];PERC=p?Object.assign(pulisciPerc(p.dati),{_da:p.da,_q:p.aggiornato}):null;if(!(tab==='route'&&fuoco()))applicaPerc();
+  const p=di('percorso')[0];LP=pulisciLista(p?[p.dati].concat(Array.isArray(p.dati.altri)?p.dati.altri:[]):[]);const persoP=!LP.some(x=>x.id===ATT);if(persoP)ATT=LP[0].id;
+  PERC=p?Object.assign({},attP(),{_da:p.da,_q:p.aggiornato}):null;if(persoP||!(tab==='route'&&fuoco()))applicaPerc();
   sync(units.length+' unità · 👥 '+((mappaG()||{}).nome||''));drawUnits();drawRotte();drawPercG();if(sel)showRange(units.find(x=>x.id===sel));
   if(!fuoco())render()}
 /* percorso comune */
 function pulisciPerc(d){d=d&&typeof d==='object'?d:{};const nodo=x=>P[x]?String(x):null;
-  return{a:nodo(d.a),b:nodo(d.b),soste:(Array.isArray(d.soste)?d.soste:[]).slice(0,60).filter(x=>x&&P[x.id]).map(x=>({id:String(x.id),g:Math.max(0,Math.min(30,Math.floor(+x.g)||0))})),
+  return{id:/^[a-z0-9]{1,40}$/.test(d.id||'')?d.id:'1',nome:String(d.nome||'').trim().slice(0,40),colore:/^#[0-9a-f]{6}$/i.test(d.colore||'')?d.colore:'#000000',a:nodo(d.a),b:nodo(d.b),soste:(Array.isArray(d.soste)?d.soste:[]).slice(0,60).filter(x=>x&&P[x.id]).map(x=>({id:String(x.id),g:Math.max(0,Math.min(30,Math.floor(+x.g)||0))})),
     j:+d.j===3?3:2,modo:d.modo==='citta'?'citta':'veloce',extra:Math.max(0,Math.min(5,Math.floor(+d.extra)||0)),notte:d.notte==='fuori'?'fuori':'libera',inizio:/^\d{4}-\d\d-\d\d$/.test(d.inizio||'')?d.inizio:''}}
-function applicaPerc(){const p=PERC||pulisciPerc({extra:2});route={a:p.a,b:p.b,soste:p.soste.map(x=>Object.assign({},x))};VIAGGIO={j:p.j,modo:p.modo,extra:p.extra,notte:p.notte};ULT=statoV()}
-function salvaPercG(inizio){const g=gruppo();if(!puoTutto()){applicaPerc();return}
-  const d=pulisciPerc(Object.assign({inizio:inizio!=null?inizio:PERC?PERC.inizio:''},route,VIAGGIO));PERC=Object.assign({},d,{_da:mioId,_q:new Date().toISOString()});applicaPerc();
-  salvaCosa(g,'percorso','percorso',d).then(({error})=>sync(error?'⚠️ Percorso non salvato':'Percorso salvato per tutti'))}
+function applicaPerc(){prendiP(attP())}
+function salvaPercG(inizio){if(!puoTutto()){applicaPerc();return}mettiP(inizio!=null?{inizio}:null);applicaPerc();salvaLP()}
 const gPG=L.layerGroup().addTo(map);
-function drawPercG(){gPG.clearLayers();if(!gruppo()||tab==='route')return;const pts=puntiItin(),r=calcItin();if(!r||r.errore!=null)return;
-  const linea=[pts[0]];for(const t of r.tratte)for(const d of t.giorni)linea.push(...d.w);if(linea.length<2)return;
-  L.polyline(linea.map(ll),{color:'#fff8e6',weight:7,opacity:.45,interactive:false}).addTo(gPG);L.polyline(linea.map(ll),{color:'#000',weight:4,opacity:.9,dashArray:'8 7',interactive:false}).addTo(gPG)}
+function drawPercG(){gPG.clearLayers();if(!gruppo()||tab==='route')return;
+  for(const p of LP){const l=lineaP(p);if(!l)continue;L.polyline(l.map(ll),{color:chiaroP(p.colore)?'#1f160a':'#fff8e6',weight:7,opacity:.45,interactive:false}).addTo(gPG);L.polyline(l.map(ll),{color:p.colore,weight:4,opacity:.9,dashArray:'8 7',interactive:false}).addTo(gPG);if(LP.length>1)targaP(p,l).addTo(gPG)}}
 /* dove si dorme ogni sera: [partenza, sera del 1° giorno, …], contando anche i giorni fermi */
 function sereG(r){const o=[puntiItin()[0]];o.vie=[];r.tratte.forEach((t,i)=>{for(const d of t.giorni){o.vie[o.length-1]=d.w.map(String);o.push(d.a)}const s=route.soste[i];if(s)for(let k=0;k<(+s.g||0);k++)o.push(s.id)});return o}
 const giornoN=d=>Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5);
@@ -1529,7 +1580,7 @@ function pianoG(){const r=calcItin();if(!r||r.errore!=null||!puntiItin())return'
   const l=units.filter(u=>!isCosa(u)&&!isNave(u)&&u.lato==='ally');
   h+='<p class="muted" style="margin-top:12px">Reggimenti e scorta (unità alleate)</p>'+(l.length?'<div class="ul">'+l.map(u=>{const [t,c]=statoReg(u,sere,oggi);return '<div class="ui" data-u="'+esc(u.id)+'"><div class="t"><span>'+flag(u,16)+esc(u.nome||'Senza nome')+diChi(u)+'</span></div><div class="muted">'+esc(doveK(chiaveU(u,'pos'))||'senza posizione')+'</div><div style="color:'+c+'">'+t+'</div></div>'}).join('')+'</div>':'<p class="empty">Nessuna unità alleata su questa mappa.</p>');
   return h+'</div>'}
-function legaPiano(){const d=document.getElementById('pgD');if(d)d.onchange=()=>{salvaPercG(d.value);d.blur();render()};bindCards()}
+function legaPiano(){const d=document.getElementById('pgD');if(d)d.onchange=()=>{salvaItin(false,d.value);d.blur();render()};bindCards()}
 /* affidare un'unità a un invitato: da quel momento la sposta lui */
 function personeG(){const m=mappaG();if(!m)return[];const l=m.membri.slice();if(m.creatore&&!l.some(x=>x.id===m.creatore))l.unshift({id:m.creatore,nome:m.creatore_nome});if(!l.some(x=>x.id===mioId))l.unshift({id:mioId,nome:'Io'});return l}
 function affidaG(u){if(!gruppo()||!puoTutto())return'';const l=personeG();if(!l.some(x=>x.id===u._aut))l.push({id:u._aut||'',nome:AUT[u._aut]||'?'});
@@ -1564,8 +1615,9 @@ function renderMappe(){const g=gruppo(),sceltaR=(v,x)=>'<select '+x+'>'+Object.e
   if(el('mpEsci'))el('mpEsci').onclick=()=>{if(confirm('Uscire da questa mappa condivisa?'))fatto(db.rpc('mappe_ruolo_cambia',{p_mappa:m.id,p_utente:mioId,p_ruolo:null}),'')};
   if(el('mpC'))el('mpC').onchange=async()=>{const v=el('mpC').value;if(!v)return;el('mpC').blur();let q;
     if(v==='*'){let d=null,g2=null;try{d=JSON.parse(localStorage.getItem('tattica_itin')||'null');g2=JSON.parse(localStorage.getItem('tattica_viaggio')||'{}')}catch(e){}
-      const p=pulisciPerc(Object.assign({inizio:PERC?PERC.inizio:''},d,g2));if(!p.a||!p.b){mappeMsg='⚠️ Nella tua mappa non c’è un percorso completo.';render();return}
-      if(PERC&&PERC.a&&!confirm('Sostituire il percorso comune con il tuo?')){render();return}q=salvaCosa(m.id,'percorso','percorso',p)}
+      const p=pulisciPerc(Object.assign({},d,g2,{id:idP(),inizio:''}));if(!p.a||!p.b){mappeMsg='⚠️ Nella tua mappa non c’è un percorso completo.';render();return}
+      if(LP.length===1&&!LP[0].a&&!LP[0].b)LP=[];if(LP.length>=MAX_P){mappeMsg='⚠️ Hai già 12 percorsi: eliminane uno.';render();return}
+      if(LP.some(x=>x.colore===p.colore))p.colore=COL_P.find(c=>!LP.some(x=>x.colore===c))||p.colore;LP.push(p);ATT=p.id;q=salvaCosa(m.id,'percorso','percorso',datiLP())}
     else{const u=MIEU.find(x=>x.id===v),id=uid();q=salvaCosa(m.id,id,'unita',Object.assign(pulita(u),{id}))}
     const {error}=await q;mappeMsg=error?'⚠️ Operazione non riuscita.':'✅ Copiato nella mappa condivisa';await caricaG();render()}}
 async function caricaMieU(){if(!gruppo())return;const {data}=await db.from('tattica_unita').select('id,dati,autore').eq('autore',mioId);MIEU=(data||[]).map(leggiUn).filter(u=>!doppione(u));if(tab==='mappe'&&!fuoco())render()}
@@ -1587,7 +1639,7 @@ const gate=(t,html)=>{document.getElementById('gate').classList.remove('nascosto
   if(ioAdmin){document.getElementById('tabAcc').classList.remove('nascosto');caricaAcc();setInterval(caricaAcc,60*1000)}
   if(vedeTutti){const au=await db.rpc('tattica_autori');for(const r of au.data||[]){AUT[r.id]=r.nome;AUTORI.push(r)}}
   await caricaMappe();try{const v=localStorage.getItem('tattica_vista');if(v&&[...document.getElementById('selVista').options].some(o=>o.value===v))vista=v}catch(e){}
-  vociVista();if(gruppo())route={a:null,b:null,soste:[]};
+  vociVista();if(gruppo())vuotoG();
   document.getElementById('selVista').addEventListener('change',e=>cambiaVista(e.target.value));
   document.getElementById('gate').classList.add('nascosto');
   if(puoPed){document.getElementById('tabPed').classList.remove('nascosto');document.getElementById('lPed').classList.remove('nascosto')}

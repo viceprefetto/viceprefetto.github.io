@@ -14,8 +14,8 @@
     var s = atob(c.replace(/-/g, '+').replace(/_/g, '/'));
     return JSON.parse(new TextDecoder().decode(Uint8Array.from(s, function (x) { return x.charCodeAt(0); })));
   }
-  function percorso(route, v) {
-    return { vp: 1, t: 'percorso', a: String(route.a), b: String(route.b), s: route.soste.map(function (x) { return [String(x.id), +x.g || 0]; }), j: v.j, m: v.modo, x: v.extra, n: v.notte };
+  function percorso(route, v, p) {
+    return { vp: 1, t: 'percorso', a: String(route.a), b: String(route.b), s: route.soste.map(function (x) { return [String(x.id), +x.g || 0]; }), j: v.j, m: v.modo, x: v.extra, n: v.notte, nome: (p && p.nome) || '', c: (p && p.colore) || '' };
   }
   function rotta(r) {
     return { vp: 1, t: 'rotta', nome: r.nome || 'Rotta', tipo: r.tipo, c: r.colore, k: r.chiusa ? 1 : 0, p: r.passo || '', q: r.punti.map(function (p) { return p.join('.'); }).join('_') };
@@ -34,7 +34,7 @@
         if (!a || !b || !Array.isArray(o.s) || o.s.length > 60) return null;
         var s = o.s.map(function (x) { return { id: Array.isArray(x) ? nodo(x[0]) : null, g: Array.isArray(x) ? intero(x[1], 0, 30, 0) : 0 }; });
         if (s.some(function (x) { return !x.id; })) return null;
-        return { t: 'percorso', a: a, b: b, soste: s, j: +o.j === 3 ? 3 : 2, modo: o.m === 'citta' ? 'citta' : 'veloce', extra: intero(o.x, 0, 5, 2), notte: o.n === 'fuori' ? 'fuori' : 'libera' };
+        return { t: 'percorso', a: a, b: b, soste: s, j: +o.j === 3 ? 3 : 2, modo: o.m === 'citta' ? 'citta' : 'veloce', extra: intero(o.x, 0, 5, 2), notte: o.n === 'fuori' ? 'fuori' : 'libera', nome: String(o.nome || '').slice(0, 40), colore: /^#[0-9a-f]{6}$/i.test(o.c) ? o.c : '' };
       }
       if (o.t === 'rotta') {
         var q = String(o.q || '').split('_').map(function (p) { return p.split('.').map(Number); });
