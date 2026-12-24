@@ -242,7 +242,7 @@ html.mob .top,html.mob aside,html.mob .maniglia,html.mob .leaflet-control-zoom,h
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/sessione.js?v=3"></script>
 <script src="/blacklist.js?v=1"></script>
-<script src="/lingua.js?v=9"></script>
+<script src="/lingua.js?v=10"></script>
 <script>try{var mq=matchMedia('(pointer:coarse)').matches,sw=Math.min(screen.width,screen.height);if(mq&&sw<820){var d=document.documentElement;d.classList.add('mob');var k=innerWidth/sw;if(k>1.3)d.style.setProperty('--uiz',Math.min(k,3).toFixed(2))}}catch(e){}</script>
 </head>
 <body>
@@ -340,31 +340,39 @@ const CAMM={};
 function cammini(u,J){const k=u+'|'+J;if(CAMM[k])return CAMM[k];const out=[];
   (function rec(p){if(p.length>1)out.push(p.slice(1));if(p.length>J)return;for(const v of adj[p[p.length-1]]||[])if(!p.includes(v))rec(p.concat(v))})([u]);
   return CAMM[k]=out}
-/* chiave da confrontare: più piccola è meglio */
-const CHIAVE={veloce:s=>[s.g,s.salti,s.notti,-s.citta],citta:s=>[s.notti,s.g,-s.citta,s.salti]};
+/* chiave da confrontare: più piccola è meglio.
+   av = somma dei salti già fatti alla fine di ogni giorno: il più veloce usa ogni giorno tutti i salti, anche se la notte cade sulla strada */
+const CHIAVE={veloce:s=>[s.g,s.salti,-s.av,s.notti,-s.citta],citta:s=>[s.notti,s.g,-s.citta,s.salti],
+  /* fuori: come il più veloce, ma prima di tutto senza notti in città (eserciti e liste nere) */
+  fuori:s=>[s.incitta,s.g,s.salti,-s.av,-s.citta]};
 const meglio=(a,b,f)=>{const x=f(a),y=f(b);for(let i=0;i<x.length;i++){if(x[i]!==y[i])return x[i]<y[i]}return false};
-function tratta(a,b,J,modo,extra){a=String(a);b=String(b);
-  if(a===b)return{giorni:[],salti:0,notti:0};
+function tratta(a,b,J,modo,extra){
+  if(modo!=='fuori')return trattaIn(a,b,J,modo,extra);
+  /* si allunga il viaggio un giorno alla volta finché nessuna notte cade in città; se non si può, resta il percorso con meno notti in città */
+  let m=null;for(let x=0;x<=6;x++){const t=trattaIn(a,b,J,modo,x);if(!t)return null;if(!m||t.incitta<m.incitta)m=t;if(!m.incitta)break}
+  return m}
+function trattaIn(a,b,J,modo,extra){a=String(a);b=String(b);
+  if(a===b)return{giorni:[],salti:0,notti:0,incitta:0};
   const ds=bfs(a).d;if(!(b in ds))return null;const dt=bfs(b).d;
-  const min=Math.ceil(ds[b]/J),D=min+(modo==='citta'?(+extra||0):0),f=CHIAVE[modo]||CHIAVE.veloce;
-  let cur=new Map([[a,{v:a,g:0,salti:0,notti:0,citta:0,prev:null,w:null}]]),fine=null;
+  const min=Math.ceil(ds[b]/J),D=min+(modo==='veloce'?0:(+extra||0)),f=CHIAVE[modo]||CHIAVE.veloce;
+  let cur=new Map([[a,{v:a,g:0,salti:0,av:0,notti:0,incitta:0,citta:0,prev:null,w:null}]]),fine=null;
   for(let k=1;k<=D&&cur.size;k++){const nx=new Map();
     for(const st of cur.values())for(const w of cammini(st.v,J)){const v=w[w.length-1];
       const ib=w.indexOf(b);if(ib>=0&&ib<w.length-1)continue;
       if(!(v in dt)||dt[v]>(D-k)*J)continue;
-      const ns={v,g:k,salti:st.salti+w.length,notti:st.notti+(v!==b&&!isC(v)?1:0),citta:st.citta+w.filter(isC).length,prev:st,w};
+      const ns={v,g:k,salti:st.salti+w.length,av:st.av+st.salti+w.length,notti:st.notti+(v!==b&&!isC(v)?1:0),incitta:st.incitta+(v!==b&&isC(v)?1:0),citta:st.citta+w.filter(isC).length,prev:st,w};
       if(v===b){if(!fine||meglio(ns,fine,f))fine=ns;continue}
       const o=nx.get(v);if(!o||meglio(ns,o,f))nx.set(v,ns)}
     cur=nx}
   if(!fine)return null;
   const giorni=[];for(let s=fine;s.prev;s=s.prev)giorni.unshift({da:s.prev.v,a:s.v,w:s.w});
-  return{giorni,salti:fine.salti,notti:fine.notti}}
+  return{giorni,salti:fine.salti,notti:fine.notti,incitta:fine.incitta}}
 const ICACHE=new Map();
 function itinerario(punti,J,modo,extra){const key=JSON.stringify([punti,J,modo,extra]);if(ICACHE.has(key))return ICACHE.get(key);
-  let r={tratte:[],giorni:0,salti:0,notti:0,citta:new Set(),errore:null};
+  let r={tratte:[],giorni:0,salti:0,notti:0,incitta:0,citta:new Set(),errore:null};
   for(let i=0;i+1<punti.length;i++){const t=tratta(punti[i],punti[i+1],J,modo,extra);
     if(!t){r.errore=i;break}
-    r.tratte.push(t);r.giorni+=t.giorni.length;r.salti+=t.salti;r.notti+=t.notti;
+    r.tratte.push(t);r.giorni+=t.giorni.length;r.salti+=t.salti;r.notti+=t.notti;r.incitta+=t.incitta;
     if(isC(punti[i]))r.citta.add(String(punti[i]));for(const d of t.giorni)for(const n of d.w)if(isC(n))r.citta.add(n)}
   if(ICACHE.size>60)ICACHE.clear();ICACHE.set(key,r);return r}
 
@@ -527,8 +535,8 @@ let ESE=[],ESEID=new Set(),puoCaricare=false,eseNodo=null,eseFiltro='tutti',eseQ
 const CAPITALI={"Comté de Provence":"288","Duché d'Alençon":"434","Graafschap Holland":"1357","Duché d'Anjou":"157","Cúige Chonnacht":"1415","Comté d'Artois":"6","Comté d'Armagnac et de Comminges":"1100","Grafschaft von Augsburg":"544","Markgrafschaft von Baden":"457","Karesi Sancağı":"961","Principado de Cataluña":"591","Duché de Gascogne":"1074","Duché du Berry":"105","Duché de Guyenne":"767","Devon":"465","Markrabství Moravské":"1274","Comté de Flandres":"121","Reino de Castilla":"1361","Provincia di Terra di Lavoro":"1153","Kraljestvo Celje":"2151","Duché de Savoie":"266","Laighean":"1317","Duché du Bourbonnais-Auvergne":"135","Condado de Coimbra":"892","An Mumhain":"1054","Duché de Bourgogne":"64","Franche-Comté":"225","Kraljevina Hrvatska":"1362","Edirne Sancağı":"824","Magyar Királyság":"1018","Repubblica fiorentina":"1140","Schweizerische Eidgenossenschaft":"556","Kungadömet Sverige":"1407","Bursa Sancağı":"1249","Repubblica di Genova":"931","County of Glasgow":"1045","Herzogtum Steiermark":"1183","Sussex":"218","Kongeriget Danmark":"622","Westmorland":"710","Księstwo krakowskie":"1024","Provincia degli Abruzzi":"1198","Comté du Maine":"424","Principata e Kastriotit":"1314","Comté du Limousin et de La Marche":"199","Condado de Lisboa":"1158","Duché du Lyonnais-Dauphiné":"242","Fürstentum Mainz":"996","Ducato di Milano":"671","Ducato di Modena":"857","Comté du Languedoc":"311","Herzogtum von Bayern":"618","Duché de Lorraine":"516","Новгородская республика":"1013","Burggrafschaft von Nürnberg":"1009","Duché d'Orléans":"385","Comté de Béarn":"1085","Comté du Périgord":"344","Comté du Poitou":"168","Condado do Porto":"868","Księstwo wielkopolskie":"683","Suomen herttuakunta":"1405","Duché de Champagne":"20","Duché de Bretagne":"90","Comté de Rouergue":"1123","Duché de Normandie":"44","Ελλάδα":"666","Repubblica di Siena":"1232","Краљевина Србија":"1216","Grafschaft von Württemberg":"469","Principat de Valahia":"1039","Comté de Toulouse":"1110","Duché de Touraine":"147","Reino de Valencia":"808","България":"1354","Serenissima Repubblica di Venezia":"1335","Księstwo mazowieckie":"731","Erzherzogtum von Österreich":"698","County of Galloway":"760","Mercia":"487","Reino de Aragón":"535","Kraljevina Bosna":"1393","Reino de Portugal":"1158"};
 let rottaDis=null;
 let units=[],tuttiU=[],AUT={},vista='mia',mioId=null,peds=[],sel=null,mode=null,route={a:null,b:null,soste:[]},curNode=null,tab='units',db=null,puoPed=false,ioAdmin=false,vedeTutti=false,GC={},ultimoCambio='';
-let VIAGGIO={j:2,modo:'veloce',extra:2};
-try{const v=JSON.parse(localStorage.getItem('tattica_viaggio')||'{}');if(v.j==2||v.j==3)VIAGGIO.j=+v.j;if(v.modo==='veloce'||v.modo==='citta')VIAGGIO.modo=v.modo;if(+v.extra>=0&&+v.extra<=5)VIAGGIO.extra=Math.floor(+v.extra)}catch(e){}
+let VIAGGIO={j:2,modo:'veloce',extra:2,notte:'libera'};
+try{const v=JSON.parse(localStorage.getItem('tattica_viaggio')||'{}');if(v.j==2||v.j==3)VIAGGIO.j=+v.j;if(v.modo==='veloce'||v.modo==='citta')VIAGGIO.modo=v.modo;if(v.notte==='fuori')VIAGGIO.notte='fuori';if(+v.extra>=0&&+v.extra<=5)VIAGGIO.extra=Math.floor(+v.extra)}catch(e){}
 try{const r=JSON.parse(localStorage.getItem('tattica_itin')||'null');if(r&&typeof r==='object')route={a:P[r.a]?String(r.a):null,b:P[r.b]?String(r.b):null,soste:(Array.isArray(r.soste)?r.soste:[]).filter(x=>x&&P[x.id]).map(x=>({id:String(x.id),g:Math.max(0,Math.min(30,Math.floor(+x.g)||0))}))}}catch(e){}
 const uid=()=>(Date.now().toString(36)+Math.random().toString(36).slice(2,8)).replace(/[^a-z0-9]/g,'');
 function jumps(u){return +u.salti||(u.tipo==='Personaggio'?(u.abbo?3:2):2)}
@@ -671,18 +679,35 @@ function nodeClick(id){if(rottaDis)return;drawCdp(id);
 map.on('click',e=>{if(rottaDis||!mode)return;const [k,v]=mode.split(':');if(k!=='pos'&&k!=='dest')return;const u=units.find(x=>x.id===v);if(!u||!isLibera(u))return;
   const q=cella(e.latlng);if(!dentroG(q.x,q.y)||!mettiU(u,k,null,[q.x,q.y]))return;mode=null;setHint('');save(u);sel=u.id;showRange(u);drawUnits();setTab('units')});
 const puntiItin=()=>route.a&&route.b?[route.a,...route.soste.map(x=>x.id),route.b]:null;
-const calcItin=(modo)=>{const pts=puntiItin();return pts?itinerario(pts,VIAGGIO.j,modo||VIAGGIO.modo,VIAGGIO.extra):null};
+const nottiFuori=()=>VIAGGIO.modo==='veloce'&&VIAGGIO.notte==='fuori';
+const calcItin=(modo)=>{const pts=puntiItin();return pts?itinerario(pts,VIAGGIO.j,modo||(nottiFuori()?'fuori':VIAGGIO.modo),VIAGGIO.extra):null};
 function salvaItin(){try{localStorage.setItem('tattica_itin',JSON.stringify(route));localStorage.setItem('tattica_viaggio',JSON.stringify(VIAGGIO))}catch(e){}}
+/* percorso interattivo: i segni delle notti e delle soste si trascinano su un altro nodo.
+   Una notte spostata diventa una sosta fissa (0 giorni fermi) in quel punto del viaggio: il resto si ricalcola */
+function nodoVicino(latlng,max){const q=map.latLngToContainerPoint(latlng);let m=null,dm=max;for(const id in P){const d=q.distanceTo(map.latLngToContainerPoint(ll(id)));if(d<dm){dm=d;m=id}}return m}
+function segnoViaggio(id,html,z,titolo,sposta){
+  const m=L.marker(ll(id),{zIndexOffset:z,draggable:true,autoPan:true,title:titolo,icon:L.divIcon({className:'presa',html,iconSize:[0,0]})}).addTo(gX);let meta=null;
+  m.on('click',()=>nodeClick(id));
+  m.on('drag',e=>{const n=nodoVicino(e.target.getLatLng(),45);if(meta)gX.removeLayer(meta);meta=n?L.circleMarker(ll(n),{radius:14,color:'#ffd76a',weight:4,fill:false,interactive:false}).addTo(gX).bindTooltip(esc(label(n)),{permanent:true,direction:'top',offset:[0,-14],className:'nt'}):null});
+  m.on('dragend',e=>{const n=nodoVicino(e.target.getLatLng(),45);let t='';
+    if(n&&n!==String(id))t=sposta(n)||'';
+    salvaItin();setTab('route');const x=document.getElementById('itM');if(x&&(t||!n))x.textContent=t||'Nessun nodo lì vicino: la sosta resta dov’era.'})}
+/* i = posizione nell'elenco delle soste; nuova = la notte non era ancora una sosta fissa */
+function spostaSosta(i,n,nuova){const pts=puntiItin(),pr=pts[i],do_=pts[nuova?i+1:i+2];
+  if(n===String(pr)||n===String(do_))return 'Lì il viaggio si ferma già: scegli un altro nodo.';
+  if(!(n in bfs(pr).d))return 'Quel nodo non è raggiungibile via terra.';
+  if(nuova)route.soste.splice(i,0,{id:n,g:0});else route.soste[i].id=n}
 function drawRoute(){
   gX.clearLayers();const pts=puntiItin(),r=calcItin();
   if(r){const linea=[pts[0]];let g=0;
     r.tratte.forEach((t,i)=>{t.giorni.forEach((d,k)=>{linea.push(...d.w);g++;
-        if(k<t.giorni.length-1)L.marker(ll(d.a),{zIndexOffset:800,interactive:false,icon:L.divIcon({className:'',html:'<div class="notte'+(isC(d.a)?'':' fuori')+'" title="Notte del giorno '+g+'">'+g+'</div>',iconSize:[0,0]})}).addTo(gX)});
+        if(k<t.giorni.length-1)segnoViaggio(d.a,'<div class="notte'+(isC(d.a)===nottiFuori()?' fuori':'')+'">'+g+'</div>',800,'Notte del giorno '+g+' (trascina per spostarla)',n=>spostaSosta(i,n,true))});
       if(route.soste[i])g+=+route.soste[i].g||0});
     /* percorso pianificato in nero, con un leggero bordo chiaro per vederlo anche sulle zone scure */
     if(linea.length>1){L.polyline(linea.map(ll),{color:'#fff8e6',weight:8,opacity:.55,interactive:false}).addTo(gX);L.polyline(linea.map(ll),{color:'#000000',weight:4.5,opacity:.95,interactive:false}).addTo(gX)}}
   const anello=(id,col,txt)=>{L.circleMarker(ll(id),{radius:12,color:col,weight:3,fill:false,interactive:false}).addTo(gX);if(txt)L.marker(ll(id),{zIndexOffset:850,interactive:false,icon:L.divIcon({className:'',html:'<div class="notte" style="background:'+col+';transform:translate(6px,-26px)">'+txt+'</div>',iconSize:[0,0]})}).addTo(gX)};
-  if(route.a)anello(route.a,'#5fc27a');route.soste.forEach((x,i)=>anello(x.id,'#c77dff','S'+(i+1)));if(route.b)anello(route.b,'#e0503f');
+  if(route.a)anello(route.a,'#5fc27a');route.soste.forEach((x,i)=>{anello(x.id,'#c77dff');const h='<div class="notte" style="background:#c77dff;transform:translate(6px,-26px)">S'+(i+1)+'</div>',tt='Sosta '+(i+1)+' (trascina per spostarla)';
+    if(r)segnoViaggio(x.id,h,850,tt,n=>spostaSosta(i,n,false));else L.marker(ll(x.id),{zIndexOffset:850,interactive:false,icon:L.divIcon({className:'',html:h,iconSize:[0,0]})}).addTo(gX)});if(route.b)anello(route.b,'#e0503f');
 }
 
 /* pannelli */
@@ -882,6 +907,7 @@ function render(){
     let h='<p class="muted">Ogni strada tra due nodi vale un salto. Ogni giorno si fanno al massimo 2 o 3 salti e si passa la notte dove ci si ferma: meglio in una città che sulla strada.</p>'+
       '<div class="row" style="margin-top:8px"><span class="muted" style="width:90px">Salti al giorno</span>'+seg('j',VIAGGIO.j,[[2,'2 nodi'],[3,'3 nodi']])+'</div>'+
       '<div class="row" style="margin-top:6px"><span class="muted" style="width:90px">Percorso</span>'+seg('m',VIAGGIO.modo,[['veloce','Più veloce'],['citta','Più città']])+'</div>'+
+      (VIAGGIO.modo==='veloce'?'<div class="row" style="margin-top:6px"><span class="muted" style="width:90px">Notti</span>'+seg('n',VIAGGIO.notte,[['libera','Dove capita'],['fuori','Mai in città']])+'</div>'+(nottiFuori()?'<p class="muted" style="margin:4px 0 0">Le città si possono attraversare, ma la notte si passa sempre su un nodo fuori, anche a costo di qualche giorno in più. Restano le soste che scegli tu.</p>':''):'')+
       (VIAGGIO.modo==='citta'?'<div class="row" style="margin-top:6px"><span class="muted" style="width:90px">Giorni in più</span><select id="itX" style="background:#140e05;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:4px 6px" aria-label="Giorni in più accettati per ogni tratta">'+[0,1,2,3,4,5].map(n=>'<option value="'+n+'"'+(n===VIAGGIO.extra?' selected':'')+'>'+(n?'fino a '+n+' per tratta':'nessuno')+'</option>').join('')+'</select></div><p class="muted" style="margin:4px 0 0">Cerca di passare ogni notte in una città e di toccarne il più possibile, accettando qualche giorno in più.</p>':'')+
       '<div class="tappe">'+riga('A','#5fc27a','a',route.a,'a:')+
       route.soste.map((x,i)=>riga('S'+(i+1),'#c77dff','s'+i,x.id,'s:'+i,'<label class="gs" title="Giorni fermi alla sosta"><input type="number" min="0" max="30" data-sg="'+i+'" value="'+(+x.g||0)+'" aria-label="Giorni fermi alla sosta '+(i+1)+'">g</label><button type="button" class="btn sm" data-su="'+i+'" title="Sposta su"'+(i?'':' disabled')+'>↑</button><button type="button" class="btn sm" data-sx="'+i+'" title="Togli la sosta">✕</button>')).join('')+
@@ -889,16 +915,17 @@ function render(){
       riga('B','#e0503f','b',route.b,'b:')+'</div>'+
       '<div class="row" style="margin-top:8px"><button class="btn sm" id="pinv">⇅ Inverti</button><button class="btn sm" id="pr">Azzera</button><span class="muted" id="itM"></span></div>';
     const pts=puntiItin();
-    if(pts){const r=calcItin();
+    if(pts){const r=calcItin();h+='<p class="muted" style="margin-top:8px">✋ Sulla mappa trascina il numero di una notte, o una sosta S, su un altro nodo per cambiare dove ci si ferma. Per annullare premi ✕ accanto alla sosta.</p>';
       if(r.errore!=null)h+='<p class="empty" style="margin-top:12px">Non c’è una strada di terra tra '+esc(label(pts[r.errore]))+' e '+esc(label(pts[r.errore+1]))+': sono su reti separate, per esempio un’isola.</p>';
       else{const fermi=route.soste.reduce((a,x)=>a+(+x.g||0),0),tot=r.giorni+fermi;
-        h+='<div class="g2" style="margin-top:14px"><div><div class="big">'+tot+'</div><div class="muted">giorni'+(fermi?' ('+r.giorni+' di viaggio + '+fermi+' di sosta)':'')+'</div></div><div><div class="big">'+r.salti+'</div><div class="muted">salti</div></div><div><div class="big" style="color:'+(r.notti?'#ff8f7f':'var(--gold)')+'">'+r.notti+'</div><div class="muted">notti fuori città</div></div><div><div class="big">'+r.citta.size+'</div><div class="muted">città toccate</div></div></div>';
+        h+='<div class="g2" style="margin-top:14px"><div><div class="big">'+tot+'</div><div class="muted">giorni'+(fermi?' ('+r.giorni+' di viaggio + '+fermi+' di sosta)':'')+'</div></div><div><div class="big">'+r.salti+'</div><div class="muted">salti</div></div><div><div class="big" style="color:'+(r.notti&&!nottiFuori()?'#ff8f7f':'var(--gold)')+'">'+r.notti+'</div><div class="muted">notti fuori città</div></div><div><div class="big">'+r.citta.size+'</div><div class="muted">città toccate</div></div></div>';
         const v=calcItin('veloce'),c=calcItin('citta');
         if(v.errore==null&&c.errore==null&&(v.giorni!==c.giorni||v.notti!==c.notti||v.citta.size!==c.citta.size))
           h+='<p class="muted" style="margin-top:10px">Confronto: più veloce '+v.giorni+' g, '+v.notti+' notti fuori, '+v.citta.size+' città · più città '+c.giorni+' g, '+c.notti+' notti fuori, '+c.citta.size+' città'+(VIAGGIO.modo==='citta'?'':' (con fino a '+VIAGGIO.extra+' giorni in più per tratta)')+'</p>';
+        if(nottiFuori()&&r.incitta)h+='<p class="empty" style="margin-top:10px">⚠ Su questa strada non si può evitare ogni notte in città: guarda quelle in rosso.</p>';
         h+='<p class="muted" style="margin-top:12px">Giorno per giorno</p><div class="stop"><span class="d">Via</span><span>'+esc(label(pts[0]))+'</span></div>';let g=0;
         r.tratte.forEach((t,i)=>{t.giorni.forEach((d,k)=>{g++;const ult=k===t.giorni.length-1,sosta=ult&&i<route.soste.length,fin=ult&&!sosta;
-            h+='<div class="stop"><span class="d">G'+g+'</span><span>'+d.w.map(breve).join(' › ')+'<br><span class="muted">'+(fin?'🏁 Arrivo':sosta?'⛺ Sosta '+(i+1)+(+route.soste[i].g?' · fermi '+route.soste[i].g+' g':''):isC(d.a)?'Notte in città':'<span style="color:#ff8f7f">⚠ Notte sulla strada</span>')+' · '+d.w.length+' salt'+(d.w.length===1?'o':'i')+'</span></span></div>'});
+            h+='<div class="stop"><span class="d">G'+g+'</span><span>'+d.w.map(breve).join(' › ')+'<br><span class="muted">'+(fin?'🏁 Arrivo':sosta?'⛺ Sosta '+(i+1)+(+route.soste[i].g?' · fermi '+route.soste[i].g+' g':''):nottiFuori()?(isC(d.a)?'<span style="color:#ff8f7f">⚠ Notte in città</span>':'Notte sulla strada'):isC(d.a)?'Notte in città':'<span style="color:#ff8f7f">⚠ Notte sulla strada</span>')+' · '+d.w.length+' salt'+(d.w.length===1?'o':'i')+'</span></span></div>'});
           if(i<route.soste.length&&+route.soste[i].g){const n=+route.soste[i].g;h+='<div class="stop"><span class="d">G'+(g+1)+(n>1?'–'+(g+n):'')+'</span><span class="muted">Fermi a '+esc(label(route.soste[i].id))+'</span></div>';g+=n}})}}
     else h+='<p class="empty" style="margin-top:12px">Scegli partenza e arrivo: scrivi il nome di una città o il numero di un nodo, oppure premi 📍 e tocca la mappa. Puoi aggiungere quante soste vuoi, anche dalla scheda Luogo.</p>';
     pane.innerHTML=h;drawRoute();
@@ -906,6 +933,7 @@ function render(){
     const cambia=()=>{salvaItin();render()};
     pane.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{VIAGGIO.j=+b.dataset.j;cambia()});
     pane.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{VIAGGIO.modo=b.dataset.m;cambia()});
+    pane.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{VIAGGIO.notte=b.dataset.n;cambia()});
     const ix=document.getElementById('itX');if(ix)ix.onchange=()=>{VIAGGIO.extra=+ix.value;cambia()};
     pane.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{mode=b.dataset.pick;const k=mode[0];setHint(k==='a'?'Tocca il nodo di partenza':k==='b'?'Tocca il nodo di arrivo':'Tocca il nodo della sosta')});
     pane.querySelectorAll('[data-p]').forEach(el=>el.onchange=()=>{const k=el.dataset.p,v=el.value.trim();
