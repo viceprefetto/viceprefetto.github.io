@@ -45,7 +45,7 @@ aside{background:var(--panel);border-left:1px solid var(--line);display:flex;fle
 .leaflet-tooltip.nt{background:rgba(31,22,10,.96);color:var(--ink);border:1px solid var(--gold);border-radius:6px;font:600 11px 'Source Sans 3',sans-serif;padding:2px 6px;box-shadow:0 3px 8px rgba(0,0,0,.5)}
 .leaflet-tooltip.nt::before{border-top-color:var(--gold)}
 .avvG{background:var(--panel2);border:1px solid var(--gold);border-radius:8px;padding:8px 10px;margin:0 0 8px}
-.tabs .tutta{grid-column:1/-1}
+.tabs .ultime{grid-column:1/-1;display:flex;gap:4px}.tabs .ultime button{flex:1 1 auto;min-width:0;padding:0 4px;font-size:13.5px;text-overflow:ellipsis}
 .tabs button[aria-selected=true]{background:var(--panel2);border-color:var(--line);color:var(--ink)}
 .body{overflow:auto;padding:12px 14px 24px;flex:1}
 .btn{background:var(--panel2);border:1px solid var(--line);border-radius:8px;min-height:40px;padding:0 12px;cursor:pointer;font-weight:600}
@@ -227,6 +227,7 @@ aside{background:var(--panel);border-left:1px solid var(--line);display:flex;fle
  .leaflet-control-zoom a{width:28px!important;height:28px!important;line-height:28px!important}
  .app{grid-template-rows:minmax(0,1fr) 40vh}
  .head{padding:6px 10px 4px}.head h1{font-size:15px}.head p{font-size:11px;margin-top:1px}.head .btn.sm{min-height:28px;font-size:11px;padding:0 8px}
+ .tabs .ultime{display:contents}.tabs .ultime button{flex:none;font-size:12px;padding:0 9px}
  .tabs{display:flex;overflow-x:auto;gap:3px;padding:4px 6px;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}
  .tabs button{flex:none;min-height:30px;font-size:12px;padding:0 9px}
  .body{padding:8px 10px 16px}
@@ -237,7 +238,7 @@ aside{background:var(--panel);border-left:1px solid var(--line);display:flex;fle
  .top{overflow:visible}
  .leaflet-control-attribution{font-size:9px}
 }
-html.mob .app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 46vh}html.mob aside{border-left:0;border-top:1px solid var(--line)}html.mob .top{left:48px;top:6px;right:6px;max-width:none;flex-wrap:nowrap;overflow-x:auto;gap:5px;scrollbar-width:none}html.mob .top::-webkit-scrollbar{display:none}html.mob .chip{flex:none;min-height:30px;padding:0 8px;gap:8px;border-radius:8px}html.mob .chip label{font-size:12px;gap:4px}html.mob .chip input[type=checkbox]{width:13px;height:13px}html.mob .chip input[type=search]{width:96px;font-size:14px}html.mob .leaflet-control-zoom a{width:28px!important;height:28px!important;line-height:28px!important}html.mob .app{grid-template-rows:minmax(0,1fr) 40vh}html.mob .head{padding:6px 10px 4px}html.mob .head h1{font-size:15px}html.mob .head p{font-size:11px;margin-top:1px}html.mob .head .btn.sm{min-height:28px;font-size:11px;padding:0 8px}html.mob .tabs{display:flex;overflow-x:auto;gap:3px;padding:4px 6px;scrollbar-width:none}html.mob .tabs::-webkit-scrollbar{display:none}html.mob .tabs button{flex:none;min-height:30px;font-size:12px;padding:0 9px}html.mob .body{padding:8px 10px 16px}html.mob .app.chiuso{grid-template-rows:minmax(0,1fr) 0}html.mob #liv{display:flex}html.mob .top .chip.livelli{display:none;position:fixed;left:48px;right:6px;top:44px;flex-wrap:wrap;padding:8px;gap:10px 14px}html.mob .top.aperto .chip.livelli{display:flex}html.mob .top{overflow:visible}html.mob .leaflet-control-attribution{font-size:9px}
+html.mob .app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 46vh}html.mob aside{border-left:0;border-top:1px solid var(--line)}html.mob .top{left:48px;top:6px;right:6px;max-width:none;flex-wrap:nowrap;overflow-x:auto;gap:5px;scrollbar-width:none}html.mob .top::-webkit-scrollbar{display:none}html.mob .chip{flex:none;min-height:30px;padding:0 8px;gap:8px;border-radius:8px}html.mob .chip label{font-size:12px;gap:4px}html.mob .chip input[type=checkbox]{width:13px;height:13px}html.mob .chip input[type=search]{width:96px;font-size:14px}html.mob .leaflet-control-zoom a{width:28px!important;height:28px!important;line-height:28px!important}html.mob .app{grid-template-rows:minmax(0,1fr) 40vh}html.mob .head{padding:6px 10px 4px}html.mob .head h1{font-size:15px}html.mob .head p{font-size:11px;margin-top:1px}html.mob .head .btn.sm{min-height:28px;font-size:11px;padding:0 8px}html.mob .tabs .ultime{display:contents}html.mob .tabs .ultime button{flex:none;font-size:12px;padding:0 9px}html.mob .tabs{display:flex;overflow-x:auto;gap:3px;padding:4px 6px;scrollbar-width:none}html.mob .tabs::-webkit-scrollbar{display:none}html.mob .tabs button{flex:none;min-height:30px;font-size:12px;padding:0 9px}html.mob .body{padding:8px 10px 16px}html.mob .app.chiuso{grid-template-rows:minmax(0,1fr) 0}html.mob #liv{display:flex}html.mob .top .chip.livelli{display:none;position:fixed;left:48px;right:6px;top:44px;flex-wrap:wrap;padding:8px;gap:10px 14px}html.mob .top.aperto .chip.livelli{display:flex}html.mob .top{overflow:visible}html.mob .leaflet-control-attribution{font-size:9px}
 html.mob .top,html.mob aside,html.mob .maniglia,html.mob .leaflet-control-zoom,html.mob .leaflet-tooltip{zoom:var(--uiz,1)}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -289,9 +290,11 @@ html.mob .top,html.mob aside,html.mob .maniglia,html.mob .leaflet-control-zoom,h
     <button role="tab" data-t="data" aria-selected="false">Dati</button>
     <button role="tab" data-t="pop" aria-selected="false">Popolazione</button>
     <button role="tab" data-t="rotte" aria-selected="false">Rotte</button>
-    <button role="tab" data-t="mappe" aria-selected="false" class="tutta" id="tabMappe">👥 Mappe condivise</button>
-    <button role="tab" data-t="note" aria-selected="false" class="tutta">📝 Blocco note</button>
-    <button role="tab" data-t="acc" aria-selected="false" id="tabAcc" class="tutta nascosto">🔑 Accessi</button>
+    <div class="ultime" role="presentation">
+    <button role="tab" data-t="mappe" aria-selected="false" id="tabMappe">👥 Mappe condivise</button>
+    <button role="tab" data-t="note" aria-selected="false">📝 Blocco note</button>
+    <button role="tab" data-t="acc" aria-selected="false" id="tabAcc" class="nascosto">🔑 Accessi</button>
+    </div>
   </div>
   <div class="body" id="pane"></div>
 </aside>
