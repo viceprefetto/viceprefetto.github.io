@@ -245,7 +245,7 @@ html.mob .top,html.mob aside,html.mob .maniglia,html.mob .leaflet-control-zoom,h
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/sessione.js?v=3"></script>
 <script src="/blacklist.js?v=1"></script>
-<script src="/lingua.js?v=15"></script>
+<script src="/lingua.js?v=16"></script>
 <script src="/condividi.js?v=2"></script>
 <script>try{var mq=matchMedia('(pointer:coarse)').matches,sw=Math.min(screen.width,screen.height);if(mq&&sw<820){var d=document.documentElement;d.classList.add('mob');var k=innerWidth/sw;if(k>1.3)d.style.setProperty('--uiz',Math.min(k,3).toFixed(2))}}catch(e){}</script>
 </head>
@@ -1486,13 +1486,14 @@ function impHtml(){
    '<div class="row" style="margin-top:8px"><label class="btn pri" style="display:inline-flex;align-items:center;cursor:pointer">📂 Scegli il file CSV<input type="file" id="impF" accept=".csv,.txt,text/csv,text/plain" style="display:none"></label></div>'+
    '<div class="f" style="margin-top:8px"><textarea id="impT" rows="3" placeholder="Oppure incolla qui l’elenco copiato dal segnalibro" aria-label="Elenco eserciti copiato dal gioco"></textarea></div><div class="row" style="margin-top:6px"><button class="btn sm" id="impL">Leggi il testo incollato</button><span class="muted" id="impM"></span></div>';
   if(IMP){const nuovi=IMP.righe.filter(r=>!r.gia).length;
-    h+='<p class="muted" style="margin-top:10px">'+IMP.righe.length+' eserciti ('+nuovi+' nuovi, '+(IMP.righe.length-nuovi)+' già nell’elenco), '+IMP.scartate+' righe scartate perché non sono eserciti. Togli la spunta a quelli che non vuoi caricare.</p><div class="ul">'+
+    h+='<div id="impC" style="margin-top:12px;padding:10px;border:1px solid var(--gold);border-radius:10px;background:var(--panel2)"><b>⚠️ Non è ancora caricato: premi «Carica nell’elenco» per confermare.</b><div class="row" style="margin-top:8px"><button class="btn pri" id="impOk">Carica nell’elenco</button><button class="btn" id="impNo">Annulla</button></div><p class="muted" id="impE" role="status" style="margin:6px 0 0"></p></div>'+
+    '<p class="muted" style="margin-top:10px">'+IMP.righe.length+' eserciti ('+nuovi+' nuovi, '+(IMP.righe.length-nuovi)+' già nell’elenco), '+IMP.scartate+' righe scartate perché non sono eserciti. Togli la spunta a quelli che non vuoi caricare.</p><div class="ul" style="max-height:45vh;overflow:auto">'+
     IMP.righe.map((r,i)=>'<label class="ui" style="cursor:pointer;display:flex;gap:8px;align-items:flex-start"><input type="checkbox" data-ii="'+i+'"'+(r.ok?' checked':'')+' style="margin-top:3px"><span><b>'+esc(r.nome)+'</b> <span class="tag">'+(r.gia?'già nell’elenco':'nuovo')+'</span><br><span class="muted">'+esc(r.comandante)+(r.zona?' · '+esc(r.zona):'')+'</span></span></label>').join('')+
-    '</div><div class="row" style="margin-top:10px"><button class="btn pri" id="impOk">Carica nell’elenco</button><button class="btn" id="impNo">Annulla</button></div>'}
+    '</div>'}
   return h+'</div>'}
 function posDaTesto(v){v=String(v||'').trim();if(!v)return null;const n=/^(?:nodo\s*)?(\d+)/i.exec(v);if(n&&P[n[1]])return n[1];const k=chiave(v);return perChiave[k]||(NOMI_CITTA.find(([c])=>c.startsWith(k))||[])[1]||null}
 function bindImp(){
-  const leggi=txt=>{const e=preparaImp(txt);if(e){IMP=null;render();document.getElementById('impM').textContent='⚠️ '+e}else render()};
+  const leggi=txt=>{const e=preparaImp(txt);if(e){IMP=null;render();document.getElementById('impM').textContent='⚠️ '+e}else{render();document.getElementById('impC').scrollIntoView({block:'center'})}};
   document.getElementById('impF').onchange=async e=>{const f=e.target.files[0];if(f)leggi(await f.text())};
   document.getElementById('impL').onclick=()=>leggi(document.getElementById('impT').value);
   if(!IMP)return;
@@ -1501,8 +1502,8 @@ function bindImp(){
   document.getElementById('impOk').onclick=async()=>{const sc=IMP.righe.filter(r=>r.ok).map(r=>({id:r.id,testo:r.testo,nome:r.nome,comandante:r.comandante,zona:r.zona||''}));
     const b=document.getElementById('impOk');b.disabled=true;b.textContent='Caricamento…';
     const {data,error}=await db.rpc('tattica_importa_eserciti',{p_righe:sc});
-    if(error){b.disabled=false;b.textContent='Carica nell’elenco';document.getElementById('impM').textContent='⚠️ Caricamento non riuscito: '+error.message;return}
-    IMP=null;await caricaEserciti();await caricaUltimi();render();document.getElementById('impM').textContent='✅ '+data+' eserciti caricati nell’elenco comune.'}}
+    if(error){b.disabled=false;b.textContent='Carica nell’elenco';document.getElementById('impE').textContent='⚠️ Caricamento non riuscito: '+error.message;return}
+    IMP=null;await caricaEserciti();await caricaUltimi();render();const m=document.getElementById('impM');m.textContent='✅ '+data+' eserciti caricati nell’elenco comune.';pane.scrollTop=0;m.scrollIntoView({block:'nearest'})}}
 /* ── ACCESSI: solo amministratore. Elenco della mappa tattica, separato dai permessi del pannello ── */
 let ACC=[],accMsg='',canale=null,canMsg='';
 async function caricaCanale(){const {data,error}=await db.rpc('tatt_webhook_impostato');if(!error){canale=!!data;if(tab==='acc'&&(!document.activeElement||!pane.contains(document.activeElement)))render()}}
