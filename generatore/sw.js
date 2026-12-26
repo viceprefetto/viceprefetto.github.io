@@ -1,4 +1,4 @@
-const CACHE_NAME = 'vice-prefetto-generator-v20';
+const CACHE_NAME = 'vice-prefetto-generator-v21';
 const APP_SHELL = [
   '/generatore/',
   '/generatore/manifest.webmanifest',

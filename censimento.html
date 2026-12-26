@@ -286,8 +286,8 @@ function rigaForum(l){let c=l.split(/\t+| {2,}/).map(x=>x.trim());
 const trovaCitta=(nome,prov)=>{const k=chiave(nome);if(!k)return{nodo:'',dubbi:[]};const c=TUTTE.filter(id=>chiave(G.t[id][0])===(k==='mantova'?'mantua':k)),pc=c.filter(id=>chiave(provDi(id))===chiave(prov));return{nodo:pc.length===1?pc[0]:c.length===1?c[0]:'',dubbi:c}};
 function leggiForum(t){const B=[];let cur=null,fuori=false;
   for(let l of t.split('\n')){l=l.replace(/\u00a0/g,' ').replace(/\[\/?[a-z*]+(=[^\]]*)?\]/gi,'').trim();if(!l)continue;
-    if(/^nome\s+mestiere/i.test(l))continue;
-    const nr=/^numero di risultati\s*:?\s*(\d+)/i.exec(l);if(nr){if(!cur||cur.ab.length){cur={nome:'',ab:[]};B.push(cur)}cur.attesi=+nr[1];fuori=false;continue}
+    if(/^nome\s+mestiere/i.test(l)||/^censimento$/i.test(l))continue;
+    const nr=/^(?:numero di risultati|residenti)\s*:?\s*(\d+)/i.exec(l);if(nr){if(!cur||cur.ab.length){cur={nome:'',ab:[]};B.push(cur)}cur.attesi=+nr[1];fuori=false;continue}
     if(/^trasferiment/i.test(l)){fuori=true;continue}
     const r=!fuori&&rigaForum(l);if(r){if(!cur){cur={nome:'',ab:[]};B.push(cur)}cur.ab.push(r);continue}
     /* una riga che non è un abitante è il nome della città che segue */

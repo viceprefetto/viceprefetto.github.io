@@ -663,7 +663,7 @@ function tipoPagina(testo) {
 const CAMPO_CENS = '(?:-|terreno non dissodato|coltura di grano|coltura di mais|orto|allevamento di (?:mucche|pecore|maiali)|alveare)';
 const RIGA_CENS = new RegExp('^(\\S+)\\s+(.*?)\\s*(' + CAMPO_CENS + ')\\s+(' + CAMPO_CENS + ')\\s+(\\d+)$', 'i');
 function righeCensimento(testo) {
-  return String(testo || '').replace(/\r/g, '').replace(/\u00a0/g, ' ').split('\n').map(r => {
+  return String(testo || '').replace(/\r/g, '').replace(/\u00a0/g, ' ').replace(/\[\/?char\]/gi, '').split('\n').map(r => {
     const c = r.split('\t').map(x => x.trim());
     if (c.length >= 5 && c[0] && /^\d+$/.test(c[4])) return c.slice(0, 5).map(x => x || '-').concat(c[5] || '');
     const m = r.replace(/\s+/g, ' ').trim().match(RIGA_CENS);
@@ -1100,7 +1100,7 @@ async function genera() {
   if (testoCens) {
     const cens = righeCensimento(testoCens);
     bb += '\n[color=black][b]CENSIMENTO[/b][/color]\n[color=black]\n';
-    bb += cens.length ? 'Numero di risultati: ' + cens.length + '\nNome\tMestiere\tCampo 1\tCampo 2\tLivello\n' + cens.map(x => x.slice(0, 5).join('\t')).join('\n') + '\n' : testoCens + '\n';
+    bb += cens.length ? 'Residenti: ' + cens.length + '\nNome\tMestiere\tCampo 1\tCampo 2\tLivello\n' + cens.map(x => ['[char]' + x[0] + '[/char]'].concat(x.slice(1, 5)).join('\t')).join('\n') + '\n' : testoCens + '\n';
     bb += '[/color]\n';
   }
 
@@ -1196,7 +1196,7 @@ async function genera() {
 // ─── REGISTRO COMUNE (ricerca presenze tra le città) ─────────────────────────
 
 // versione di questo generatore: quando ne esce una nuova, le copie superate si bloccano da sole
-const VERSIONE_GENERATORE = 23;
+const VERSIONE_GENERATORE = 24;
 const PAGINA_DOWNLOAD = 'https://viceprefetto.github.io/generatore/';
 const REGISTRO_URL = 'https://blkvaapvnxdkrnvuveeo.supabase.co';
 const REGISTRO_KEY = 'sb_publishable_LqJsGDg0OwI-P9lKYgl2mw_Q-_tY591';
