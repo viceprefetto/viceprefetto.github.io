@@ -245,7 +245,7 @@ html.mob .top,html.mob aside,html.mob .maniglia,html.mob .leaflet-control-zoom,h
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/sessione.js?v=3"></script>
 <script src="/blacklist.js?v=1"></script>
-<script src="/lingua.js?v=16"></script>
+<script src="/lingua.js?v=17"></script>
 <script src="/condividi.js?v=2"></script>
 <script>try{var mq=matchMedia('(pointer:coarse)').matches,sw=Math.min(screen.width,screen.height);if(mq&&sw<820){var d=document.documentElement;d.classList.add('mob');var k=innerWidth/sw;if(k>1.3)d.style.setProperty('--uiz',Math.min(k,3).toFixed(2))}}catch(e){}</script>
 </head>
@@ -554,20 +554,24 @@ const idP=()=>(Date.now().toString(36)+Math.random().toString(36).slice(2,8)).re
 const attP=()=>LP.find(x=>x.id===ATT)||LP[0];
 const nomeP=p=>p.nome||'Percorso '+(LP.indexOf(p)+1);
 const chiaroP=c=>parseInt(c.slice(1,3),16)*.3+parseInt(c.slice(3,5),16)*.59+parseInt(c.slice(5,7),16)*.11>140;
-function pulisciLista(l){const o=[];for(const x of l.slice(0,MAX_P)){const q=pulisciPerc(x);if(o.some(y=>y.id===q.id))q.id=idP();o.push(q)}return o.length?o:[pulisciPerc({extra:2})]}
+function pulisciLista(l){const o=[];for(const x of l.slice(0,MAX_P)){const q=pulisciPerc(x);if(o.some(y=>y.id===q.id))q.id=idP();o.push(q)}if(!o.length)o.push(pulisciPerc({extra:2}));
+  /* il nome si fissa: se dipendesse dalla posizione, tolto il primo il secondo diventerebbe «Percorso 1» */
+  o.forEach((q,i)=>{if(!q.nome){const n='Percorso '+(i+1);q.nome=o.some(y=>y.nome===n)?nomeNuovo(o):n}});return o}
+const nomeNuovo=l=>'Percorso '+(Math.max(0,...l.map(x=>+((/^Percorso (\d+)$/.exec(x.nome)||[])[1]||0)))+1);
 function prendiP(p){route={a:p.a,b:p.b,soste:p.soste.map(x=>Object.assign({},x))};VIAGGIO={j:p.j,modo:p.modo,extra:p.extra,notte:p.notte};ULT=statoV()}
 function mettiP(altro){const i=LP.indexOf(attP());LP[i]=pulisciPerc(Object.assign({},LP[i],route,VIAGGIO,altro));if(gruppo())PERC=Object.assign({},LP[i],{_da:mioId,_q:new Date().toISOString()})}
 const datiLP=()=>Object.assign({},LP[0],{altri:LP.slice(1)});
 function salvaLP(){const g=gruppo();
   if(g){salvaCosa(g,'percorso','percorso',datiLP()).then(({error})=>sync(error?'⚠️ Percorso non salvato':'Percorso salvato per tutti'));return}
   try{localStorage.setItem('tattica_percorsi',JSON.stringify({att:ATT,lista:LP}));localStorage.setItem('tattica_itin',JSON.stringify(attP()));localStorage.setItem('tattica_viaggio',JSON.stringify(VIAGGIO))}catch(e){}}
-function vuotoG(){LP=[pulisciPerc({extra:2})];ATT=LP[0].id;prendiP(LP[0])}
+function vuotoG(){LP=pulisciLista([]);ATT=LP[0].id;prendiP(LP[0])}
 function apriP(id){ATT=id;mode=null;setHint('');scelta('');if(gruppo())PERC=PERC&&Object.assign({},attP(),{_da:PERC._da,_q:PERC._q});prendiP(attP())}
 function scegliP(id){if(id===ATT)return;apriP(id);if(!gruppo())salvaLP();render()}
 function nuovoP(d){if(!puoTutto()||LP.length>=MAX_P)return false;
-  const p=pulisciPerc(Object.assign({colore:COL_P.find(c=>!LP.some(x=>x.colore===c))||COL_P[0]},VIAGGIO,d,{id:idP()}));LP.push(p);apriP(p.id);mettiP();salvaLP();return true}
+  const p=pulisciPerc(Object.assign({colore:COL_P.find(c=>!LP.some(x=>x.colore===c))||COL_P[0]},VIAGGIO,d,{id:idP()}));if(!p.nome)p.nome=nomeNuovo(LP);LP.push(p);apriP(p.id);mettiP();salvaLP();return true}
 function eliminaP(){if(!puoTutto())return;const p=attP(),i=LP.indexOf(p);if((p.a||p.b||p.soste.length)&&!confirm('Eliminare il percorso «'+nomeP(p)+'»?'))return;
-  LP.splice(i,1);if(!LP.length)LP=[pulisciPerc({extra:2})];apriP(LP[Math.max(0,i-1)].id);mettiP();salvaLP();render()}
+  LP.splice(i,1);if(!LP.length)LP=pulisciLista([]);apriP(LP[Math.max(0,i-1)].id);mettiP();salvaLP();render();const x=document.getElementById('itM');if(x)x.textContent='Percorso eliminato.'}
+const soloVuoto=()=>{const p=attP();return LP.length===1&&!p.a&&!p.b&&!p.soste.length};
 const calcP=p=>p.a&&p.b?itinerario([p.a,...p.soste.map(x=>x.id),p.b],p.j,p.modo==='veloce'&&p.notte==='fuori'?'fuori':p.modo,p.extra):null;
 function lineaP(p){const x=calcP(p);if(!x||x.errore!=null)return null;const l=[p.a];for(const t of x.tratte)for(const d of t.giorni)l.push(...d.w);return l.length>1?l:null}
 const targaP=(p,l)=>L.marker(ll(l[0]),{zIndexOffset:700,interactive:false,icon:L.divIcon({className:'',html:'<div class="notte" translate="no" style="background:'+p.colore+';color:'+(chiaroP(p.colore)?'#1f160a':'#fff')+';transform:translate(10px,8px);width:max-content">'+esc(nomeP(p))+'</div>',iconSize:[0,0]})});
@@ -1044,7 +1048,7 @@ function render(){
     let h=(gruppo()?'<p class="avvG">👥 Percorso comune di <b translate="no">'+esc((mappaG()||{}).nome||'')+'</b>. '+(puoTutto()?'Le modifiche le vedono tutti.':'Puoi guardarlo; lo cambia solo chi può modificare tutto.')+'</p>':'')+
       '<div class="row" role="group" aria-label="I percorsi" style="margin-bottom:8px">'+LP.map(p=>'<button type="button" class="btn sm perc" data-lp="'+esc(p.id)+'" aria-pressed="'+(p.id===ATT)+'"><i style="background:'+p.colore+'"></i><span translate="no">'+esc(nomeP(p))+'</span></button>').join('')+
       '<button type="button" class="btn sm" id="pcA"'+(puoTutto()&&LP.length<MAX_P?'':' disabled')+'>➕ Nuovo percorso</button></div>'+
-      '<div class="tappa" style="margin-bottom:8px"><input type="color" id="pcC" value="'+attP().colore+'" title="Colore del percorso" aria-label="Colore del percorso" style="flex:none;width:44px;padding:3px"'+(puoTutto()?'':' disabled')+'><input id="pcN" maxlength="40" value="'+esc(attP().nome)+'" placeholder="Nome del percorso" aria-label="Nome del percorso" autocomplete="off"'+(puoTutto()?'':' disabled')+'><button type="button" class="btn sm" id="pcX" title="Elimina questo percorso" aria-label="Elimina questo percorso"'+(puoTutto()?'':' disabled')+'>🗑</button></div>'+
+      '<div class="tappa" style="margin-bottom:8px"><input type="color" id="pcC" value="'+attP().colore+'" title="Colore del percorso" aria-label="Colore del percorso" style="flex:none;width:44px;padding:3px"'+(puoTutto()?'':' disabled')+'><input id="pcN" maxlength="40" value="'+esc(attP().nome)+'" placeholder="Nome del percorso" aria-label="Nome del percorso" autocomplete="off"'+(puoTutto()?'':' disabled')+'><button type="button" class="btn sm" id="pcX" title="Elimina questo percorso" aria-label="Elimina questo percorso"'+(puoTutto()&&!soloVuoto()?'':' disabled')+'>🗑</button></div>'+
       (LP.length>1?'<div class="row" style="margin-bottom:8px"><button type="button" class="btn sm" id="pcV">'+(altriVia?'👁 Mostra gli altri percorsi':'🙈 Nascondi gli altri percorsi')+'</button></div>':'')+'<p class="muted">Ogni strada tra due nodi vale un salto. Ogni giorno si fanno al massimo 2 o 3 salti e si passa la notte dove ci si ferma: meglio in una città che sulla strada.</p>'+
       '<div class="row" style="margin-top:8px"><span class="muted" style="width:90px">Salti al giorno</span>'+seg('j',VIAGGIO.j,[[2,'2 nodi'],[3,'3 nodi']])+'</div>'+
       '<div class="row" style="margin-top:6px"><span class="muted" style="width:90px">Percorso</span>'+seg('m',VIAGGIO.modo,[['veloce','Più veloce'],['citta','Più città']])+'</div>'+
