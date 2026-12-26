@@ -1,6 +1,6 @@
 {
-  "version": 22,
+  "version": 23,
   "release_date": "2026-12-26",
-  "message": "Controllo residenti sotto la lista di oggi, rotellina che scorre sempre la pagina, parte iniziale più compatta.",
+  "message": "Il pulsante del censimento legge anche la pagina intera del municipio; i segnalibri stanno solo nella loro pagina.",
   "url": "https://viceprefetto.github.io/"
 }
