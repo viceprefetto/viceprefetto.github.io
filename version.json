@@ -1,6 +1,6 @@
 {
-  "version": 20,
-  "release_date": "2026-12-23",
-  "message": "Controllo dei residenti dal generatore: con il segnalibro nel gioco si ha la residenza esatta e il rapporto si crea da solo.",
+  "version": 21,
+  "release_date": "2026-12-26",
+  "message": "Nuova voce Censimento: compare nel rapporto subito dopo i non residenti.",
   "url": "https://viceprefetto.github.io/"
 }
