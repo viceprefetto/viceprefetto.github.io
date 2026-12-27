@@ -1,6 +1,6 @@
 {
-  "version": 24,
-  "release_date": "2026-12-26",
-  "message": "Censimento: nomi cliccabili e numero dei residenti.",
+  "version": 25,
+  "release_date": "2026-12-27",
+  "message": "Controllo residenti: basta il segnalibro nel gioco, il risultato compare da solo.",
   "url": "https://viceprefetto.github.io/"
 }

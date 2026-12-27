@@ -234,10 +234,9 @@
     <button type="button" class="solo-it btn-copy" id="btn-nonres" onclick="mostraNonResidenti()">🔎 Cerca non residenti</button>
     <div id="esito-nonres" aria-live="polite" style="display:none;margin-top:.7rem;padding:.6rem .8rem;border:1px dashed rgba(160,122,32,.6);border-radius:3px;background:rgba(255,255,255,.35);font-size:.92rem;line-height:1.5"></div>
     <div id="sez-residenti" style="margin-top:.6rem;padding-top:.6rem;border-top:1px solid rgba(160,122,32,.35)">
-      <p class="hint">Per la residenza esatta: legge nel gioco le schede di chi non è ancora noto. Se hai fretta puoi saltarlo: valgono le residenze già note.</p>
-      <p class="hint" style="margin-top:-.2rem">⚡ <a href="/segnalibri.html" target="_blank" rel="noopener" style="color:var(--red)">Serve il segnalibro «Controllo residenti RK»</a></p>
-      <button type="button" class="btn-copy" style="margin-top:0" id="btn-residenti" onclick="controllaResidenti()">🧭 Controlla residenti nel gioco</button>
-      <button type="button" class="btn-copy" id="btn-residenti-stop" style="display:none" onclick="annullaResidenti()">✖ Annulla</button>
+      <p class="hint">🧭 Per la residenza esatta: dalla schermata del gioco, con il personaggio in questa città, premi il segnalibro «Controllo residenti RK» e attendi che finisca. Il risultato compare qui da solo.</p>
+      <p class="hint">Se hai fretta puoi saltarlo: valgono le residenze già note.</p>
+      <p class="hint" style="margin-top:-.2rem"><a href="/segnalibri.html" target="_blank" rel="noopener" style="color:var(--red)">Non hai il segnalibro? Installalo da qui</a></p>
       <div id="avviso-residenti" class="hint" aria-live="polite" style="display:none;margin-top:.6rem"></div>
       <div id="esito-residenti" class="hint" aria-live="polite" style="margin-top:.6rem;font-weight:700"></div>
     </div>
@@ -1196,7 +1195,7 @@ async function genera() {
 // ─── REGISTRO COMUNE (ricerca presenze tra le città) ─────────────────────────
 
 // versione di questo generatore: quando ne esce una nuova, le copie superate si bloccano da sole
-const VERSIONE_GENERATORE = 24;
+const VERSIONE_GENERATORE = 25;
 const PAGINA_DOWNLOAD = 'https://viceprefetto.github.io/generatore/';
 const REGISTRO_URL = 'https://blkvaapvnxdkrnvuveeo.supabase.co';
 const REGISTRO_KEY = 'sb_publishable_LqJsGDg0OwI-P9lKYgl2mw_Q-_tY591';
@@ -1291,11 +1290,9 @@ document.addEventListener('wheel', () => { const a = document.activeElement; if 
 
 // ─── CONTROLLO RESIDENTI (segnalibro nel gioco) ──────────────────────────────
 // Il generatore non può leggere il gioco: lo fa il segnalibro, che alla fine lascia un segno nel registro.
-// Qui si aspetta quel segno per la città del rapporto e poi si mostra il risultato.
-const CHIAVE_ATTESA = CHIAVE_PROFILI.replace(/profili$/, 'attesaResidenti');
-const GIOCO_URL = 'https://www.renaissancekingdoms.com/';
-const DURATA_ATTESA = 30 * 60 * 1000;
-let attesaRes = null, timerRes = null, guardoRes = false;
+// Qui si guarda da soli se quel segno è arrivato per la città del rapporto, e si mostra il risultato.
+const GIRO_RECENTE = 30 * 60 * 1000;
+let giroVisto = { citta: null, quando: '' }, guardoRes = false;
 
 async function ultimoGiro(citta) {   // null = registro non raggiungibile
   const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 6000);
@@ -1310,47 +1307,26 @@ function scriviResidenti(testo, v) {
   let s = t(testo); Object.entries(v || {}).forEach(([k, x]) => { s = s.split('{' + k + '}').join(x); });
   document.getElementById('esito-residenti').textContent = s;
 }
-function statoAttesa(a) {
-  attesaRes = a;
-  try { a ? localStorage.setItem(CHIAVE_ATTESA, JSON.stringify(a)) : localStorage.removeItem(CHIAVE_ATTESA); } catch (e) {}
-  clearInterval(timerRes); timerRes = a ? setInterval(guardaResidenti, 3000) : null;
-  document.getElementById('btn-residenti').disabled = !!a;
-  document.getElementById('btn-residenti-stop').style.display = a ? '' : 'none';
-}
-function annullaResidenti() { statoAttesa(null); scriviResidenti(''); }
-function controllaResidenti() {
-  if (versioneSuperata) { mostraBloccoVersione(); return; }
-  const citta = (document.getElementById('citta').value || '').trim();
-  if (!citta) { scriviResidenti('Scrivi prima il nome della città.'); return; }
-  if (!parseMap(document.getElementById('oggi').value || '').size) { scriviResidenti('Incolla prima la lista dei cittadini di oggi.'); return; }
-  const a = { citta, profilo: profili.attivo, quando: Date.now() };   // «prima» si riempie alla prima risposta
-  statoAttesa(a);
-  scriviResidenti('Nel gioco, con il personaggio che si trova a {c}, premi il segnalibro «Controllo residenti RK». Quando ha finito, il risultato compare qui.', { c: citta });
-  guardaResidenti();
-  window.open(GIOCO_URL, '_blank', 'noopener');
-}
 async function guardaResidenti() {
-  const a = attesaRes;
-  if (!a || guardoRes) return;
-  if (Date.now() - a.quando > DURATA_ATTESA) { statoAttesa(null); scriviResidenti('Non è arrivato nessun controllo: riprova, oppure premi Genera.'); return; }
+  if (document.hidden || guardoRes || versioneSuperata) return;
+  const citta = (document.getElementById('citta').value || '').trim();
+  if (!citta || !parseMap(document.getElementById('oggi').value || '').size) return;
   guardoRes = true;
-  const g = await ultimoGiro(a.citta);
+  const g = await ultimoGiro(citta);
   guardoRes = false;
-  if (attesaRes !== a || !g) return;
-  if (a.prima === undefined) { a.prima = g.quando || ''; statoAttesa(a); return; }
-  if (!g.quando || g.quando === a.prima) return;
-  if (g.restanti > 0) { a.prima = g.quando; a.quando = Date.now(); statoAttesa(a); scriviResidenti('Mancano ancora {n} schede su {p}: premi di nuovo il segnalibro nel gioco, oppure premi Genera.', { n: g.restanti, p: g.presenti }); return; }
-  // se nel frattempo si è passati a un altro personaggio o città, non si genera il rapporto sbagliato
-  if (profili.attivo !== a.profilo || (document.getElementById('citta').value || '').trim().toLowerCase() !== a.citta.toLowerCase()) {
-    statoAttesa(null); scriviResidenti('Controllo di {c} finito. Torna su quel personaggio e premi Genera.', { c: a.citta }); return;
-  }
-  statoAttesa(null);
-  // il controllo si fa prima di compilare il resto: il rapporto lo crea chi preme Genera
+  if (!g || (document.getElementById('citta').value || '').trim() !== citta) return;   // città cambiata nel frattempo
+  const quando = g.quando || '', primo = giroVisto.citta !== citta;
+  if (!primo && giroVisto.quando === quando) return;
+  giroVisto = { citta, quando };
+  if (!quando || (primo && Date.now() - Date.parse(quando) > GIRO_RECENTE)) { scriviResidenti(''); return; }
+  if (g.restanti > 0) { scriviResidenti('Mancano ancora {n} schede su {p}: premi di nuovo il segnalibro nel gioco.', { n: g.restanti, p: g.presenti }); return; }
   scriviResidenti('✅ Residenze aggiornate ({p} presenti). Continua a compilare e poi premi Genera.', { p: g.presenti });
   ultimoAvviso = ''; avvisaResidenti();
   if (!modelloFR()) mostraNonResidenti();
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) guardaResidenti(); });
+document.addEventListener('visibilitychange', guardaResidenti);
+window.addEventListener('focus', guardaResidenti);
+setInterval(guardaResidenti, 10000);
 // Quando si arriva alla sezione, dice quanti presenti non hanno ancora una residenza esatta (non blocca Genera)
 let ultimoAvviso = '';
 async function avvisaResidenti() {
@@ -1771,6 +1747,8 @@ var lingua = 'it';
 // testi del controllo residenti spostato sotto la lista di oggi
 Object.entries({"en": {"Per la residenza esatta: legge nel gioco le schede di chi non è ancora noto. Se hai fretta puoi saltarlo: valgono le residenze già note.": "For the exact residence: it reads in the game the profiles of those not known yet. If you are in a hurry you can skip it: the residences already known are used.", "🧭 Controlla residenti nel gioco": "🧭 Check residents in the game", "Nel gioco, con il personaggio che si trova a {c}, premi il segnalibro «Controllo residenti RK». Quando ha finito, il risultato compare qui.": "In the game, with the character who is in {c}, press the “Controllo residenti RK” bookmark. When it is done, the result appears here.", "✅ Residenze aggiornate ({p} presenti). Continua a compilare e poi premi Genera.": "✅ Residences updated ({p} present). Carry on filling in, then press Generate."}, "es": {"Per la residenza esatta: legge nel gioco le schede di chi non è ancora noto. Se hai fretta puoi saltarlo: valgono le residenze già note.": "Para la residencia exacta: lee en el juego las fichas de quienes aún no se conocen. Si tienes prisa puedes saltarlo: valen las residencias ya conocidas.", "🧭 Controlla residenti nel gioco": "🧭 Comprobar residentes en el juego", "Nel gioco, con il personaggio che si trova a {c}, premi il segnalibro «Controllo residenti RK». Quando ha finito, il risultato compare qui.": "En el juego, con el personaje que está en {c}, pulsa el marcador «Controllo residenti RK». Cuando termine, el resultado aparece aquí.", "✅ Residenze aggiornate ({p} presenti). Continua a compilare e poi premi Genera.": "✅ Residencias actualizadas ({p} presentes). Sigue rellenando y luego pulsa Generar."}, "fr": {"Per la residenza esatta: legge nel gioco le schede di chi non è ancora noto. Se hai fretta puoi saltarlo: valgono le residenze già note.": "Pour la résidence exacte : lit dans le jeu les fiches de ceux qui sont encore inconnus. Si vous êtes pressé, vous pouvez le sauter : les résidences déjà connues sont utilisées.", "🧭 Controlla residenti nel gioco": "🧭 Vérifier les résidents dans le jeu", "Nel gioco, con il personaggio che si trova a {c}, premi il segnalibro «Controllo residenti RK». Quando ha finito, il risultato compare qui.": "Dans le jeu, avec le personnage qui se trouve à {c}, appuyez sur le favori « Controllo residenti RK ». Une fois terminé, le résultat apparaît ici.", "✅ Residenze aggiornate ({p} presenti). Continua a compilare e poi premi Genera.": "✅ Résidences mises à jour ({p} présents). Continuez à remplir, puis appuyez sur Générer."}, "de": {"Per la residenza esatta: legge nel gioco le schede di chi non è ancora noto. Se hai fretta puoi saltarlo: valgono le residenze già note.": "Für den genauen Wohnort: liest im Spiel die Profile der noch Unbekannten. Wenn du es eilig hast, kannst du es auslassen: Es gelten die bereits bekannten Wohnorte.", "🧭 Controlla residenti nel gioco": "🧭 Einwohner im Spiel prüfen", "Nel gioco, con il personaggio che si trova a {c}, premi il segnalibro «Controllo residenti RK». Quando ha finito, il risultato compare qui.": "Drücke im Spiel mit dem Charakter, der in {c} ist, das Lesezeichen „Controllo residenti RK“. Danach erscheint das Ergebnis hier.", "✅ Residenze aggiornate ({p} presenti). Continua a compilare e poi premi Genera.": "✅ Wohnorte aktualisiert ({p} Anwesende). Fülle weiter aus und drücke dann Generieren."}}).forEach(([l, v]) => Object.assign(TRADUZIONI[l], v));
 Object.entries({"en": {"Serve il segnalibro «Controllo residenti RK»": "You need the “Controllo residenti RK” bookmark"}, "es": {"Serve il segnalibro «Controllo residenti RK»": "Hace falta el marcador «Controllo residenti RK»"}, "fr": {"Serve il segnalibro «Controllo residenti RK»": "Il faut le favori « Controllo residenti RK »"}, "de": {"Serve il segnalibro «Controllo residenti RK»": "Dafür brauchst du das Lesezeichen „Controllo residenti RK“"}}).forEach(([l, v]) => Object.assign(TRADUZIONI[l], v));
+// testi del controllo residenti senza pulsante
+Object.entries({"en": {"🧭 Per la residenza esatta: dalla schermata del gioco, con il personaggio in questa città, premi il segnalibro «Controllo residenti RK» e attendi che finisca. Il risultato compare qui da solo.": "🧭 For the exact residence: from the game screen, with your character in this town, press the “Controllo residenti RK” bookmark and wait for it to finish. The result appears here by itself.", "Se hai fretta puoi saltarlo: valgono le residenze già note.": "If you are in a hurry you can skip it: the residences already known are used.", "Non hai il segnalibro? Installalo da qui": "Don't have the bookmark? Install it from here", "Mancano ancora {n} schede su {p}: premi di nuovo il segnalibro nel gioco.": "{n} of {p} profiles still missing: press the bookmark in the game again."}, "es": {"🧭 Per la residenza esatta: dalla schermata del gioco, con il personaggio in questa città, premi il segnalibro «Controllo residenti RK» e attendi che finisca. Il risultato compare qui da solo.": "🧭 Para la residencia exacta: desde la pantalla del juego, con el personaje en esta ciudad, pulsa el marcador «Controllo residenti RK» y espera a que termine. El resultado aparece aquí solo.", "Se hai fretta puoi saltarlo: valgono le residenze già note.": "Si tienes prisa puedes saltarlo: valen las residencias ya conocidas.", "Non hai il segnalibro? Installalo da qui": "¿No tienes el marcador? Instálalo desde aquí", "Mancano ancora {n} schede su {p}: premi di nuovo il segnalibro nel gioco.": "Faltan aún {n} fichas de {p}: pulsa otra vez el marcador en el juego."}, "fr": {"🧭 Per la residenza esatta: dalla schermata del gioco, con il personaggio in questa città, premi il segnalibro «Controllo residenti RK» e attendi che finisca. Il risultato compare qui da solo.": "🧭 Pour la résidence exacte : depuis l'écran du jeu, avec le personnage dans cette ville, appuyez sur le favori « Controllo residenti RK » et attendez la fin. Le résultat apparaît ici tout seul.", "Se hai fretta puoi saltarlo: valgono le residenze già note.": "Si vous êtes pressé, vous pouvez le sauter : les résidences déjà connues sont utilisées.", "Non hai il segnalibro? Installalo da qui": "Vous n'avez pas le favori ? Installez-le ici", "Mancano ancora {n} schede su {p}: premi di nuovo il segnalibro nel gioco.": "Il manque encore {n} fiches sur {p} : appuyez de nouveau sur le favori dans le jeu."}, "de": {"🧭 Per la residenza esatta: dalla schermata del gioco, con il personaggio in questa città, premi il segnalibro «Controllo residenti RK» e attendi che finisca. Il risultato compare qui da solo.": "🧭 Für den genauen Wohnort: Drücke auf dem Spielbildschirm, mit dem Charakter in dieser Stadt, das Lesezeichen „Controllo residenti RK“ und warte, bis es fertig ist. Das Ergebnis erscheint hier von selbst.", "Se hai fretta puoi saltarlo: valgono le residenze già note.": "Wenn du es eilig hast, kannst du es auslassen: Es gelten die bereits bekannten Wohnorte.", "Non hai il segnalibro? Installalo da qui": "Du hast das Lesezeichen nicht? Hier installieren", "Mancano ancora {n} schede su {p}: premi di nuovo il segnalibro nel gioco.": "Es fehlen noch {n} von {p} Profilen: Drücke das Lesezeichen im Spiel noch einmal."}}).forEach(([l, v]) => Object.assign(TRADUZIONI[l], v));
 // testi del censimento
 Object.entries({"en": {"👥 Censimento": "👥 Census", "Nel municipio del gioco apri il censimento della città, copia l'elenco degli abitanti e poi premi il pulsante. Oppure incolla a mano il testo.": "In the game's town hall open the town census, copy the list of inhabitants, then press the button. Or paste the text by hand.", "📥 Leggi il censimento copiato dal gioco": "📥 Read the census copied from the game", "(lascia vuoto se non hai il censimento)": "(leave empty if you do not have the census)", "✅ Censimento: {n} abitanti.": "✅ Census: {n} inhabitants.", "⚠️ Nel testo non ci sono abitanti.": "⚠️ There are no inhabitants in the text."}, "es": {"👥 Censimento": "👥 Censo", "Nel municipio del gioco apri il censimento della città, copia l'elenco degli abitanti e poi premi il pulsante. Oppure incolla a mano il testo.": "En el ayuntamiento del juego abre el censo de la ciudad, copia la lista de habitantes y pulsa el botón. O pega el texto a mano.", "📥 Leggi il censimento copiato dal gioco": "📥 Leer el censo copiado del juego", "(lascia vuoto se non hai il censimento)": "(déjalo vacío si no tienes el censo)", "✅ Censimento: {n} abitanti.": "✅ Censo: {n} habitantes.", "⚠️ Nel testo non ci sono abitanti.": "⚠️ No hay habitantes en el texto."}, "fr": {"👥 Censimento": "👥 Recensement", "Nel municipio del gioco apri il censimento della città, copia l'elenco degli abitanti e poi premi il pulsante. Oppure incolla a mano il testo.": "Dans la mairie du jeu, ouvrez le recensement de la ville, copiez la liste des habitants, puis appuyez sur le bouton. Ou collez le texte à la main.", "📥 Leggi il censimento copiato dal gioco": "📥 Lire le recensement copié du jeu", "(lascia vuoto se non hai il censimento)": "(laisser vide si vous n'avez pas le recensement)", "✅ Censimento: {n} abitanti.": "✅ Recensement : {n} habitants.", "⚠️ Nel testo non ci sono abitanti.": "⚠️ Aucun habitant dans le texte."}, "de": {"👥 Censimento": "👥 Volkszählung", "Nel municipio del gioco apri il censimento della città, copia l'elenco degli abitanti e poi premi il pulsante. Oppure incolla a mano il testo.": "Öffne im Rathaus des Spiels die Volkszählung der Stadt, kopiere die Einwohnerliste und drücke dann den Knopf. Oder füge den Text von Hand ein.", "📥 Leggi il censimento copiato dal gioco": "📥 Aus dem Spiel kopierte Volkszählung lesen", "(lascia vuoto se non hai il censimento)": "(leer lassen, wenn du keine Volkszählung hast)", "✅ Censimento: {n} abitanti.": "✅ Volkszählung: {n} Einwohner.", "⚠️ Nel testo non ci sono abitanti.": "⚠️ Im Text stehen keine Einwohner."}}).forEach(([l, v]) => Object.assign(TRADUZIONI[l], v));
 // testi del controllo residenti
@@ -1813,15 +1791,10 @@ function applicaLingua(l) {
   testiBloccoVersione();
   ultimoAvviso = '';
   document.getElementById('avviso-residenti').style.display = 'none';
-  if (!attesaRes) scriviResidenti('');
+  scriviResidenti(''); giroVisto = { citta: null, quando: '' };
 }
 
 try { applicaLingua(localStorage.getItem('vicePrefetto.lingua') || 'it'); } catch (e) { applicaLingua('it'); }
-(function riprendiAttesa() {
-  let a = null; try { a = JSON.parse(localStorage.getItem(CHIAVE_ATTESA) || 'null'); } catch (e) {}
-  if (!a || !a.citta || Date.now() - a.quando > DURATA_ATTESA) return;
-  statoAttesa(a); scriviResidenti('Nel gioco, con il personaggio che si trova a {c}, premi il segnalibro «Controllo residenti RK». Quando ha finito, il risultato compare qui.', { c: a.citta });
-})();
 applicaModello();
 </script>
 <script>
