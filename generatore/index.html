@@ -839,6 +839,21 @@ function applicaDatiCitta(testo) {
   esito.textContent = msg;
 }
 
+// Il testo del gioco si può incollare in qualunque casella: va da solo al posto giusto, come con i pulsanti.
+// «Ieri» resta fuori: lì si incolla la lista del giorno prima. Il modello francese ha le sue caselle.
+document.addEventListener('paste', e => {
+  const el = e.target;
+  if (modelloFR() || !el || !/^(INPUT|TEXTAREA)$/.test(el.tagName) || el.id === 'ieri' || el.id === 'testo-citta') return;
+  const testo = (e.clipboardData || window.clipboardData).getData('text') || '';
+  const daSegnalibro = SEGNALIBRO.test(testo);
+  const paginaCitta = ['oggi', 'nobilta', 'citta', 'sindaco', 'catastale', 'ludico', 'tribuno'].includes(el.id) && /si trovano in citt/i.test(testo) && Object.keys(leggiMunicipio(testo)).length > 0;
+  if (!daSegnalibro && !paginaCitta) return;
+  const tipo = daSegnalibro ? tipoPagina(testo) : 'citta';
+  if (!tipo) return;
+  e.preventDefault(); e.stopPropagation();
+  applicaDalGioco(tipo, testo, el);
+}, true);
+
 document.getElementById('testo-citta').addEventListener('input', e => {
   const voluto = destinoIncolla && destinoIncolla.tipo;
   const tipo = tipoCercato(voluto, e.target.value);
@@ -1195,7 +1210,7 @@ async function genera() {
 // ─── REGISTRO COMUNE (ricerca presenze tra le città) ─────────────────────────
 
 // versione di questo generatore: quando ne esce una nuova, le copie superate si bloccano da sole
-const VERSIONE_GENERATORE = 25;
+const VERSIONE_GENERATORE = 26;
 const PAGINA_DOWNLOAD = 'https://viceprefetto.github.io/generatore/';
 const REGISTRO_URL = 'https://blkvaapvnxdkrnvuveeo.supabase.co';
 const REGISTRO_KEY = 'sb_publishable_LqJsGDg0OwI-P9lKYgl2mw_Q-_tY591';

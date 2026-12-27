@@ -1,6 +1,6 @@
 {
-  "version": 25,
+  "version": 26,
   "release_date": "2026-12-27",
-  "message": "Controllo residenti: basta il segnalibro nel gioco, il risultato compare da solo.",
+  "message": "I dati copiati dal gioco si possono incollare in qualunque casella: sindaco, consiglieri, nobili e cittadini si compilano da soli.",
   "url": "https://viceprefetto.github.io/"
 }
