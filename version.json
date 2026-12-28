@@ -1,6 +1,6 @@
 {
-  "version": 26,
-  "release_date": "2026-12-27",
-  "message": "I dati copiati dal gioco si possono incollare in qualunque casella: sindaco, consiglieri, nobili e cittadini si compilano da soli.",
+  "version": 27,
+  "release_date": "2026-12-28",
+  "message": "Segnalibro unico «Tutto per il rapporto»: compila tutto in una volta. Nuova parte Avvistamenti, con invio alla mappa tattica. I segnalibri e i pulsanti singoli restano.",
   "url": "https://viceprefetto.github.io/"
 }
