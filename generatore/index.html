@@ -110,10 +110,17 @@
   .modello button:first-child{border-radius:20px 0 0 20px}
   .modello button:last-child{border-radius:0 20px 20px 0;border-left:0}
   .modello button.attivo{background:linear-gradient(135deg,var(--gold) 0%,#a07a20 100%);color:var(--ink)}
+  .rapido .solo-completo,body:not(.rapido) .solo-rapido{display:none!important}
+  .segn{display:inline-block;padding:.5rem 1rem;background:linear-gradient(135deg,var(--red),#6b1212);color:var(--parchment);border-radius:3px;font-family:'Cinzel',serif;font-weight:700;text-decoration:none;cursor:grab;border:1px dashed #e8bf6a}
   .mod-fr .solo-it,body:not(.mod-fr) .solo-fr{display:none!important}
 </style>
 </head>
 <body>
+<script>
+// /generatore/?rapido è lo stesso generatore con il solo segnalibro unico: stessi dati salvati, stessi invii, senza i pulsanti di lettura singoli
+const RAPIDO = new URLSearchParams(location.search).has('rapido');
+if (RAPIDO) { document.body.classList.add('rapido'); document.title = 'Vice Prefetto — Generatore rapido'; document.querySelector('link[rel="manifest"]').remove(); }
+</script>
 <div class="container">
 
   <div class="lingue"><button type="button" class="bandiera" data-l="it" title="Italiano" onclick="applicaLingua('it')"><svg viewBox="0 0 3 2" preserveAspectRatio="none"><rect width="1" height="2" fill="#009246"/><rect x="1" width="1" height="2" fill="#fff"/><rect x="2" width="1" height="2" fill="#ce2b37"/></svg></button><button type="button" class="bandiera" data-l="en" title="English" onclick="applicaLingua('en')"><svg viewBox="0 0 60 30" preserveAspectRatio="none"><clipPath id="cl-gb"><path d="M30,15 h30 v15 z v15 h-30 z h-30 v-15 z v-15 h30 z"/></clipPath><path d="M0,0 v30 h60 v-30 z" fill="#012169"/><path d="M0,0 L60,30 M60,0 L0,30" stroke="#fff" stroke-width="6"/><path d="M0,0 L60,30 M60,0 L0,30" clip-path="url(#cl-gb)" stroke="#C8102E" stroke-width="4"/><path d="M30,0 v30 M0,15 h60" stroke="#fff" stroke-width="10"/><path d="M30,0 v30 M0,15 h60" stroke="#C8102E" stroke-width="6"/></svg></button><button type="button" class="bandiera" data-l="es" title="Español" onclick="applicaLingua('es')"><svg viewBox="0 0 3 2" preserveAspectRatio="none"><rect width="3" height="2" fill="#c60b1e"/><rect y=".5" width="3" height="1" fill="#ffc400"/></svg></button><button type="button" class="bandiera" data-l="fr" title="Français" onclick="applicaLingua('fr')"><svg viewBox="0 0 3 2" preserveAspectRatio="none"><rect width="1" height="2" fill="#0055A4"/><rect x="1" width="1" height="2" fill="#fff"/><rect x="2" width="1" height="2" fill="#EF4135"/></svg></button><button type="button" class="bandiera" data-l="de" title="Deutsch" onclick="applicaLingua('de')"><svg viewBox="0 0 5 3" preserveAspectRatio="none"><rect width="5" height="1" fill="#000"/><rect y="1" width="5" height="1" fill="#DD0000"/><rect y="2" width="5" height="1" fill="#FFCE00"/></svg></button></div>
@@ -123,7 +130,8 @@
       <div class="header-testi">
         <div class="presenta"><i>Horresco referens.</i><br><span style="font-size:.78rem;opacity:.85">Virgilio, Eneide II, 204</span></div>
         <h1>Vice Prefetto</h1>
-        <p>Generatore di rapporti per vice prefetti</p>
+        <p class="solo-completo">Generatore di rapporti per vice prefetti</p>
+        <p class="solo-rapido">Generatore rapido: un solo segnalibro</p>
       </div>
     </div>
     <div class="modello" role="group" aria-label="Modello del rapporto / Modèle du rapport">
@@ -136,9 +144,15 @@
   <!-- ── TUTTO PER IL RAPPORTO: segnalibro unico e avvistamenti ── -->
   <div class="sezione stretta" id="sez-tutto">
     <div class="sezione-title">⚡ Tutto per il rapporto</div>
+    <div class="solo-rapido">
+      <p class="hint">Solo la prima volta: trascina il pulsante rosso sulla barra dei preferiti (Ctrl+Maiusc+B per vederla). Sul telefono copia il codice e incollalo come indirizzo di un preferito.</p>
+      <p style="margin:.5rem 0 .8rem;display:flex;flex-wrap:wrap;gap:.5rem;align-items:center"><a class="segn" id="segnalibro-tutto" href="/segnalibri.html" onclick="event.preventDefault();alert(t('Trascinalo sulla barra dei preferiti, poi premilo dentro il gioco.'))">⚡ Tutto per il rapporto RK</a>
+      <button type="button" class="btn-copy" style="margin-top:0" onclick="copiaSegnalibroTutto(this)">📋 Copia il codice</button></p>
+    </div>
     <p class="hint">Nel gioco premi il segnalibro «Tutto per il rapporto RK», poi torna qui e premi il pulsante: si compila tutto in una volta. Se una parte non ti serve, svuota la sua casella.</p>
-    <p class="hint" style="margin-top:-.2rem"><a href="/segnalibri.html" target="_blank" rel="noopener" style="color:var(--red)">Non hai il segnalibro? Installalo da qui</a></p>
+    <p class="hint solo-completo" style="margin-top:-.2rem"><a href="/segnalibri.html" target="_blank" rel="noopener" style="color:var(--red)">Non hai il segnalibro? Installalo da qui</a></p>
     <button type="button" class="btn-copy" style="margin-top:0" onclick="leggiDalGioco(null, this)">📥 Leggi tutto</button>
+    <p class="hint solo-rapido" style="margin-top:.6rem"><a href="/generatore/" style="color:var(--red)">Ti serve un dato solo? Apri il generatore completo</a></p>
     <details class="solo-it" style="margin-top:.8rem">
       <summary style="cursor:pointer;font-weight:700"><span>👁 Avvistamenti</span> <span id="n-avvistamenti"></span></summary>
       <p class="hint" style="margin-top:.4rem">Dal diario: gli ultimi 7 giorni con incontri. Il gioco dice chi avete incontrato ma non dove: il luogo è proposto solo per il giorno del rapporto, quindi controllalo prima di inviare.</p>
@@ -157,7 +171,7 @@
     <p class="hint" style="margin-top:.5rem">Se hai più personaggi in città diverse, crea un personaggio per ciascuno: ognuno ha i suoi dati salvati, separati dagli altri.</p>
   </div>
   <!-- ── DATI DALLA CITTÀ (dal gioco) ── -->
-  <div class="sezione stretta">
+  <div class="sezione stretta solo-completo">
     <div class="sezione-title">📥 Dati dalla città</div>
     <p class="hint" style="margin-bottom:.6rem">Nel gioco apri Municipio → Informazioni sulla città, clicca in un punto vuoto del testo, premi Ctrl+A e Ctrl+C (sul telefono: Seleziona tutto e Copia), poi premi il pulsante qui sotto. Il generatore compila cariche, alta nobiltà e lista cittadini; se la lista di oggi è già piena, prima la sposta in Ieri. Lo stesso pulsante riconosce anche le pagine Le banchine, Gruppi ed eserciti e il Diario.</p>
    <p class="hint" style="margin-top:-.2rem">⚡ <a href="/segnalibri.html" target="_blank" rel="noopener" style="color:var(--red)">Più veloce: con il segnalibro</a></p>
@@ -246,9 +260,10 @@
     <button type="button" class="solo-it btn-copy" id="btn-nonres" onclick="mostraNonResidenti()">🔎 Cerca non residenti</button>
     <div id="esito-nonres" aria-live="polite" style="display:none;margin-top:.7rem;padding:.6rem .8rem;border:1px dashed rgba(160,122,32,.6);border-radius:3px;background:rgba(255,255,255,.35);font-size:.92rem;line-height:1.5"></div>
     <div id="sez-residenti" style="margin-top:.6rem;padding-top:.6rem;border-top:1px solid rgba(160,122,32,.35)">
-      <p class="hint">🧭 Per la residenza esatta: dalla schermata del gioco, con il personaggio in questa città, premi il segnalibro «Controllo residenti RK» e attendi che finisca. Il risultato compare qui da solo.</p>
-      <p class="hint">Se hai fretta puoi saltarlo: valgono le residenze già note.</p>
-      <p class="hint" style="margin-top:-.2rem"><a href="/segnalibri.html" target="_blank" rel="noopener" style="color:var(--red)">Non hai il segnalibro? Installalo da qui</a></p>
+      <p class="hint solo-completo">🧭 Per la residenza esatta: dalla schermata del gioco, con il personaggio in questa città, premi il segnalibro «Controllo residenti RK» e attendi che finisca. Il risultato compare qui da solo.</p>
+      <p class="hint solo-completo">Se hai fretta puoi saltarlo: valgono le residenze già note.</p>
+      <p class="hint solo-completo" style="margin-top:-.2rem"><a href="/segnalibri.html" target="_blank" rel="noopener" style="color:var(--red)">Non hai il segnalibro? Installalo da qui</a></p>
+      <p class="hint solo-rapido">🧭 Valgono le residenze già note. Chi non è ancora noto resta «residenza sconosciuta»: per scoprirla c'è il segnalibro a parte «Controllo residenti RK».</p>
       <div id="avviso-residenti" class="hint" aria-live="polite" style="display:none;margin-top:.6rem"></div>
       <div id="esito-residenti" class="hint" aria-live="polite" style="margin-top:.6rem;font-weight:700"></div>
     </div>
@@ -274,9 +289,9 @@
   <!-- ── CENSIMENTO ── -->
   <div class="solo-it sezione">
     <div class="sezione-title">👥 Censimento</div>
-    <p class="hint">Nel municipio del gioco apri il censimento della città, copia l'elenco degli abitanti e poi premi il pulsante. Oppure incolla a mano il testo.</p>
-    <p class="hint" style="margin-top:-.2rem">⚡ <a href="/segnalibri.html" target="_blank" rel="noopener" style="color:var(--red)">Più veloce: con il segnalibro</a></p>
-    <button type="button" class="btn-copy" style="margin:0 0 .6rem" onclick="leggiDalGioco('censimento', this)">📥 Leggi il censimento copiato dal gioco</button>
+    <p class="hint solo-completo">Nel municipio del gioco apri il censimento della città, copia l'elenco degli abitanti e poi premi il pulsante. Oppure incolla a mano il testo.</p>
+    <p class="hint solo-completo" style="margin-top:-.2rem">⚡ <a href="/segnalibri.html" target="_blank" rel="noopener" style="color:var(--red)">Più veloce: con il segnalibro</a></p>
+    <button type="button" class="btn-copy solo-completo" style="margin:0 0 .6rem" onclick="leggiDalGioco('censimento', this)">📥 Leggi il censimento copiato dal gioco</button>
     <div class="campo">
       <textarea id="censimento" class="tall" placeholder="(lascia vuoto se non hai il censimento)"></textarea>
     </div>
@@ -285,9 +300,9 @@
   <!-- ── GRUPPI ED ESERCITI ── -->
   <div class="sezione">
     <div class="sezione-title">🏴 Gruppi ed Eserciti presenti in città</div>
-    <p class="hint">Nel gioco apri Fuori della città → Gruppi ed eserciti, clicca in un punto vuoto del riquadro centrale, premi Ctrl+A e Ctrl+C, poi premi il pulsante. Oppure incolla a mano il testo.</p>
-    <p class="hint" style="margin-top:-.2rem">⚡ <a href="/segnalibri.html" target="_blank" rel="noopener" style="color:var(--red)">Più veloce: con il segnalibro</a></p>
-    <button type="button" class="btn-copy" style="margin:0 0 .6rem" onclick="leggiDalGioco('gruppi', this)">📥 Leggi gruppi ed eserciti copiati dal gioco</button>
+    <p class="hint solo-completo">Nel gioco apri Fuori della città → Gruppi ed eserciti, clicca in un punto vuoto del riquadro centrale, premi Ctrl+A e Ctrl+C, poi premi il pulsante. Oppure incolla a mano il testo.</p>
+    <p class="hint solo-completo" style="margin-top:-.2rem">⚡ <a href="/segnalibri.html" target="_blank" rel="noopener" style="color:var(--red)">Più veloce: con il segnalibro</a></p>
+    <button type="button" class="btn-copy solo-completo" style="margin:0 0 .6rem" onclick="leggiDalGioco('gruppi', this)">📥 Leggi gruppi ed eserciti copiati dal gioco</button>
     <div class="campo">
       <textarea id="gruppi" class="tall" placeholder="inserire elenco gruppi ed eserciti"></textarea>
     </div>
@@ -297,9 +312,9 @@
   <div class="sezione">
     <div class="sezione-title">⚔️ Rapporti della milizia e della difesa</div>
     <p class="hint">Incolla il testo del rapporto milizia (o lascia vuoto)</p>
-    <p class="hint">Per gli avvistamenti: nel gioco apri il Diario, clicca in un punto vuoto del riquadro centrale, premi Ctrl+A e Ctrl+C, poi premi il pulsante. Vengono presi gli avvistamenti del giorno del resoconto.</p>
-    <p class="hint" style="margin-top:-.2rem">⚡ <a href="/segnalibri.html" target="_blank" rel="noopener" style="color:var(--red)">Più veloce: con il segnalibro</a></p>
-    <button type="button" class="btn-copy" style="margin:0 0 .6rem" onclick="leggiDalGioco('diario', this)">📥 Leggi gli avvistamenti dal diario</button>
+    <p class="hint solo-completo">Per gli avvistamenti: nel gioco apri il Diario, clicca in un punto vuoto del riquadro centrale, premi Ctrl+A e Ctrl+C, poi premi il pulsante. Vengono presi gli avvistamenti del giorno del resoconto.</p>
+    <p class="hint solo-completo" style="margin-top:-.2rem">⚡ <a href="/segnalibri.html" target="_blank" rel="noopener" style="color:var(--red)">Più veloce: con il segnalibro</a></p>
+    <button type="button" class="btn-copy solo-completo" style="margin:0 0 .6rem" onclick="leggiDalGioco('diario', this)">📥 Leggi gli avvistamenti dal diario</button>
     <div class="campo">
       <textarea id="milizia" class="short" placeholder="(lascia vuoto se nessun rapporto)"></textarea>
     </div>
@@ -308,9 +323,9 @@
   <!-- ── PORTO ── -->
   <div class="solo-it sezione">
     <div class="sezione-title">⚓ Porto, le banchine</div>
-    <p class="hint">Nel gioco apri Porto → Le banchine, clicca in un punto vuoto del riquadro centrale, premi Ctrl+A e Ctrl+C, poi premi il pulsante. Oppure incolla a mano il testo delle navi.</p>
-    <p class="hint" style="margin-top:-.2rem">⚡ <a href="/segnalibri.html" target="_blank" rel="noopener" style="color:var(--red)">Più veloce: con il segnalibro</a></p>
-    <button type="button" class="btn-copy" style="margin:0 0 .6rem" onclick="leggiDalGioco('porto', this)">📥 Leggi le banchine copiate dal gioco</button>
+    <p class="hint solo-completo">Nel gioco apri Porto → Le banchine, clicca in un punto vuoto del riquadro centrale, premi Ctrl+A e Ctrl+C, poi premi il pulsante. Oppure incolla a mano il testo delle navi.</p>
+    <p class="hint solo-completo" style="margin-top:-.2rem">⚡ <a href="/segnalibri.html" target="_blank" rel="noopener" style="color:var(--red)">Più veloce: con il segnalibro</a></p>
+    <button type="button" class="btn-copy solo-completo" style="margin:0 0 .6rem" onclick="leggiDalGioco('porto', this)">📥 Leggi le banchine copiate dal gioco</button>
     <div class="campo">
       <textarea id="porto" class="short" placeholder="(lascia vuoto se il porto è vuoto o la città non ha porto)"></textarea>
     </div>
@@ -380,6 +395,7 @@
       <div class="sezione-title">💾 Codice BBCode</div>
       <div class="output-box" id="output-box"></div>
       <button class="btn-copy" id="btn-copy" onclick="copia()">📋 Copia negli appunti</button>
+      <div id="nota-invio" class="hint" role="status" style="display:none;margin-top:.5rem"></div>
     </div>
   </div>
 
@@ -562,22 +578,44 @@ function eliminaProfilo() {
   svuotaCampi(); caricaDati(); applicaModello(true); aggiornaStemma(); mostraProfili();
 }
 
+let datiVisti = null;   // ultimo salvataggio scritto o letto da questa scheda
 function salvaDati() {
   try {
     const o = {};
     CAMPI_SALVATI.forEach(id => { o[id] = document.getElementById(id).value; });
-    localStorage.setItem(chiaveDati(), JSON.stringify(o));
+    const s = JSON.stringify(o);
+    localStorage.setItem(chiaveDati(), s); datiVisti = s;
   } catch (e) { /* salvataggio non disponibile: la pagina funziona lo stesso */ }
 }
 
 function caricaDati() {
   try {
-    const o = JSON.parse(localStorage.getItem(chiaveDati()) || '{}');
+    datiVisti = localStorage.getItem(chiaveDati());
+    const o = JSON.parse(datiVisti || '{}');
     CAMPI_SALVATI.forEach(id => {
       if (typeof o[id] === 'string') document.getElementById(id).value = o[id];
     });
   } catch (e) { /* niente da caricare */ }
 }
+// I due generatori usano gli stessi dati: se un'altra scheda li ha cambiati, questa li riprende invece di riscriverci sopra i suoi
+function riallinea() {
+  let p = null, d = null;
+  try { p = JSON.parse(localStorage.getItem(CHIAVE_PROFILI) || 'null'); } catch (e) { return; }
+  if (p && Array.isArray(p.elenco) && p.elenco.length && JSON.stringify(p.elenco) !== JSON.stringify(profili.elenco)) {
+    if (!p.elenco.some(x => x.id === profili.attivo)) { location.reload(); return; }   // personaggio eliminato nell'altra scheda
+    profili.elenco = p.elenco; mostraProfili();
+  }
+  try { d = localStorage.getItem(chiaveDati()); } catch (e) { return; }
+  if (d !== datiVisti) {
+    if (d === null) CAMPI_SALVATI.forEach(id => { if (id !== 'modello') document.getElementById(id).value = ''; });
+    caricaDati(); applicaModello(); aggiornaStemma(); aggiornaFirma(); nascondiNonResidenti();
+  }
+}
+window.addEventListener('storage', e => {
+  if (e.key && !/^vicePrefetto\.(profili$|dati\.|ripristino\.|avvistamenti\.)/.test(e.key)) return;
+  riallinea(); mostraRipristino(); if (!e.key || e.key === chiaveAvv()) mostraAvvistamenti();
+});
+document.addEventListener('visibilitychange', () => { if (!document.hidden) riallinea(); });
 
 function cancellaDati() {
   if (!confirm(t('Cancellare i dati salvati (intestazione, municipio, liste cittadini oggi e ieri)?'))) return;
@@ -1356,8 +1394,8 @@ async function genera() {
 // ─── REGISTRO COMUNE (ricerca presenze tra le città) ─────────────────────────
 
 // versione di questo generatore: quando ne esce una nuova, le copie superate si bloccano da sole
-const VERSIONE_GENERATORE = 27;
-const PAGINA_DOWNLOAD = 'https://viceprefetto.github.io/generatore/';
+const VERSIONE_GENERATORE = 28;
+const PAGINA_DOWNLOAD = 'https://viceprefetto.github.io/generatore/' + (RAPIDO ? '?rapido' : '');
 const REGISTRO_URL = 'https://blkvaapvnxdkrnvuveeo.supabase.co';
 const REGISTRO_KEY = 'sb_publishable_LqJsGDg0OwI-P9lKYgl2mw_Q-_tY591';
 
@@ -1550,7 +1588,20 @@ function idDispositivo() {
   } catch (e) { return null; }
 }
 
-function inviaRegistro(citta, data, voci, bbcode) {
+// Lo stesso identico rapporto non parte due volte da questo dispositivo, da qualunque dei due generatori: se cambia anche solo un dato, parte
+function chiaveInviato(citta) { return 'vicePrefetto.inviato.' + senzaAccenti(citta); }
+function notaInvio(ripeti) {
+  const box = document.getElementById('nota-invio'); box.textContent = ''; box.style.display = ripeti ? '' : 'none';
+  if (!ripeti) return;
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'btn-copy'; b.textContent = t('Mandalo lo stesso');
+  b.addEventListener('click', () => { b.disabled = true; ripeti(); });
+  box.append(t('Hai già mandato questo stesso rapporto al Registro: non l’ho mandato di nuovo.'), document.createElement('br'), b);
+}
+function inviaRegistro(citta, data, voci, bbcode, ancora) {
+  const segno = data + '|' + impronta(bbcode); let gia = null;
+  try { gia = localStorage.getItem(chiaveInviato(citta)); } catch (e) {}
+  if (citta && !ancora && gia === segno) { notaInvio(() => inviaRegistro(citta, data, voci, bbcode, true)); return; }
+  notaInvio(null);
   if (!citta) { statoRegistro(t('Registro comune: inserisci il nome della città per inviare le presenze.'), '#c0392b'); return; }
   statoRegistro(t('Registro comune: invio in corso…'));
   fetch(REGISTRO_URL + '/rest/v1/rpc/pubblica_rapporto', {
@@ -1558,6 +1609,7 @@ function inviaRegistro(citta, data, voci, bbcode) {
     headers: { 'Content-Type': 'application/json', 'apikey': REGISTRO_KEY },
     body: JSON.stringify({ p_citta: citta, p_data: data, p_voci: voci, p_dispositivo: idDispositivo(), p_bbcode: bbcode || null, p_versione: VERSIONE_GENERATORE })
   }).then(r => r.ok ? r.json() : r.text().then(t => { throw new Error(t); }))
+    .then(n => { try { localStorage.setItem(chiaveInviato(citta), segno); } catch (e) {} return n; })
     .then(n => statoRegistro(t('✅ Registro comune aggiornato: {n} presenze di {c}.').replace('{n}', n).replace('{c}', () => citta), '#3a7a3a'))
     .catch(() => statoRegistro(t('⚠️ Registro comune non raggiungibile: il rapporto è pronto lo stesso.'), '#c0392b'));
 }
@@ -1908,6 +1960,8 @@ var lingua = 'it';
 // testi del controllo residenti spostato sotto la lista di oggi
 Object.entries({"en": {"Per la residenza esatta: legge nel gioco le schede di chi non è ancora noto. Se hai fretta puoi saltarlo: valgono le residenze già note.": "For the exact residence: it reads in the game the profiles of those not known yet. If you are in a hurry you can skip it: the residences already known are used.", "🧭 Controlla residenti nel gioco": "🧭 Check residents in the game", "Nel gioco, con il personaggio che si trova a {c}, premi il segnalibro «Controllo residenti RK». Quando ha finito, il risultato compare qui.": "In the game, with the character who is in {c}, press the “Controllo residenti RK” bookmark. When it is done, the result appears here.", "✅ Residenze aggiornate ({p} presenti). Continua a compilare e poi premi Genera.": "✅ Residences updated ({p} present). Carry on filling in, then press Generate."}, "es": {"Per la residenza esatta: legge nel gioco le schede di chi non è ancora noto. Se hai fretta puoi saltarlo: valgono le residenze già note.": "Para la residencia exacta: lee en el juego las fichas de quienes aún no se conocen. Si tienes prisa puedes saltarlo: valen las residencias ya conocidas.", "🧭 Controlla residenti nel gioco": "🧭 Comprobar residentes en el juego", "Nel gioco, con il personaggio che si trova a {c}, premi il segnalibro «Controllo residenti RK». Quando ha finito, il risultato compare qui.": "En el juego, con el personaje que está en {c}, pulsa el marcador «Controllo residenti RK». Cuando termine, el resultado aparece aquí.", "✅ Residenze aggiornate ({p} presenti). Continua a compilare e poi premi Genera.": "✅ Residencias actualizadas ({p} presentes). Sigue rellenando y luego pulsa Generar."}, "fr": {"Per la residenza esatta: legge nel gioco le schede di chi non è ancora noto. Se hai fretta puoi saltarlo: valgono le residenze già note.": "Pour la résidence exacte : lit dans le jeu les fiches de ceux qui sont encore inconnus. Si vous êtes pressé, vous pouvez le sauter : les résidences déjà connues sont utilisées.", "🧭 Controlla residenti nel gioco": "🧭 Vérifier les résidents dans le jeu", "Nel gioco, con il personaggio che si trova a {c}, premi il segnalibro «Controllo residenti RK». Quando ha finito, il risultato compare qui.": "Dans le jeu, avec le personnage qui se trouve à {c}, appuyez sur le favori « Controllo residenti RK ». Une fois terminé, le résultat apparaît ici.", "✅ Residenze aggiornate ({p} presenti). Continua a compilare e poi premi Genera.": "✅ Résidences mises à jour ({p} présents). Continuez à remplir, puis appuyez sur Générer."}, "de": {"Per la residenza esatta: legge nel gioco le schede di chi non è ancora noto. Se hai fretta puoi saltarlo: valgono le residenze già note.": "Für den genauen Wohnort: liest im Spiel die Profile der noch Unbekannten. Wenn du es eilig hast, kannst du es auslassen: Es gelten die bereits bekannten Wohnorte.", "🧭 Controlla residenti nel gioco": "🧭 Einwohner im Spiel prüfen", "Nel gioco, con il personaggio che si trova a {c}, premi il segnalibro «Controllo residenti RK». Quando ha finito, il risultato compare qui.": "Drücke im Spiel mit dem Charakter, der in {c} ist, das Lesezeichen „Controllo residenti RK“. Danach erscheint das Ergebnis hier.", "✅ Residenze aggiornate ({p} presenti). Continua a compilare e poi premi Genera.": "✅ Wohnorte aktualisiert ({p} Anwesende). Fülle weiter aus und drücke dann Generieren."}}).forEach(([l, v]) => Object.assign(TRADUZIONI[l], v));
 Object.entries({"en": {"Serve il segnalibro «Controllo residenti RK»": "You need the “Controllo residenti RK” bookmark"}, "es": {"Serve il segnalibro «Controllo residenti RK»": "Hace falta el marcador «Controllo residenti RK»"}, "fr": {"Serve il segnalibro «Controllo residenti RK»": "Il faut le favori « Controllo residenti RK »"}, "de": {"Serve il segnalibro «Controllo residenti RK»": "Dafür brauchst du das Lesezeichen „Controllo residenti RK“"}}).forEach(([l, v]) => Object.assign(TRADUZIONI[l], v));
+// testi del generatore rapido
+Object.entries({"en": {"Generatore rapido: un solo segnalibro": "Quick generator: one single bookmark", "Solo la prima volta: trascina il pulsante rosso sulla barra dei preferiti (Ctrl+Maiusc+B per vederla). Sul telefono copia il codice e incollalo come indirizzo di un preferito.": "First time only: drag the red button onto the bookmarks bar (Ctrl+Shift+B to show it). On a phone, copy the code and paste it as the address of a bookmark.", "Trascinalo sulla barra dei preferiti, poi premilo dentro il gioco.": "Drag it onto the bookmarks bar, then click it inside the game.", "📋 Copia il codice": "📋 Copy the code", "✅ Copiato!": "✅ Copied!", "Ti serve un dato solo? Apri il generatore completo": "Need just one piece of data? Open the full generator", "🧭 Valgono le residenze già note. Chi non è ancora noto resta «residenza sconosciuta»: per scoprirla c'è il segnalibro a parte «Controllo residenti RK».": "🧭 Known residences are used. Anyone not known yet stays “unknown residence”: the separate “Controllo residenti RK” bookmark finds it.", "Hai già mandato questo stesso rapporto al Registro: non l’ho mandato di nuovo.": "You already sent this same report to the Register: I did not send it again.", "Mandalo lo stesso": "Send it anyway", "⚠️ Non riesco a caricare il segnalibro: controlla la connessione e ricarica la pagina.": "⚠️ I cannot load the bookmark: check your connection and reload the page."}, "es": {"Generatore rapido: un solo segnalibro": "Generador rápido: un solo marcador", "Solo la prima volta: trascina il pulsante rosso sulla barra dei preferiti (Ctrl+Maiusc+B per vederla). Sul telefono copia il codice e incollalo come indirizzo di un preferito.": "Solo la primera vez: arrastra el botón rojo a la barra de marcadores (Ctrl+Mayús+B para verla). En el teléfono, copia el código y pégalo como dirección de un marcador.", "Trascinalo sulla barra dei preferiti, poi premilo dentro il gioco.": "Arrástralo a la barra de marcadores y luego púlsalo dentro del juego.", "📋 Copia il codice": "📋 Copiar el código", "✅ Copiato!": "✅ ¡Copiado!", "Ti serve un dato solo? Apri il generatore completo": "¿Necesitas un solo dato? Abre el generador completo", "🧭 Valgono le residenze già note. Chi non è ancora noto resta «residenza sconosciuta»: per scoprirla c'è il segnalibro a parte «Controllo residenti RK».": "🧭 Valen las residencias ya conocidas. Quien aún no se conoce queda como «residencia desconocida»: para averiguarla está el marcador aparte «Controllo residenti RK».", "Hai già mandato questo stesso rapporto al Registro: non l’ho mandato di nuovo.": "Ya has enviado este mismo informe al Registro: no lo he enviado de nuevo.", "Mandalo lo stesso": "Enviarlo de todos modos", "⚠️ Non riesco a caricare il segnalibro: controlla la connessione e ricarica la pagina.": "⚠️ No puedo cargar el marcador: comprueba la conexión y recarga la página."}, "fr": {"Generatore rapido: un solo segnalibro": "Générateur rapide : un seul favori", "Solo la prima volta: trascina il pulsante rosso sulla barra dei preferiti (Ctrl+Maiusc+B per vederla). Sul telefono copia il codice e incollalo come indirizzo di un preferito.": "La première fois seulement : faites glisser le bouton rouge sur la barre de favoris (Ctrl+Maj+B pour l’afficher). Sur téléphone, copiez le code et collez-le comme adresse d’un favori.", "Trascinalo sulla barra dei preferiti, poi premilo dentro il gioco.": "Faites-le glisser sur la barre de favoris, puis cliquez dessus dans le jeu.", "📋 Copia il codice": "📋 Copier le code", "✅ Copiato!": "✅ Copié !", "Ti serve un dato solo? Apri il generatore completo": "Besoin d’une seule donnée ? Ouvrez le générateur complet", "🧭 Valgono le residenze già note. Chi non è ancora noto resta «residenza sconosciuta»: per scoprirla c'è il segnalibro a parte «Controllo residenti RK».": "🧭 Les résidences déjà connues sont utilisées. Les autres restent « résidence inconnue » : le favori séparé « Controllo residenti RK » permet de les trouver.", "Hai già mandato questo stesso rapporto al Registro: non l’ho mandato di nuovo.": "Vous avez déjà envoyé ce même rapport au Registre : je ne l’ai pas renvoyé.", "Mandalo lo stesso": "L’envoyer quand même", "⚠️ Non riesco a caricare il segnalibro: controlla la connessione e ricarica la pagina.": "⚠️ Impossible de charger le favori : vérifiez la connexion et rechargez la page."}, "de": {"Generatore rapido: un solo segnalibro": "Schnellgenerator: ein einziges Lesezeichen", "Solo la prima volta: trascina il pulsante rosso sulla barra dei preferiti (Ctrl+Maiusc+B per vederla). Sul telefono copia il codice e incollalo come indirizzo di un preferito.": "Nur beim ersten Mal: Zieh den roten Knopf auf die Lesezeichenleiste (Strg+Umschalt+B blendet sie ein). Auf dem Handy kopiere den Code und füge ihn als Adresse eines Lesezeichens ein.", "Trascinalo sulla barra dei preferiti, poi premilo dentro il gioco.": "Zieh es auf die Lesezeichenleiste und klicke es dann im Spiel an.", "📋 Copia il codice": "📋 Code kopieren", "✅ Copiato!": "✅ Kopiert!", "Ti serve un dato solo? Apri il generatore completo": "Brauchst du nur eine Angabe? Öffne den vollständigen Generator", "🧭 Valgono le residenze già note. Chi non è ancora noto resta «residenza sconosciuta»: per scoprirla c'è il segnalibro a parte «Controllo residenti RK».": "🧭 Es gelten die bereits bekannten Wohnorte. Wer noch nicht bekannt ist, bleibt „Wohnort unbekannt“: Dafür gibt es das eigene Lesezeichen „Controllo residenti RK“.", "Hai già mandato questo stesso rapporto al Registro: non l’ho mandato di nuovo.": "Du hast genau diesen Bericht schon ans Register geschickt: Ich habe ihn nicht noch einmal geschickt.", "Mandalo lo stesso": "Trotzdem senden", "⚠️ Non riesco a caricare il segnalibro: controlla la connessione e ricarica la pagina.": "⚠️ Das Lesezeichen lässt sich nicht laden: Prüfe die Verbindung und lade die Seite neu."}}).forEach(([l, d]) => Object.assign(TRADUZIONI[l], d));
 // testi del controllo residenti senza pulsante
 Object.entries({"en": {"🧭 Per la residenza esatta: dalla schermata del gioco, con il personaggio in questa città, premi il segnalibro «Controllo residenti RK» e attendi che finisca. Il risultato compare qui da solo.": "🧭 For the exact residence: from the game screen, with your character in this town, press the “Controllo residenti RK” bookmark and wait for it to finish. The result appears here by itself.", "Se hai fretta puoi saltarlo: valgono le residenze già note.": "If you are in a hurry you can skip it: the residences already known are used.", "Non hai il segnalibro? Installalo da qui": "Don't have the bookmark? Install it from here", "Mancano ancora {n} schede su {p}: premi di nuovo il segnalibro nel gioco.": "{n} of {p} profiles still missing: press the bookmark in the game again."}, "es": {"🧭 Per la residenza esatta: dalla schermata del gioco, con il personaggio in questa città, premi il segnalibro «Controllo residenti RK» e attendi che finisca. Il risultato compare qui da solo.": "🧭 Para la residencia exacta: desde la pantalla del juego, con el personaje en esta ciudad, pulsa el marcador «Controllo residenti RK» y espera a que termine. El resultado aparece aquí solo.", "Se hai fretta puoi saltarlo: valgono le residenze già note.": "Si tienes prisa puedes saltarlo: valen las residencias ya conocidas.", "Non hai il segnalibro? Installalo da qui": "¿No tienes el marcador? Instálalo desde aquí", "Mancano ancora {n} schede su {p}: premi di nuovo il segnalibro nel gioco.": "Faltan aún {n} fichas de {p}: pulsa otra vez el marcador en el juego."}, "fr": {"🧭 Per la residenza esatta: dalla schermata del gioco, con il personaggio in questa città, premi il segnalibro «Controllo residenti RK» e attendi che finisca. Il risultato compare qui da solo.": "🧭 Pour la résidence exacte : depuis l'écran du jeu, avec le personnage dans cette ville, appuyez sur le favori « Controllo residenti RK » et attendez la fin. Le résultat apparaît ici tout seul.", "Se hai fretta puoi saltarlo: valgono le residenze già note.": "Si vous êtes pressé, vous pouvez le sauter : les résidences déjà connues sont utilisées.", "Non hai il segnalibro? Installalo da qui": "Vous n'avez pas le favori ? Installez-le ici", "Mancano ancora {n} schede su {p}: premi di nuovo il segnalibro nel gioco.": "Il manque encore {n} fiches sur {p} : appuyez de nouveau sur le favori dans le jeu."}, "de": {"🧭 Per la residenza esatta: dalla schermata del gioco, con il personaggio in questa città, premi il segnalibro «Controllo residenti RK» e attendi che finisca. Il risultato compare qui da solo.": "🧭 Für den genauen Wohnort: Drücke auf dem Spielbildschirm, mit dem Charakter in dieser Stadt, das Lesezeichen „Controllo residenti RK“ und warte, bis es fertig ist. Das Ergebnis erscheint hier von selbst.", "Se hai fretta puoi saltarlo: valgono le residenze già note.": "Wenn du es eilig hast, kannst du es auslassen: Es gelten die bereits bekannten Wohnorte.", "Non hai il segnalibro? Installalo da qui": "Du hast das Lesezeichen nicht? Hier installieren", "Mancano ancora {n} schede su {p}: premi di nuovo il segnalibro nel gioco.": "Es fehlen noch {n} von {p} Profilen: Drücke das Lesezeichen im Spiel noch einmal."}}).forEach(([l, v]) => Object.assign(TRADUZIONI[l], v));
 // testi del censimento
@@ -1934,6 +1988,18 @@ const ORIGINALI = [];
   });
 })();
 
+// Pulsante rosso da trascinare (solo generatore rapido): il codice sta in /segnalibro-tutto.js
+function mostraSegnalibroTutto() {
+  if (typeof segnalibroTutto === 'function') document.getElementById('segnalibro-tutto').href = 'javascript:' + encodeURIComponent(segnalibroTutto(lingua).replace(/^javascript:/, ''));
+}
+async function copiaSegnalibroTutto(b) {
+  if (typeof segnalibroTutto !== 'function') { alert(t('⚠️ Non riesco a caricare il segnalibro: controlla la connessione e ricarica la pagina.')); return; }
+  const codice = segnalibroTutto(lingua);
+  try { await navigator.clipboard.writeText(codice); b.textContent = t('✅ Copiato!'); setTimeout(() => { b.textContent = t('📋 Copia il codice'); }, 2500); }
+  catch (e) { prompt(t('📋 Copia il codice'), codice); }
+}
+if (RAPIDO) { const s = document.createElement('script'); s.src = '/segnalibro-tutto.js'; s.onload = mostraSegnalibroTutto; document.head.appendChild(s); }
+
 function applicaLingua(l) {
   lingua = (l === 'it' || TRADUZIONI[l]) ? l : 'it';
   try { localStorage.setItem('vicePrefetto.lingua', lingua); } catch (e) {}
@@ -1948,6 +2014,7 @@ function applicaLingua(l) {
   aggiornaData();
   aggiornaStemma();
   aggiornaFirma();
+  mostraSegnalibroTutto();
   nascondiNonResidenti();
   testiBloccoVersione();
   ultimoAvviso = '';
