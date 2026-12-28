@@ -155,6 +155,9 @@ aside{background:var(--panel);border-left:1px solid var(--line);display:flex;fle
 .ese span.vis{background:#e8bf6a;color:#1f160a}
 .ese span.pre{border-style:dashed;opacity:.72}
 .ese span.vec{background:#8a7444;color:#1f160a;opacity:.8}
+.app.avv .tabs button:not([data-t=avv]):not([data-t=mappe]):not([data-t=acc]){display:none}
+.app.avv .livelli label:has(#tEse),.app.avv .livelli label:has(#tRotte),.app.avv #lPed{display:none}
+.occhio{display:inline-flex;align-items:center;gap:3px;background:#1f160a;color:#f4e8cc;border:2px solid var(--gold);border-radius:12px;padding:0 7px;font:700 12px/20px "Source Sans 3",sans-serif;white-space:nowrap;cursor:pointer}.occhio.sel{outline:2px solid #fff}
 .pill{display:inline-block;border-radius:9px;padding:0 7px;font-size:11px;font-weight:700;line-height:18px;color:#1f160a}
 .pill.ally{background:#2b9bff}.pill.foe{background:#ff2d1f;color:#fff}.pill.neu{background:#d0d0c4}.pill.unk{background:#6b5631;color:#f4e8cc}
 .ped{font-size:18px;line-height:1;filter:drop-shadow(0 0 3px #000)}
@@ -245,7 +248,7 @@ html.mob .top,html.mob aside,html.mob .maniglia,html.mob .leaflet-control-zoom,h
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/sessione.js?v=3"></script>
 <script src="/blacklist.js?v=1"></script>
-<script src="/lingua.js?v=18"></script>
+<script src="/lingua.js?v=19"></script>
 <script src="/condividi.js?v=2"></script>
 <script>try{var mq=matchMedia('(pointer:coarse)').matches,sw=Math.min(screen.width,screen.height);if(mq&&sw<820){var d=document.documentElement;d.classList.add('mob');var k=innerWidth/sw;if(k>1.3)d.style.setProperty('--uiz',Math.min(k,3).toFixed(2))}}catch(e){}</script>
 </head>
@@ -268,7 +271,7 @@ html.mob .top,html.mob aside,html.mob .maniglia,html.mob .leaflet-control-zoom,h
       <label title="Acque entro 3 miglia nautiche: 3 caselle dalla terra. Le isole senza porti non le hanno"><input type="checkbox" id="tMiglia">3 miglia</label>
       <label title="Le tue rotte disegnate"><input type="checkbox" id="tRotte" checked>Rotte</label>
       <label><input type="checkbox" id="tEse" checked>Eserciti</label>
-      <select id="selVista" class="nascosto" aria-label="Di chi è la mappa" style="max-width:170px;font:inherit;background:#2a2014;color:#f1e4c4;border:1px solid #6b5631;border-radius:6px;padding:2px 4px"><option value="mia">Mappa: la mia</option><option value="tutte">Mappa: tutte</option></select>
+      <select id="selVista" class="nascosto" aria-label="Di chi è la mappa" style="max-width:170px;font:inherit;background:#2a2014;color:#f1e4c4;border:1px solid #6b5631;border-radius:6px;padding:2px 4px"><option value="mia">Mappa: la mia</option><option value="avv">Mappa avvistamenti</option><option value="tutte">Mappa: tutte</option></select>
       <button type="button" id="risBtn" aria-haspopup="true" aria-expanded="false">Risorse: nessuna ▾</button>
       <label id="lPed" class="nascosto"><input type="checkbox" id="tPed" checked>Pedinati</label>
     </div>
@@ -292,6 +295,7 @@ html.mob .top,html.mob aside,html.mob .maniglia,html.mob .leaflet-control-zoom,h
     <button role="tab" data-t="pop" aria-selected="false">Popolazione</button>
     <button role="tab" data-t="rotte" aria-selected="false">Rotte</button>
     <div class="ultime" role="presentation">
+    <button role="tab" data-t="avv" aria-selected="false">👁 Mappa avvistamenti</button>
     <button role="tab" data-t="mappe" aria-selected="false" id="tabMappe">👥 Mappe condivise</button>
     <button role="tab" data-t="note" aria-selected="false">📝 Blocco note</button>
     <button role="tab" data-t="acc" aria-selected="false" id="tabAcc" class="nascosto">🔑 Accessi</button>
@@ -600,6 +604,7 @@ leggiViaggioMio();
    Ruoli: capo (chi l'ha creata e l'amministratore), tutto, propri (solo le cose sue), legge. */
 let MAPPE=[],NOTEG=[],PERC=null,mappeMsg='';
 const gruppo=()=>vista.startsWith('g:')?vista.slice(2):null;
+const avvV=()=>vista==='avv';/* mappa avvistamenti: solo gli incontri letti dal diario, senza unità, rotte ed eserciti dell'elenco */
 const mappaG=()=>MAPPE.find(m=>m.id===gruppo())||null;
 const ruoloG=()=>(mappaG()||{}).ruolo||'legge';
 const puoIns=()=>!gruppo()||ruoloG()!=='legge';
@@ -691,7 +696,7 @@ function trEse(e){return{fine:b=>{if(b.id===e._p.nodo)return;const p=e._p,oggi=p
   B.push(['❓ Penso sia qui',()=>modEse(e.id,{extra:{dest:b.id+'@'+new Date().toISOString()}})],['Annulla']);
   scelta(e.nome+' → '+label(b.id)+(oggi?' (visto oggi a '+label(p.nodo)+')':''),B)}}}
 function drawUnits(){if(trascina){ridisegna=true;return}
-  gU.clearLayers();const grp={};
+  gU.clearLayers();const grp={};if(avvV()){gE.clearLayers();drawAvv(grp);posaGruppi(grp);return}
   for(const u of units){const ku=chiaveU(u,'pos');if(!ku)continue;
     const full=(map.getZoom()-ZO>=6.5&&!chiusi.has(u.id))||sel===u.id,cu=colU(u);
     const tit=esc((u.nome||'Senza nome')+(u.capo?' · Capo: '+u.capo:'')+(isCosa(u)?' · '+tipoN(u.tipo)+valoriU(u).map(v=>' · '+v.k+': '+v.v).join('')+(u.note?' · '+u.note.slice(0,120):''):isNave(u)?' · '+(u.tipoNave||'Nave')+' · Equipaggio '+soldatiU(u)+' · '+u.stato+' · '+(LATI[u.lato]||''):' · '+soldatiU(u)+' soldati · '+u.stato+' · '+tipoN(u.tipo)+' · '+(LATI[u.lato]||'')));
@@ -715,7 +720,7 @@ function drawUnits(){if(trascina){ridisegna=true;return}
   drawEse(grp);posaGruppi(grp);
 }
 function drawPeds(){
-  gP.clearLayers();const at={};
+  gP.clearLayers();if(avvV())return;const at={};
   for(const p of peds){const n=pedNodo(p);if(!n)continue;at[n]=(at[n]||[]);at[n].push(p)}
   for(const n in at){const list=at[n];
     L.marker(ll(n),{zIndexOffset:900,icon:L.divIcon({className:'',html:'<div class="ped" title="'+esc(list.map(p=>p.nome).join(', '))+'" style="transform:translate(10px,-30px)">🕵️'+(list.length>1?'<sup style="font:700 11px sans-serif;color:#e8bf6a">'+list.length+'</sup>':'')+'</div>',iconSize:[0,0]})}).on('click',()=>{curNode=n;setTab('ped')}).addTo(gP)}
@@ -736,7 +741,7 @@ document.getElementById('chiudi').addEventListener('click',()=>pannello(false));
 MAN.addEventListener('click',()=>pannello(true));
 document.getElementById('liv').addEventListener('click',()=>document.querySelector('.top').classList.toggle('aperto'));
 map.on('click',()=>document.querySelector('.top').classList.remove('aperto'));
-function nodeClick(id){if(rottaDis)return;drawCdp(id);
+function nodeClick(id){if(rottaDis)return;drawCdp(id);if(avvV()){avvNodo=id;setTab('avv');drawUnits();return}
   MAN.textContent='▲ '+(G.t[id]?G.t[id][0]:'Nodo '+id)+' · apri scheda';
   if(mode){const [k,v]=mode.split(':');mode=null;setHint('');
     if(k==='ra'){AUTOR[v]=G.t[id]?G.t[id][0]:'nodo '+id;AUTOR.msg=isAcqua(P[id][0],P[id][1])?'':'Quel punto non è sull’acqua.';salvaAutoR();setTab('rotte');return}
@@ -840,7 +845,7 @@ function drawRoute(){
 let ROTTE=[],rottaAperta=null,rottaMsg='';const TIPI_R=['Viaggio','Pattugliamento'],COL_R=['#ff8a1a','#ffffff','#2fe06a','#c45cff','#ff3fa4','#1fe0d6','#ffd21f','#ff2d1f'];
 map.createPane('rotte').style.zIndex=645;const gRotte=L.layerGroup().addTo(map);
 const rottaR=L.canvas({pane:'cdp',padding:.3});
-const rotteVis=()=>gruppo()?ROTTE:ROTTE.filter(r=>vedeTutti&&vista!=='mia'?(vista==='tutte'||r._aut===vista):r._aut===mioId);
+const rotteVis=()=>gruppo()?ROTTE:avvV()?[]:ROTTE.filter(r=>vedeTutti&&vista!=='mia'?(vista==='tutte'||r._aut===vista):r._aut===mioId);
 const rottaMia=r=>gruppo()?puoCosaG(r._aut):r._aut===mioId;
 const pulitaR=r=>({nome:r.nome,tipo:r.tipo,colore:r.colore,punti:r.punti,chiusa:!!r.chiusa,passo:r.passo||'',note:r.note||'',nascosta:!!r.nascosta});
 const tratteR=r=>{const p=r.punti,t=p.slice(1).map((b,i)=>[p[i],b]);if(r.chiusa&&p.length>2)t.push([p[p.length-1],p[0]]);return t};
@@ -1007,7 +1012,7 @@ function renderNote(){if(gruppo()){renderNoteG();return}const di=vedeTutti?vista
   const l=Object.entries(NOTE).filter(([a,n])=>n.testo.trim()&&(di==='tutte'||a===di)).sort((x,y)=>String(y[1].q).localeCompare(String(x[1].q)));
   pane.innerHTML='<p class="muted">Appunti degli utenti, in sola lettura. Per scrivere i tuoi scegli «Mappa: la mia».</p>'+(l.length?l.map(([a,n])=>'<div style="margin-bottom:14px"><b style="color:var(--gold)">'+esc(a===mioId?'I miei appunti':AUT[a]||'?')+'</b> <span class="muted">'+esc(quandoN(n.q))+'</span><div class="nota">'+esc(n.testo)+'</div></div>').join(''):'<p class="empty">Nessun appunto.</p>')}
 addEventListener('pagehide',()=>{if(notaSporca)salvaNota()});document.addEventListener('visibilitychange',()=>{if(document.hidden&&notaSporca)salvaNota()});
-function setTab(t){if(t==='mappe'&&tab!=='mappe'){mappeMsg='';caricaMappe();caricaMieU()}const eraP=tab;if(t==='note'&&tab!=='note'){notaMsg='';caricaNote()}if(t==='acc'&&tab!=='acc'){canMsg='';caricaAcc();caricaCanale()}tab=t;for(const b of document.querySelectorAll('.tabs button'))b.setAttribute('aria-selected',b.dataset.t===t);if(gruppo()&&eraP==='route'&&t!=='route')gX.clearLayers();drawPercG();render()}
+function setTab(t){if(t==='avv'&&!avvV()){cambiaVista('avv');return}if(avvV()&&!TAB_AVV.includes(t))cambiaVista('mia',t);if(t==='mappe'&&tab!=='mappe'){mappeMsg='';caricaMappe();caricaMieU()}const eraP=tab;if(t==='note'&&tab!=='note'){notaMsg='';caricaNote()}if(t==='acc'&&tab!=='acc'){canMsg='';caricaAcc();caricaCanale()}tab=t;for(const b of document.querySelectorAll('.tabs button'))b.setAttribute('aria-selected',b.dataset.t===t);if(gruppo()&&eraP==='route'&&t!=='route')gX.clearLayers();drawPercG();render()}
 for(const b of document.querySelectorAll('.tabs button'))b.addEventListener('click',()=>setTab(b.dataset.t));
 const pane=document.getElementById('pane');
 function nodeInfo(id){const t=G.t[id];if(!t)return'<dl class="kv"><dt>Tipo</dt><dd>Nodo di passaggio</dd><dt>ID nodo</dt><dd>'+esc(id)+'</dd>'+risInfo(id)+cdpInfo(id)+'<dt>Coordinate</dt><dd><b style="color:var(--gold)">'+P[id][0]+'|'+P[id][1]+'</b> <span class="muted">(da sinistra | dall’alto)</span></dd></dl>';
@@ -1017,6 +1022,7 @@ function nodeInfo(id){const t=G.t[id];if(!t)return'<dl class="kv"><dt>Tipo</dt><
 function nomeBL(n){const x=window.VP_BL?VP_BL.spiega(n):'';return x?'<span class="bl" title="'+esc(x)+'">⚫ '+esc(n)+'</span>':esc(n)}
 function pedCard(p){const n=pedNodo(p);return '<div class="ui ped" data-pn="'+esc(n||'')+'"><div class="t"><span>🕵️ '+(p.tipo==='cittadino'?nomeBL(p.nome):esc(p.nome))+'</span><span class="muted">'+esc(p.tipo)+'</span></div><div class="muted">'+(p.citta?esc(p.citta)+' · rapporto del '+esc(p.data_rapporto||'?'):'mai avvistato nelle tue zone')+(p.citta&&!n?' · città non trovata sulla mappa':'')+'</div>'+(p.fascicolo||!p.mio?'<div class="muted">'+(p.fascicolo?'Fascicolo: '+esc(p.fascicolo):'')+(!p.mio?' · di '+esc(p.utente_nome):'')+'</div>':'')+'</div>'}
 function render(){
+  if(tab==='avv'){renderAvv();return}
   if(tab==='acc'){renderAcc();return}
   if(tab==='mappe'){renderMappe();return}
   if(tab==='ped'){
@@ -1234,13 +1240,13 @@ const pulita=u=>{const o=Object.assign({},u);for(const k of ['_aut','_g','_da','
 async function save(u){if(!db)return;if(!u._aut)u._aut=mioId;for(const l of [units,tuttiU]){const i=l.findIndex(x=>x.id===u.id);if(i>=0)l[i]=u}const {error}=await (u._g?salvaUnG(u):db.from('tattica_unita').upsert({id:u.id,dati:pulita(u)}));sync(error?'⚠️ Salvataggio non riuscito'+(/dati_check/.test(error.message)?': troppi dati in questa scheda':''):'Salvato · '+units.length+' unità')}
 async function del(u){if(!db)return;const {error}=await (u._g?db.from('tattica_mappe_cose').delete().eq('mappa',u._g).eq('id',u.id):db.from('tattica_unita').delete().eq('id',u.id));if(error)sync('⚠️ Eliminazione non riuscita')}
 const doppione=u=>/^rk\d+$/.test(u.id)&&ESEID.has(u.id.slice(2));
-function filtra(){tuttiU=tuttiU.filter(u=>!doppione(u));units=gruppo()?tuttiU.slice():vedeTutti&&vista!=='mia'?tuttiU.filter(u=>vista==='tutte'||u._aut===vista):tuttiU.filter(u=>u._aut===mioId||!vedeTutti)}
+function filtra(){tuttiU=tuttiU.filter(u=>!doppione(u));units=gruppo()?tuttiU.slice():avvV()?[]:vedeTutti&&vista!=='mia'?tuttiU.filter(u=>vista==='tutte'||u._aut===vista):tuttiU.filter(u=>u._aut===mioId||!vedeTutti)}
 /* dati scritti da altri o importati: solo le forme previste */
 function sana(u){for(const k of ['tipoNave','passo','icona','note','capo','stato'])u[k]=tx(u[k],k==='note'?1000:60);if(u.comp)u.comp=normC(u.comp);u.posC=casella(u.posC);u.destC=casella(u.destC);
   if(u.valori!=null)u.valori=valoriU(u).slice(0,30).filter(x=>x&&typeof x==='object').map(x=>({k:tx(x.k,40),v:tx(x.v,80)}));return u}
 const leggiUn=r=>{const u=Object.assign(blank(),r.dati,{id:r.id,_aut:r.autore,_g:r.mappa||null,_da:r.da||null,_q:r.mappa?r.aggiornato:null});if(typeof u.nome==='string')u.nome=u.nome.replace(/\\+(["'])/g,'$1');sana(u);if(r.mappa){u._o=JSON.parse(JSON.stringify(pulita(u)))}return u};
 async function caricaUnita(){if(gruppo())return caricaG();const {data,error}=await db.from('tattica_unita').select('id,dati,autore');if(gruppo())return;if(error){sync('⚠️ Unità non disponibili');return}
-  tuttiU=data.map(leggiUn);filtra();sync(units.length+' unità sulla mappa'+(vedeTutti&&vista!=='mia'?' · '+(vista==='tutte'?'tutte le mappe':'mappa di '+(AUT[vista]||'?')):''));drawUnits();if(sel)showRange(units.find(x=>x.id===sel));
+  tuttiU=data.map(leggiUn);filtra();if(avvV())syncAvv();else sync(units.length+' unità sulla mappa'+(vedeTutti&&vista!=='mia'?' · '+(vista==='tutte'?'tutte le mappe':'mappa di '+(AUT[vista]||'?')):''));drawUnits();if(sel)showRange(units.find(x=>x.id===sel));
   if(!document.activeElement||!pane.contains(document.activeElement))render()}
 /* elenco comune degli eserciti del gioco: lo vedono tutti quelli che hanno la mappa */
 const LATI_E={ally:'Alleato',foe:'Nemico',neu:'Neutrale',unk:'Non so'};
@@ -1286,7 +1292,7 @@ async function caricaEserciti(){if(!db)return;const {data,error}=await db.rpc('t
 /* il colore lo sceglie l'utente (extra.colore); finché non lo sceglie il tondo resta grigio neutro */
 /* colori degli eserciti: ognuno ha i suoi (tabella tattica_colori_eserciti); l'amministratore vede quelli della mappa che sta guardando */
 let COLE={};
-const chiColori=()=>vedeTutti&&!gruppo()&&vista!=='mia'&&vista!=='tutte'?vista:mioId;
+const chiColori=()=>vedeTutti&&!gruppo()&&vista!=='mia'&&vista!=='tutte'&&!avvV()?vista:mioId;
 const coloriMiei=()=>chiColori()===mioId;
 const colE=e=>{const c=e&&COLE[e.id];return /^#[0-9a-f]{6}$/i.test(c||'')?c:'#d0d0c4'};
 async function caricaColoriEse(){if(!db)return;const {data,error}=await db.from('tattica_colori_eserciti').select('esercito,colore').eq('autore',chiColori());COLE={};if(!error)for(const r of data||[])COLE[r.esercito]=r.colore;drawUnits();if(tab==='ese'&&(!document.activeElement||!pane.contains(document.activeElement)))render()}
@@ -1530,6 +1536,57 @@ function renderAcc(){const S={in_attesa:'⏳ In attesa',approvato:'✅ Approvato
   const di=e=>ACC.find(r=>r.id===e.closest('[data-a]').dataset.a),dopo=async error=>{await caricaAcc();if(error){accMsg='⚠️ Operazione non riuscita.';render()}};
   pane.querySelectorAll('[data-s]').forEach(b=>b.addEventListener('click',async()=>{const r=di(b);if(r.stato==='approvato'&&!confirm('Togliere l’accesso alla mappa a '+r.nome+'?'))return;b.disabled=true;const {error}=await db.rpc('tatt_decidi',{p_id:r.id,p_stato:b.dataset.s});await dopo(error)}));
   pane.querySelectorAll('[data-po]').forEach(c=>c.addEventListener('change',async()=>{const r=di(c);r[c.dataset.po]=c.checked;c.disabled=true;const {error}=await db.rpc('tatt_poteri',{p_id:r.id,p_tutto:!!r.tutto,p_carica:!!r.carica});await dopo(error)}))}
+/* ── MAPPA AVVISTAMENTI: gli incontri del diario scritti nei rapporti o inviati a parte. Il luogo è la città del rapporto.
+   Lo stesso incontro arrivato più volte (stesso giorno, città e testo) conta una volta sola. Chi vede cosa lo decide la banca dati. */
+const TAB_AVV=['avv','mappe','acc'];
+let AVVI=[],avvNodo=null,avvQ='',avvG=30,avvMsg='',avvLetti=false,giroA=0;
+const MESI_X={};[MESI,['janvier','fevrier','mars','avril','mai','juin','juillet','aout','septembre','octobre','novembre','decembre'],['januar','februar','marz','april','mai','juni','juli','august','september','oktober','november','dezember']].forEach(l=>l.forEach((m,i)=>MESI_X[m]=i));
+const RE_ESE=/(?:l['’]esercito|l['’]armée)\s+(?:''|"|“|«)\s*(.+?)\s*(?:''|"|”|»)(?:\s+(?:comandato\s+da|dirigée\s+par)\s+(\S+?))?(?=[,.]?(?:\s|$))/gi;
+/* «22 dicembre 1474» → giorno vero (gli anni del gioco sono 552 indietro) */
+function giornoAvv(t){const m=/(\d{1,2})\.?\s+(\S+)\s+(\d{4})/.exec(t||''),k=m?MESI_X[m[2].normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase()]:null;return k==null?null:Date.UTC(+m[3]+552,k,+m[1],11)}
+/* giorni di calendario passati */
+const ggAvv=t=>{const o=new Date(),d=new Date(t);return Math.max(0,Math.round((Date.UTC(o.getFullYear(),o.getMonth(),o.getDate())-Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()))/864e5))};
+function leggiAvvi(righe){const per=new Map();let inv=null,data=null;
+  for(const r of righe||[]){if(r.i!==inv){inv=r.i;data=giornoAvv(r.data)||Date.parse(r.quando)}
+    const t=String(r.t||'').replace(/\[\/?(?:b|i|u|color|size|font|rp|char|center|quote)(?:=[^\]]*)?\]/gi,'').trim(),m=/(?:avete incontrato|vous avez croisé|begegneten Sie unterwegs)\s+(.+)$/i.exec(t);
+    if(!m){data=giornoAvv(t)||data;continue}
+    const testo=m[1].replace(/\.$/,'').trim(),c=chiave(r.citta),nodo=perChiave[c]||perChiave[ALIAS_CITTA[c]]||null,k=[data,nodo||c,r.tolto?1:0,testo.toLowerCase().replace(/\s+/g,'')].join('|');
+    let a=per.get(k);if(!a){const eserciti=[...testo.matchAll(RE_ESE)].map(x=>({nome:x[1],capo:x[2]||''}));
+      per.set(k,a={t:data,nodo,citta:nodo?townName(nodo):r.citta,testo,eserciti,altri:!!testo.replace(RE_ESE,'').replace(/(^|[\s,.])(?:e|et|und)(?=[\s,.]|$)/g,'').replace(/[\s,.]/g,''),tolto:!!r.tolto,righe:[]})}
+    a.righe.push({i:r.i,n:r.n})}
+  return [...per.values()].sort((a,b)=>b.t-a.t||String(a.citta).localeCompare(String(b.citta)))}
+const syncAvv=()=>sync(avvMsg||'👁 Mappa avvistamenti');
+async function caricaAvv(){if(!db)return;const n=++giroA,{data,error}=await db.rpc('tattica_avvistamenti');if(n!==giroA)return;
+  avvMsg=error?'⚠️ Avvistamenti non disponibili':'';if(!error){AVVI=leggiAvvi(data);avvLetti=true}if(!avvV())return;syncAvv();drawUnits();if(tab==='avv'&&!fuoco())render()}
+/* entrando si vede solo questa mappa; uscendo si torna alle schede di prima */
+function segnaAvv(t){const dentro=avvV(),prima=APP.classList.contains('avv');if(!dentro&&!prima)return;APP.classList.toggle('avv',dentro);avvNodo=null;
+  if(dentro)caricaAvv();if(!dentro&&tab==='mappe'&&!t)t=tab;tab=dentro?'avv':t||'units';for(const b of document.querySelectorAll('.tabs button'))b.setAttribute('aria-selected',b.dataset.t===tab);drawPeds()}
+const avvVisti=()=>{const q=avvQ.trim().toLowerCase();return AVVI.filter(a=>!a.tolto&&(!avvG||ggAvv(a.t)<=avvG)&&(!q||(a.testo+' '+a.citta).toLowerCase().includes(q)))};
+function drawAvv(grp){const ultimo=new Map(),per={},full=map.getZoom()-ZO>=6.5;
+  for(const a of avvVisti()){if(!a.nodo)continue;const p=per[a.nodo]=per[a.nodo]||{ese:new Map(),altri:[]};if(a.altri)p.altri.push(a);
+    for(const e of a.eserciti){const k=chiave(e.nome)||e.nome;if(!ultimo.has(k))ultimo.set(k,a.t);if(!p.ese.has(k))p.ese.set(k,{e,a,ora:ultimo.get(k)===a.t})}}
+  for(const n in per){const p=per[n],qui=avvNodo===n,clic=()=>{avvNodo=n;setTab('avv');drawUnits()},g=grp[n]=[];
+    L.circleMarker(ll(n),{radius:10,color:'#e8bf6a',weight:4,fill:true,fillColor:'#e8bf6a',fillOpacity:.35,interactive:false}).addTo(gU);
+    for(const {e,a,ora} of p.ese.values()){const c=ESE.find(x=>chiave(x.nome)===chiave(e.nome)&&chiave(x.nome)),z=c&&RG.find(r=>r.nome===c.zona),bi=c&&c.extra&&c.extra.bandiera!=null&&c.extra.bandiera!==''?c.extra.bandiera:z?String(z.id):'';
+      g.push({H:altST(full),g:gU,z:950,sel:qui,nome:e.nome,clic,html:stendardo({col:colE(c),band:bi,nome:e.nome,full,pre:!ora,vec:ggAvv(a.t)>2,sel:qui,dt:dataBreve('',a.t),tit:esc(e.nome+(e.capo?' · Comandante: '+e.capo:'')+' · '+a.citta+' · '+etaT(ggAvv(a.t)))})})}
+    if(p.altri.length)g.push({H:26,g:gU,z:940,sel:false,nome:'👁 '+p.altri.length,clic,html:'<div class="occhio'+(qui?' sel':'')+'" title="'+esc(p.altri.slice(0,8).map(a=>dataBreve('',a.t)+' · '+a.testo).join('\n'))+'">👁 '+p.altri.length+'</div>'})}}
+function renderAvv(){const tutti=avvVisti(),l=avvNodo?tutti.filter(a=>a.nodo===avvNodo):tutti,tolti=puoCaricare?AVVI.filter(a=>a.tolto):[];
+  const riga=(a,bt)=>'<div class="ui" data-av="'+AVVI.indexOf(a)+'" style="'+(a.nodo?'':'cursor:default')+'"><div class="t"><span>📍 <span translate="no">'+esc(a.citta)+'</span></span><span class="muted" style="font-weight:400">'+dataBreve('',a.t)+' · '+etaT(ggAvv(a.t))+'</span></div><div translate="no" style="overflow-wrap:anywhere">'+esc(a.testo)+'</div>'+(a.nodo?'':'<div class="muted">⚠️ Città non trovata sulla mappa</div>')+(bt?'<div class="row" style="margin-top:6px"><button type="button" class="btn sm" data-avx="1">'+bt+'</button></div>':'')+'</div>';
+  pane.innerHTML='<div class="row" style="margin-bottom:8px"><button type="button" class="btn sm pri" id="avE">← Torna alla mappa tattica</button></div>'+
+    '<p class="muted">Chi è stato incontrato per strada, secondo i diari. Il luogo è la città del rapporto. Scudo tratteggiato: esercito visto altrove più di recente.</p>'+
+    '<div class="f" style="margin:8px 0"><input id="avQ" type="search" value="'+esc(avvQ)+'" placeholder="Cerca un nome o una città" aria-label="Cerca un nome o una città"><select id="avG" aria-label="Periodo">'+[[7,'Ultimi 7 giorni'],[30,'Ultimi 30 giorni'],[0,'Tutti gli avvistamenti']].map(([v,t])=>'<option value="'+v+'"'+(v===avvG?' selected':'')+'>'+t+'</option>').join('')+'</select></div>'+
+    (avvNodo?'<div class="row" style="margin-bottom:8px"><b translate="no">'+esc(label(avvNodo))+'</b><button type="button" class="btn sm" id="avT">Mostra tutti</button></div>':'')+
+    (l.length?'<div class="ul">'+l.map(a=>riga(a,puoCaricare?'✕ Togli':'')).join('')+'</div>':'<p class="empty">'+(avvMsg||(avvLetti?'Nessun avvistamento.':'Caricamento…'))+'</p>')+
+    (tolti.length?'<details style="margin-top:14px"><summary class="muted" style="cursor:pointer">Avvistamenti tolti ('+tolti.length+')</summary><div class="ul" style="margin-top:8px">'+tolti.map(a=>riga(a,'↩ Rimetti')).join('')+'</div></details>':'');
+  const el=i=>document.getElementById(i);el('avE').onclick=()=>cambiaVista('mia');
+  el('avQ').oninput=e=>{avvQ=e.target.value;const p=e.target.selectionStart;render();drawUnits();const q=el('avQ');q.focus();try{q.setSelectionRange(p,p)}catch(x){}};
+  el('avG').onchange=e=>{avvG=+e.target.value;e.target.blur();render();drawUnits()};
+  if(el('avT'))el('avT').onclick=()=>{avvNodo=null;render();drawUnits()};
+  pane.querySelectorAll('[data-av]').forEach(d=>{const a=AVVI[+d.dataset.av];
+    d.onclick=()=>{if(a.nodo)map.flyTo(ll(a.nodo),5.7)};
+    const b=d.querySelector('[data-avx]');if(b)b.onclick=e=>{e.stopPropagation();b.disabled=true;togliAvv(a,!a.tolto)}})}
+async function togliAvv(a,togli){const {error}=await db.rpc('tattica_avvistamenti_togli',{p_righe:a.righe,p_togli:togli});await caricaAvv();if(tab==='avv')render();
+  if(togli)caricaEserciti();scelta(error?'⚠️ Operazione non riuscita.':togli?'Avvistamento tolto per tutti':'✅ Avvistamento rimesso',!error&&togli?[['↩ Annulla',()=>togliAvv(a,false)]]:[['OK']],7000)}
 /* ── MAPPE CONDIVISE: dati e schede ── */
 const AUTORI=[],RUOLI={legge:'Solo guardare',propri:'Inserire e spostare solo le sue cose',tutto:'Modificare tutto'};
 const salvaCosa=(m,id,tipo,dati)=>db.from('tattica_mappe_cose').upsert({mappa:m,id,tipo,dati},{onConflict:'mappa,id'});
@@ -1538,17 +1595,17 @@ async function salvaUnG(u){const ora=JSON.parse(JSON.stringify(pulita(u))),prima
   if(!Object.keys(c).length)return{error:null};u._o=ora;const r=await db.rpc('mappe_unita_salva',{p_mappa:u._g,p_id:u.id,p_campi:c,p_nuova:!prima});if(r.error)u._o=prima;return r}
 const fuoco=()=>document.activeElement&&pane.contains(document.activeElement)&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
 function vociVista(){const sv=document.getElementById('selVista');
-  sv.innerHTML='<option value="mia">Mappa: la mia</option>'+(vedeTutti?'<option value="tutte">Mappa: tutte</option>'+AUTORI.filter(r=>r.id!==mioId).map(r=>'<option value="'+esc(r.id)+'">Mappa di '+esc(r.nome)+'</option>').join(''):'')+(MAPPE.length?'<optgroup label="Mappe condivise">'+MAPPE.map(m=>'<option value="g:'+esc(m.id)+'" translate="no">👥 '+esc(m.nome)+'</option>').join('')+'</optgroup>':'');
-  sv.value=vista;sv.classList.toggle('nascosto',!vedeTutti&&!MAPPE.length)}
+  sv.innerHTML='<option value="mia">Mappa: la mia</option><option value="avv">Mappa avvistamenti</option>'+(vedeTutti?'<option value="tutte">Mappa: tutte</option>'+AUTORI.filter(r=>r.id!==mioId).map(r=>'<option value="'+esc(r.id)+'">Mappa di '+esc(r.nome)+'</option>').join(''):'')+(MAPPE.length?'<optgroup label="Mappe condivise">'+MAPPE.map(m=>'<option value="g:'+esc(m.id)+'" translate="no">👥 '+esc(m.nome)+'</option>').join('')+'</optgroup>':'');
+  sv.value=vista;sv.classList.remove('nascosto')}
 async function caricaMappe(){if(!db)return;const {data,error}=await db.rpc('mappe_elenco');if(error){mappeMsg='⚠️ Mappe condivise non disponibili.';return}
   const prima=JSON.stringify(MAPPE);MAPPE=(data||[]).map(m=>Object.assign(m,{membri:Array.isArray(m.membri)?m.membri:[]}));
   for(const m of MAPPE){if(m.creatore)AUT[m.creatore]=m.creatore_nome;for(const x of m.membri)AUT[x.id]=x.nome}
   if(prima===JSON.stringify(MAPPE))return;vociVista();
   if(gruppo()&&!mappaG()){await cambiaVista('mia');mappeMsg='La mappa condivisa che guardavi non c’è più, oppure non ne fai più parte.';setTab('mappe');return}
   if(!fuoco()&&!rottaDis&&(tab==='mappe'||gruppo()))render()}
-async function cambiaVista(v){if(v===vista)return;if(rottaDis)fineR();for(const x of ROTTE)if(tSalva[x.id])salvaR(x);
+async function cambiaVista(v,t){if(v===vista)return;if(rottaDis)fineR();for(const x of ROTTE)if(tSalva[x.id])salvaR(x);
   const prima=gruppo();vista=v;try{localStorage.setItem('tattica_vista',v)}catch(e){}
-  document.getElementById('selVista').value=v;sel=null;mode=null;setHint('');gX.clearLayers();
+  document.getElementById('selVista').value=v;sel=null;mode=null;setHint('');gX.clearLayers();segnaAvv(t);
   if(prima!==gruppo()){units=[];tuttiU=[];ROTTE=[];NOTEG=[];PERC=null;rottaAperta=null;leggiViaggioMio();if(gruppo())vuotoG();else leggiItinMio();
     drawUnits();drawPercG();caricaRotte()}
   await caricaUnita();caricaColoriEse();drawRotte();render()}
@@ -1651,7 +1708,7 @@ const gate=(t,html)=>{document.getElementById('gate').classList.remove('nascosto
   if(ioAdmin){document.getElementById('tabAcc').classList.remove('nascosto');caricaAcc();setInterval(caricaAcc,60*1000)}
   if(vedeTutti){const au=await db.rpc('tattica_autori');for(const r of au.data||[]){AUT[r.id]=r.nome;AUTORI.push(r)}}
   await caricaMappe();try{const v=localStorage.getItem('tattica_vista');if(v&&[...document.getElementById('selVista').options].some(o=>o.value===v))vista=v}catch(e){}
-  vociVista();if(gruppo())vuotoG();
+  vociVista();if(gruppo())vuotoG();segnaAvv();
   document.getElementById('selVista').addEventListener('change',e=>cambiaVista(e.target.value));
   document.getElementById('gate').classList.add('nascosto');
   if(puoPed){document.getElementById('tabPed').classList.remove('nascosto');document.getElementById('lPed').classList.remove('nascosto')}
@@ -1662,7 +1719,7 @@ const gate=(t,html)=>{document.getElementById('gate').classList.remove('nascosto
   db.channel('tattica_eserciti').on('postgres_changes',{event:'*',schema:'public',table:'tattica_eserciti'},()=>{clearTimeout(window.__re);window.__re=setTimeout(caricaEserciti,400)}).subscribe();
   setInterval(caricaEserciti,5*60*1000);
   db.channel('tattica').on('postgres_changes',{event:'*',schema:'public',table:'tattica_unita'},()=>{clearTimeout(window.__rt);window.__rt=setTimeout(caricaUnita,400)}).subscribe();
-  setInterval(caricaPed,5*60*1000);
+  setInterval(caricaPed,5*60*1000);setInterval(()=>{if(avvV()&&!document.hidden)caricaAvv()},5*60*1000);
   db.channel('tattica_mappe').on('postgres_changes',{event:'*',schema:'public',table:'tattica_mappe_cose'},()=>{if(!gruppo())return;clearTimeout(window.__rg);window.__rg=setTimeout(caricaG,300)}).subscribe();
   setInterval(()=>{if(!document.hidden)caricaMappe()},60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){caricaMappe();if(gruppo())caricaG()}});
 })();
