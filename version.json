@@ -1,6 +1,6 @@
 {
-  "version": 27,
+  "version": 28,
   "release_date": "2026-12-28",
-  "message": "Segnalibro unico «Tutto per il rapporto»: compila tutto in una volta. Nuova parte Avvistamenti, con invio alla mappa tattica. I segnalibri e i pulsanti singoli restano.",
+  "message": "Nuovo generatore rapido con il solo segnalibro «Tutto per il rapporto». Il generatore completo resta com'è.",
   "url": "https://viceprefetto.github.io/"
 }
