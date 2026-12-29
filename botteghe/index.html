@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Botteghe</title>
+<link rel="icon" href="/icona-botteghe.svg?v=1" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icona-botteghe-192.png?v=1">
+<link rel="manifest" href="/botteghe/botteghe.webmanifest">
+<meta name="theme-color" content="#4a2c12">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="stile.css">
+</head>
+<body>
+<main>
+  <h1>Botteghe</h1>
+  <p class="sotto">Che cosa serve per ogni produzione, e quanto costa ai prezzi del tuo mercato.</p>
+  <nav class="schede" aria-label="Pagine"><a href="./" aria-current="page">Botteghe</a><a href="mercato.html">Mercato e prezzi</a><a href="/amministrazione.html">Amministrazione</a></nav>
+  <p class="stato avviso" id="stato" role="status"></p>
+  <div class="sezione">
+    <div class="due">
+      <div><label for="bottega">Bottega</label><select id="bottega"></select></div>
+      <div><label for="oggetto">Oggetto</label><select id="oggetto"></select></div>
+    </div>
+  </div>
+  <div class="sezione" id="scheda" aria-live="polite"></div>
+  <details class="sezione" id="carica">
+    <summary>Carica i dati dal gioco</summary>
+    <p>Trascina il pulsante rosso sulla barra dei preferiti. Nel gioco apri <b>Proprietà</b>, poi <b>I miei beni</b>, poi la tua bottega, e premi il segnalibro: legge le ricette del menu e i prezzi del mercato della città, poi li porta in questa pagina. Se la bottega non è aperta legge solo i prezzi.</p>
+    <p class="riga"><a class="segn" id="segn" draggable="true">Botteghe RK</a><button type="button" class="btn" id="copia">Copia il codice</button></p>
+    <p class="meta">Legge soltanto: non avvia lavori, non compra e non vende. Per leggere le ricette cambia da solo la voce del menu, un paio di secondi per ognuna. La bottega non mostra energia e ore: restano quelle già scritte qui.</p>
+    <p class="meta">Sul telefono: copia il codice, crea un preferito chiamato «botteghe» e incollalo nel campo dell'indirizzo. Dentro il gioco scrivi «botteghe» nella barra degli indirizzi e tocca il preferito.</p>
+    <textarea id="codice" rows="4" readonly hidden aria-label="Codice del segnalibro"></textarea>
+    <label for="incolla">Oppure incolla qui il testo copiato dal segnalibro, o la tabella con i prezzi delle merci copiata dal gioco</label>
+    <textarea id="incolla" rows="3"></textarea>
+    <div class="riga"><button type="button" class="btn" id="leggi">Leggi</button></div>
+  </details>
+  <details class="sezione" id="modulo">
+    <summary>Aggiungi o correggi una ricetta</summary>
+    <p class="meta">Resta salvata su questo dispositivo. Per cambiarne una che c'è già, aprila e premi «Correggi».</p>
+    <div class="due">
+      <div><label for="m-b">Bottega</label><input id="m-b" list="l-b"></div>
+      <div><label for="m-n">Oggetto</label><input id="m-n" list="l-m"></div>
+      <div><label for="m-q">Pezzi prodotti</label><input id="m-q" inputmode="numeric" value="1"></div>
+      <div><label for="m-e">Energia</label><input id="m-e" inputmode="numeric"></div>
+      <div><label for="m-t">Ore</label><input id="m-t" inputmode="decimal"></div>
+      <div><label for="m-u">Uso o note</label><input id="m-u"></div>
+    </div>
+    <label for="m-m">Materiali, uno per riga: quantità e nome</label>
+    <textarea id="m-m" rows="4" placeholder="1 Chilo di ferro&#10;2 Tronco di legno"></textarea>
+    <div class="riga"><button type="button" class="btn" id="m-salva">Salva la ricetta</button><span class="stato" id="m-stato" role="status"></span></div>
+    <datalist id="l-b"></datalist><datalist id="l-m"></datalist>
+  </details>
+  <div class="sezione">
+    <div class="titolo">Porta i dati su un altro dispositivo</div>
+    <p class="meta">Prezzi e ricette tue stanno solo in questo browser. Scarica il file e caricalo dall'altra parte.</p>
+    <div class="riga"><button type="button" class="btn" id="esporta">Scarica i miei dati</button><label class="btn" style="margin:0">Carica un file<input type="file" id="importa" accept=".json,application/json" style="position:absolute;opacity:0;width:1px;height:1px"></label><span class="stato" id="stato-file" role="status"></span></div>
+  </div>
+</main>
+<script src="dati.js"></script>
+<script src="comune.js"></script>
+<script src="segnalibro.js"></script>
+<script src="botteghe.js"></script>
+</body>
+</html>
