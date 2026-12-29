@@ -35,6 +35,23 @@
   ['cerca', 'cat', 'tutte'].forEach(i => $(i).addEventListener('input', tabella));
   $('cat').replaceChildren(el('option', { value: '' }, 'Tutti'), ...Object.entries(CAT).map(([k, v]) => el('option', { value: k }, v)));
 
+  // ── File per Excel: punto e virgola e virgola decimale, come nell'Excel italiano ──
+  $('excel').onclick = () => {
+    const M = mercato(), dec = v => v == null ? '' : String(v).replace('.', ',');
+    // Un nome che comincia con = + - @ verrebbe preso per una formula.
+    const testo = v => '"' + String(v).replace(/^(?=[=+\-@\t\r])/, "'").replace(/"/g, '""') + '"';
+    const chiavi = Object.keys(M.p).map(k => /^\d+$/.test(k) ? +k : k).sort((a, b) => nome(a).localeCompare(nome(b), 'it'));
+    const righe = chiavi.map(k => {
+      const p = M.p[k], f = p.f || [];
+      return [testo(nome(k)), testo(CAT[(base[k] || {}).cat] || ''), dec(p.o), dec(p.i), dec(p.v), f.length ? dec(f[0][0]) : '', f.length ? dec(f.filter(x => x[0] === f[0][0]).reduce((a, x) => a + x[1], 0)) : '', f.length ? dec(f.reduce((a, x) => a + x[1], 0)) : '', testo(f.map(x => x[1] + ' a ' + soldi(x[0])).join(' / ')), p.mano ? testo('scritto a mano') : ''].join(';');
+    });
+    const testa = ['Merce', 'Tipo', 'Prezzo di oggi', 'Prezzo di ieri', 'Venduti', 'Offerta più bassa', 'Pezzi a quel prezzo', 'Pezzi in vendita', 'Tutte le offerte', 'Nota'].map(testo).join(';');
+    const inizio = [testo('Mercato di ' + cittaAttiva()), testo(data(M.quando))].join(';'), giorno = String(M.quando || '').slice(0, 10);
+    const u = URL.createObjectURL(new Blob(['\ufeff' + [inizio, testa, ...righe].join('\r\n') + '\r\n'], { type: 'text/csv;charset=utf-8' }));
+    const a = el('a', { href: u, download: ('mercato-' + senza(cittaAttiva()).replace(/[^a-z0-9]+/g, '-') + (giorno ? '-' + giorno : '')) + '.csv' });
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000);
+    $('stato').textContent = 'File scaricato: ' + righe.length + ' merci di ' + cittaAttiva() + '.';
+  };
   window.addEventListener('storage', e => { if (e.key === CHIAVE) { rileggi(); riempiCitta(); tabella(); } });
   riempiCitta(); tabella();
 })();
