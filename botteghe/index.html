@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Mercato e botteghe</title>
+<link rel="icon" href="/icon.svg?v=9" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#150f04;--parchment:#f4e8cc;--parchment2:#e8d8ae;--ink:#2c1a06;--red:#8b1a1a;--gold:#c9973a;--gold2:#e8bf6a;--border:#7a5c28}
+  *{box-sizing:border-box}
+  body{background:var(--bg) radial-gradient(ellipse at 15% 10%,#2e1e08 0%,transparent 55%);min-height:100vh;margin:0;font:18px/1.45 'IM Fell English',Georgia,serif;color:var(--ink);padding:1.5rem 1rem 4rem}
+  main{max-width:860px;margin:0 auto}
+  h1{font-family:'Cinzel',serif;color:var(--gold2);text-align:center;letter-spacing:.08em;font-size:clamp(1.4rem,5vw,2rem);margin:0 0 .3rem}
+  .sotto{text-align:center;color:#c8a96e;font-style:italic;margin:0 0 1.2rem}
+  .sotto a{color:var(--gold2)}
+  .sezione{background:linear-gradient(155deg,var(--parchment),var(--parchment2));border:1px solid var(--border);border-radius:4px;padding:1.1rem 1.2rem;margin-bottom:1.1rem;box-shadow:0 4px 20px rgba(0,0,0,.55)}
+  .titolo,h2,summary,th,label{font-family:'Cinzel',serif;font-weight:700}
+  .titolo{color:var(--red);margin-bottom:.4rem}
+  h2{color:var(--red);font-size:1.35rem;margin:0 0 .2rem;line-height:1.25}
+  h3{font-family:'Cinzel',serif;font-size:1rem;margin:1.1rem 0 .3rem;color:var(--red)}
+  p{margin:.4rem 0}
+  .schede{display:flex;gap:.5rem;margin-bottom:1rem}
+  .schede button{flex:1;padding:.7rem;background:#2a1e0d;color:var(--parchment);border:1px solid var(--border);border-radius:4px;font:700 1rem 'Cinzel',serif;cursor:pointer}
+  .schede button[aria-selected=true]{background:linear-gradient(135deg,var(--gold),#a07a20);color:var(--ink)}
+  label{display:block;font-size:.85rem;margin:.6rem 0 .2rem}
+  select,input,textarea{font:16px Georgia,serif;width:100%;padding:.5rem;background:#fffaf0;color:var(--ink);border:1px solid var(--border);border-radius:3px}
+  input[type=checkbox]{width:auto;margin-right:.4rem}
+  .due{display:grid;grid-template-columns:1fr 1fr;gap:0 1rem}
+  .btn,.segn{display:inline-block;padding:.5rem 1rem;background:linear-gradient(135deg,var(--gold),#a07a20);color:var(--ink);border:0;border-radius:3px;font:700 .9rem 'Cinzel',serif;cursor:pointer;text-decoration:none}
+  .segn{background:linear-gradient(135deg,var(--red),#6b1212);color:var(--parchment);border:1px dashed var(--gold2);cursor:grab}
+  .riga{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin-top:.7rem}
+  .dati{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:.6rem;margin:.8rem 0}
+  .dati div{border:1px solid #b99a5c;border-radius:3px;padding:.4rem .6rem;background:#fffaf080}
+  .dati span{display:block;font-size:.85rem}
+  .dati b{font-size:1.15rem}
+  table{width:100%;border-collapse:collapse}
+  th{text-align:left;font-size:.8rem;border-bottom:2px solid var(--border);padding:.3rem}
+  td{border-bottom:1px solid #c9b27c;padding:.35rem .3rem;vertical-align:middle}
+  .n{text-align:right;white-space:nowrap}
+  tfoot td{font-weight:700;border-bottom:0}
+  .link{background:none;border:0;padding:0;color:var(--red);font:inherit;text-decoration:underline;cursor:pointer;text-align:left}
+  .fonte{display:inline-block;font-size:.85rem;border:1px solid var(--border);border-radius:3px;padding:.05rem .5rem;margin:.2rem .3rem .2rem 0}
+  .meta{font-size:.92rem;color:#5b431c}
+  .stato{font-weight:700;white-space:pre-line}
+  td input{width:6.5rem;padding:.3rem;text-align:right}
+  :focus-visible{outline:3px solid #2b5f9e;outline-offset:2px}
+  [hidden]{display:none!important}
+  @media(max-width:560px){.due{grid-template-columns:1fr}.sezione{padding:.9rem .8rem}.largo{display:none}td input{width:5.2rem}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Mercato e botteghe</h1>
+  <p class="sotto">Che cosa serve per ogni produzione, e quanto costa ai prezzi del tuo mercato. <a href="/">Pagina principale</a></p>
+  <div class="schede" role="tablist">
+    <button type="button" role="tab" id="t-botteghe" aria-controls="p-botteghe" aria-selected="true">Botteghe</button>
+    <button type="button" role="tab" id="t-mercato" aria-controls="p-mercato" aria-selected="false">Mercato e prezzi</button>
+  </div>
+
+  <div id="p-botteghe" role="tabpanel" aria-labelledby="t-botteghe">
+    <div class="sezione">
+      <div class="due">
+        <div><label for="bottega">Bottega</label><select id="bottega"></select></div>
+        <div><label for="oggetto">Oggetto</label><select id="oggetto"></select></div>
+      </div>
+    </div>
+    <div class="sezione" id="scheda" aria-live="polite"></div>
+    <details class="sezione" id="modulo">
+      <summary>Aggiungi o correggi una ricetta</summary>
+      <p class="meta">Resta salvata su questo dispositivo. Per cambiarne una che c'è già, aprila e premi «Correggi».</p>
+      <div class="due">
+        <div><label for="m-b">Bottega</label><input id="m-b" list="l-b"></div>
+        <div><label for="m-n">Oggetto</label><input id="m-n" list="l-m"></div>
+        <div><label for="m-q">Pezzi prodotti</label><input id="m-q" inputmode="numeric" value="1"></div>
+        <div><label for="m-e">Energia</label><input id="m-e" inputmode="numeric"></div>
+        <div><label for="m-t">Ore</label><input id="m-t" inputmode="decimal"></div>
+        <div><label for="m-u">Uso o note</label><input id="m-u"></div>
+      </div>
+      <label for="m-m">Materiali, uno per riga: quantità e nome</label>
+      <textarea id="m-m" rows="4" placeholder="1 Chilo di ferro&#10;2 Tronco di legno"></textarea>
+      <div class="riga"><button type="button" class="btn" id="m-salva">Salva la ricetta</button><span class="stato" id="m-stato" role="status"></span></div>
+      <datalist id="l-b"></datalist><datalist id="l-m"></datalist>
+    </details>
+  </div>
+
+  <div id="p-mercato" role="tabpanel" aria-labelledby="t-mercato" hidden>
+    <div class="sezione">
+      <div class="titolo">Carica i prezzi dal gioco</div>
+      <p>Trascina il pulsante rosso sulla barra dei preferiti. Poi entra nel gioco e premilo: legge il mercato della città dove si trova il personaggio e apre questa pagina con i prezzi. Legge soltanto: non compra e non vende.</p>
+      <p class="riga"><a class="segn" id="segn" draggable="true">Mercato RK</a><button type="button" class="btn" id="copia">Copia il codice</button></p>
+      <p class="meta">Sul telefono: copia il codice, crea un preferito chiamato «mercato» e incollalo nel campo dell'indirizzo. Dentro il gioco scrivi «mercato» nella barra degli indirizzi e tocca il preferito.</p>
+      <textarea id="codice" rows="4" readonly hidden aria-label="Codice del segnalibro"></textarea>
+      <label for="incolla">Oppure incolla qui il testo copiato dal gioco (anche con Ctrl+A e Ctrl+C sulla pagina con i prezzi delle merci)</label>
+      <textarea id="incolla" rows="3"></textarea>
+      <div class="riga"><button type="button" class="btn" id="leggi">Leggi i prezzi</button><span class="stato" id="stato" role="status"></span></div>
+    </div>
+    <div class="sezione">
+      <div class="due">
+        <div><label for="citta">Mercato di</label><select id="citta"></select></div>
+        <div><label for="cerca">Cerca una merce</label><input id="cerca" type="search" autocomplete="off"></div>
+        <div><label for="cat">Tipo di merce</label><select id="cat"></select></div>
+        <div><label for="tutte">Mostra</label><select id="tutte"><option value="">Solo quelle usate nelle botteghe</option><option value="1">Tutte le merci</option></select></div>
+      </div>
+      <p class="meta" id="quando"></p>
+      <table><thead><tr><th>Merce</th><th class="n">Prezzo</th><th class="n largo">Ieri</th><th class="n largo">Venduti</th><th class="n">Offerta più bassa</th></tr></thead><tbody id="righe"></tbody></table>
+      <p class="meta" id="nessuna" hidden>Nessuna merce trovata.</p>
+      <p class="meta">I prezzi si possono scrivere a mano: vengono usati subito nel calcolo dei costi. Un nuovo caricamento dal gioco li sostituisce. Se una merce ha 0 pezzi venduti, il suo prezzo può essere vecchio.</p>
+    </div>
+    <div class="sezione">
+      <div class="titolo">Porta i dati su un altro dispositivo</div>
+      <p class="meta">Prezzi e ricette tue stanno solo in questo browser. Scarica il file e caricalo dall'altra parte.</p>
+      <div class="riga"><button type="button" class="btn" id="esporta">Scarica i miei dati</button><label class="btn" style="margin:0">Carica un file<input type="file" id="importa" accept=".json,application/json" style="position:absolute;opacity:0;width:1px;height:1px"></label><span class="stato" id="stato-file" role="status"></span></div>
+    </div>
+  </div>
+</main>
+<script src="dati.js"></script>
+<script src="segnalibro.js"></script>
+<script src="pagina.js"></script>
+</body>
+</html>
