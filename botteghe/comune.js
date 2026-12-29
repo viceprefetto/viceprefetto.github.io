@@ -123,7 +123,7 @@ function unisci(lette) {
   const fatte = lette.map(r => {
     const x = coppie.get(r), orig = x && (x.x ? RICETTE.find(y => firma(y) === x.x) : RICETTE.includes(x) ? x : null);
     conta[!x ? 'nuove' : mat(x) === mat(r) && x.q === r.q ? 'uguali' : 'diverse']++; if (x && x.f === 'm') conta.tue++;
-    return { b: bottega, l: orig ? orig.l : 'Lette nel gioco', k: r.k, q: r.q, m: r.m, t: x ? x.t : null, e: x ? x.e : null, xp: orig ? orig.xp : undefined, f: 'l', u: r.u || (x && x.u) || '', nota: orig ? orig.nota : undefined, x: orig ? firma(orig) : undefined };
+    return { b: bottega, l: orig ? orig.l : 'Lette nel gioco', k: r.k, q: r.q, m: r.m, t: x ? x.t : null, e: x ? x.e : null, xp: orig ? orig.xp : undefined, f: 'l', u: (x && x.u) || r.u || '', nota: orig ? orig.nota : undefined, x: orig ? firma(orig) : undefined };
   });
   S.ricette = S.ricette.filter(r => !prese.has(r)).concat(fatte);
   return { bottega, testo: bottega + ', ricette lette: ' + lette.length + ' (' + conta.uguali + ' confermate, ' + conta.diverse + ' corrette, ' + conta.nuove + ' nuove).' + (conta.tue ? ' Hanno preso il posto di ' + conta.tue + ' scritte da te.' : '') };
