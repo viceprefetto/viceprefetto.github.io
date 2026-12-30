@@ -382,6 +382,7 @@ if (new URLSearchParams(location.search).has('rapido')) history.replaceState(his
     <div id="fr-avviso" class="solo-fr hint" style="display:none;white-space:pre-line;font-weight:700;margin-bottom:.6rem"></div>
     <div class="sezione">
       <div class="sezione-title">💾 Codice BBCode</div>
+      <div id="avviso-arrivi" class="hint" aria-live="polite" style="display:none;margin-bottom:.7rem;line-height:1.5"></div>
       <div class="output-box" id="output-box"></div>
       <button class="btn-copy" id="btn-copy" onclick="copia()">📋 Copia negli appunti</button>
       <div id="nota-invio" class="hint" role="status" style="display:none;margin-top:.5rem"></div>
@@ -1176,6 +1177,7 @@ async function genera() {
   if (!citta) { blocca('citta', 'Manca il nome della città: scrivilo in alto prima di generare il rapporto.'); return; }
   if (!parseMap(document.getElementById('oggi').value || '').size) { blocca('oggi', 'La lista dei cittadini di oggi è vuota: incolla chi si trova in città prima di generare il rapporto.'); return; }
   sincronizzaGiorno();
+  avvisaSenzaCitta([]);
   if (modelloFR()) { await generaFR(); return; }
   const data     = dataEstesa();
   const stemma   = (document.getElementById('stemma').value || '').trim();
@@ -1215,8 +1217,24 @@ async function genera() {
 
   // Stranieri: chi è in città ma non compare nel censimento della città (residenza dai censimenti delle altre città)
   generaInCorso = true;
-  const stranieri = await cercaStranieri(document.getElementById('citta').value || '', listaOggi.map(x => x.nome));
-  generaInCorso = false;
+  const cittaScritta = (document.getElementById('citta').value || '').trim();
+  let stranieri = null, resPartiti = null;
+  try {
+    [stranieri, resPartiti] = await Promise.all([cercaStranieri(cittaScritta, listaOggi.map(x => x.nome)), cercaStranieri(cittaScritta, partiti), caricaCittaGioco()]);
+  } finally { generaInCorso = false; }
+  // il censimento incollato oggi è più fresco di quelli del registro: chi c'è dentro risiede qui
+  const testoRes = document.getElementById('censimento').value, sgRes = testoRes.match(SEGNALIBRO), soloNome = x => senzaAccenti(x.replace(/[(,].*/, '').trim());
+  const altraCitta = sgRes && sgRes[1] === 'CENSIMENTO' && soloNome(sgRes[2]) !== soloNome(cittaScritta);   // censimento di un'altra città: non vale
+  const inCensimento = new Set(altraCitta ? [] : righeCensimento(testoRes).map(x => x[0].toLowerCase()));
+  stranieri = residentiDalCensimento(stranieri, inCensimento);
+  resPartiti = residentiDalCensimento(resPartiti, inCensimento);
+  // residenza di chi arriva e di chi parte: sempre scritta; se non si conosce lo si dice, senza indovinare
+  const senzaCitta = [];
+  const conResidenza = (nome, d) => {
+    const dove = cittaDiResidenza(nome, d, inCensimento, cittaScritta);
+    if (!dove) senzaCitta.push(nome);
+    return '[char]' + nome + '[/char] — ' + (dove ? 'residente a ' + dove : 'residenza sconosciuta') + '\n';
+  };
   const righeGruppi = parseGruppi(testoGr);
 
   // Furtivi
@@ -1281,19 +1299,19 @@ async function genera() {
   const testoCens = document.getElementById('censimento').value.trim();
   if (testoCens) {
     const cens = righeCensimento(testoCens);
-    bb += '\n[color=black][b]CENSIMENTO[/b][/color]\n[color=black]\n';
+    bb += '\n[color=black][b]CENSIMENTO[/b][/color]\n[spoiler][color=black]\n';
     bb += cens.length ? 'Residenti: ' + cens.length + '\nNome\tMestiere\tCampo 1\tCampo 2\tLivello\n' + cens.map(x => ['[char]' + x[0] + '[/char]'].concat(x.slice(1, 5)).join('\t')).join('\n') + '\n' : testoCens + '\n';
-    bb += '[/color]\n';
+    bb += '[/color][/spoiler]\n';
   }
 
   // Arrivi
   bb += '[color=black][b]ARRIVI[/b][/color]\n[color=black]\n';
-  arrivati.forEach(n => { bb += '[char]' + n + '[/char]\n'; });
+  arrivati.forEach(n => { bb += conResidenza(n, stranieri); });
   bb += '[/color]\n';
 
   // Partenze
   bb += '[color=black][b]PARTENZE[/b][/color]\n[color=black]\n';
-  partiti.forEach(n => { bb += '[char]' + n + '[/char]\n'; });
+  partiti.forEach(n => { bb += conResidenza(n, resPartiti); });
   bb += '[/color]\n';
 
   // Furtivi
@@ -1369,6 +1387,7 @@ async function genera() {
   if (testoCens) censimentoInMappa((document.getElementById('citta').value || '').trim(), testoCens);
 
   document.getElementById('output-box').textContent = bb;
+  avvisaSenzaCitta(senzaCitta);
   svuotaDopoGenera();
   const sec = document.getElementById('output-section');
   sec.classList.add('visible');
@@ -1378,7 +1397,7 @@ async function genera() {
 // ─── REGISTRO COMUNE (ricerca presenze tra le città) ─────────────────────────
 
 // versione di questo generatore: quando ne esce una nuova, le copie superate si bloccano da sole
-const VERSIONE_GENERATORE = 32;
+const VERSIONE_GENERATORE = 33;
 const PAGINA_DOWNLOAD = 'https://viceprefetto.github.io/generatore/';
 const REGISTRO_URL = 'https://blkvaapvnxdkrnvuveeo.supabase.co';
 const REGISTRO_KEY = 'sb_publishable_LqJsGDg0OwI-P9lKYgl2mw_Q-_tY591';
@@ -1407,6 +1426,33 @@ async function cercaStranieri(citta, nomi) {
     }
     return tot;
   } catch (e) { return null; } finally { clearTimeout(timer); }
+}
+function residentiDalCensimento(d, nomi) {
+  if (!d || !nomi.size) return d;
+  const resta = n => !nomi.has(n.toLowerCase()), stranieri = d.stranieri.filter(s => resta(s.nome)), sconosciuti = d.sconosciuti.filter(resta);
+  return { ...d, stranieri, sconosciuti, residenti: d.residenti + d.stranieri.length - stranieri.length + d.sconosciuti.length - sconosciuti.length };
+}
+// «Città (Provincia)» oppure '' se la città di residenza non si conosce
+function cittaDiResidenza(nome, d, inCensimento, citta) {
+  const k = nome.toLowerCase(), scrivi = (c, p) => c + (p ? ' (' + p + ')' : '');
+  const qui = () => { const l = luogoFR(citta.replace(/,.*/, '')); return l ? scrivi(l.citta, l.provincia) : citta; };
+  if (inCensimento.has(k)) return qui();
+  if (!d || d.sconosciuti.some(n => n.toLowerCase() === k)) return '';
+  const s = d.stranieri.find(x => x.nome.toLowerCase() === k);
+  return s ? (s.citta ? scrivi(s.citta, s.provincia) : '') : qui();
+}
+// Dopo Genera: chi arriva o parte senza città di residenza nota, con il collegamento alla scheda nel gioco
+function avvisaSenzaCitta(nomi) {
+  const box = document.getElementById('avviso-arrivi');
+  box.textContent = ''; box.style.display = nomi.length ? '' : 'none';
+  if (!nomi.length) return;
+  box.append(t('⚠️ Non conosco la città di residenza di {n} tra arrivi e partenze: nel rapporto c’è «residenza sconosciuta». Aprendo la scheda nel gioco puoi scriverla tu.').replace('{n}', nomi.length) + ' ');
+  nomi.forEach((n, i) => {
+    const a = document.createElement('a');
+    a.href = 'https://www.renaissancekingdoms.com/FichePersonnage.php?login=' + encodeURIComponent(n);
+    a.target = '_blank'; a.rel = 'noopener'; a.textContent = n; a.style.color = 'var(--red)';
+    box.append(i ? ', ' : '', a);
+  });
 }
 // Divide la lista di oggi (nell'ordine originale) in residenti, non residenti e sconosciuti.
 // null se il registro non risponde o non conosce nessuno: in quel caso la lista resta unica
@@ -1952,6 +1998,7 @@ Object.entries({"en": {"🧭 Per la residenza esatta: dalla schermata del gioco,
 Object.entries({"en": {"👥 Censimento": "👥 Census", "Nel municipio del gioco apri il censimento della città, copia l'elenco degli abitanti e poi premi il pulsante. Oppure incolla a mano il testo.": "In the game's town hall open the town census, copy the list of inhabitants, then press the button. Or paste the text by hand.", "📥 Leggi il censimento copiato dal gioco": "📥 Read the census copied from the game", "(lascia vuoto se non hai il censimento)": "(leave empty if you do not have the census)", "✅ Censimento: {n} abitanti.": "✅ Census: {n} inhabitants.", "⚠️ Nel testo non ci sono abitanti.": "⚠️ There are no inhabitants in the text."}, "es": {"👥 Censimento": "👥 Censo", "Nel municipio del gioco apri il censimento della città, copia l'elenco degli abitanti e poi premi il pulsante. Oppure incolla a mano il testo.": "En el ayuntamiento del juego abre el censo de la ciudad, copia la lista de habitantes y pulsa el botón. O pega el texto a mano.", "📥 Leggi il censimento copiato dal gioco": "📥 Leer el censo copiado del juego", "(lascia vuoto se non hai il censimento)": "(déjalo vacío si no tienes el censo)", "✅ Censimento: {n} abitanti.": "✅ Censo: {n} habitantes.", "⚠️ Nel testo non ci sono abitanti.": "⚠️ No hay habitantes en el texto."}, "fr": {"👥 Censimento": "👥 Recensement", "Nel municipio del gioco apri il censimento della città, copia l'elenco degli abitanti e poi premi il pulsante. Oppure incolla a mano il testo.": "Dans la mairie du jeu, ouvrez le recensement de la ville, copiez la liste des habitants, puis appuyez sur le bouton. Ou collez le texte à la main.", "📥 Leggi il censimento copiato dal gioco": "📥 Lire le recensement copié du jeu", "(lascia vuoto se non hai il censimento)": "(laisser vide si vous n'avez pas le recensement)", "✅ Censimento: {n} abitanti.": "✅ Recensement : {n} habitants.", "⚠️ Nel testo non ci sono abitanti.": "⚠️ Aucun habitant dans le texte."}, "de": {"👥 Censimento": "👥 Volkszählung", "Nel municipio del gioco apri il censimento della città, copia l'elenco degli abitanti e poi premi il pulsante. Oppure incolla a mano il testo.": "Öffne im Rathaus des Spiels die Volkszählung der Stadt, kopiere die Einwohnerliste und drücke dann den Knopf. Oder füge den Text von Hand ein.", "📥 Leggi il censimento copiato dal gioco": "📥 Aus dem Spiel kopierte Volkszählung lesen", "(lascia vuoto se non hai il censimento)": "(leer lassen, wenn du keine Volkszählung hast)", "✅ Censimento: {n} abitanti.": "✅ Volkszählung: {n} Einwohner.", "⚠️ Nel testo non ci sono abitanti.": "⚠️ Im Text stehen keine Einwohner."}}).forEach(([l, v]) => Object.assign(TRADUZIONI[l], v));
 // testi del controllo residenti
 Object.entries({"en": {"🧭 Controllo dei residenti": "🧭 Residence check", "Legge nel gioco la residenza di chi è in città, poi crea il rapporto da solo. Compila prima gli altri campi. Se hai fretta premi direttamente Genera: valgono le residenze già note.": "Reads in the game where the people in town live, then creates the report automatically. Fill in the other fields first. If you are in a hurry, just press Generate: the residences already known will be used.", "🧭 Controlla residenti e genera": "🧭 Check residences and generate", "✖ Annulla": "✖ Cancel", "Prima volta: installa il segnalibro": "First time: install the bookmark", "Computer: mostra la barra dei preferiti (Ctrl+Maiusc+B) e trascina lì il pulsante rosso. Altrimenti copia il codice, crea un nuovo preferito e incollalo nel campo URL.": "Computer: show the bookmarks bar (Ctrl+Shift+B) and drag the red button there. Otherwise copy the code, create a new bookmark and paste it in the URL field.", "📋 Copia il codice": "📋 Copy the code", "Il segnalibro apre nel gioco, con il tuo accesso, le schede dei presenti non ancora note e salva le residenze nel Registro comune. Non legge la password.": "In the game, using your own login, the bookmark opens the profiles of the people present who are not known yet and saves their residence in the shared Register. It does not read your password.", "Trascinalo sulla barra dei preferiti: si usa da lì, dentro il gioco.": "Drag it onto the bookmarks bar, then use it from there inside the game.", "Nel gioco, con il personaggio che si trova a {c}, premi il segnalibro «Controllo residenti RK». Quando ha finito, il rapporto si crea qui da solo.": "In the game, with the character who is in {c}, press the “Controllo residenti RK” bookmark. When it has finished, the report is created here automatically.", "Non è arrivato nessun controllo: riprova, oppure premi Genera.": "No check received: try again, or press Generate.", "Mancano ancora {n} schede su {p}: premi di nuovo il segnalibro nel gioco, oppure premi Genera.": "{n} of {p} profiles still to read: press the bookmark in the game again, or press Generate.", "Controllo di {c} finito. Torna su quel personaggio e premi Genera.": "Check of {c} finished. Go back to that character and press Generate.", "✅ Residenze aggiornate ({p} presenti): rapporto creato.": "✅ Residences updated ({p} present): report created.", "✅ Copiato": "✅ Copied", "Premi Ctrl+C": "Press Ctrl+C", "⚠️ {n} presenti su {p} senza residenza esatta: per averla, fai prima il controllo.": "⚠️ {n} of the {p} people present have no exact residence: run the check first to get it."}, "es": {"🧭 Controllo dei residenti": "🧭 Control de residencias", "Legge nel gioco la residenza di chi è in città, poi crea il rapporto da solo. Compila prima gli altri campi. Se hai fretta premi direttamente Genera: valgono le residenze già note.": "Lee en el juego dónde reside cada persona presente en la ciudad y luego crea el informe automáticamente. Rellena antes los demás campos. Si tienes prisa, pulsa directamente Generar: se usarán las residencias ya conocidas.", "🧭 Controlla residenti e genera": "🧭 Comprobar residencias y generar", "✖ Annulla": "✖ Cancelar", "Prima volta: installa il segnalibro": "Primera vez: instala el marcador", "Computer: mostra la barra dei preferiti (Ctrl+Maiusc+B) e trascina lì il pulsante rosso. Altrimenti copia il codice, crea un nuovo preferito e incollalo nel campo URL.": "Ordenador: muestra la barra de marcadores (Ctrl+Mayús+B) y arrastra allí el botón rojo. Si no, copia el código, crea un marcador nuevo y pégalo en el campo URL.", "📋 Copia il codice": "📋 Copiar el código", "Il segnalibro apre nel gioco, con il tuo accesso, le schede dei presenti non ancora note e salva le residenze nel Registro comune. Non legge la password.": "El marcador abre en el juego, con tu propia sesión, las fichas de los presentes que aún no se conocen y guarda sus residencias en el Registro común. No lee la contraseña.", "Trascinalo sulla barra dei preferiti: si usa da lì, dentro il gioco.": "Arrástralo a la barra de marcadores y úsalo desde allí, dentro del juego.", "Nel gioco, con il personaggio che si trova a {c}, premi il segnalibro «Controllo residenti RK». Quando ha finito, il rapporto si crea qui da solo.": "En el juego, con el personaje que está en {c}, pulsa el marcador «Controllo residenti RK». Cuando termine, el informe se creará aquí automáticamente.", "Non è arrivato nessun controllo: riprova, oppure premi Genera.": "No se ha recibido ningún control: inténtalo de nuevo o pulsa Generar.", "Mancano ancora {n} schede su {p}: premi di nuovo il segnalibro nel gioco, oppure premi Genera.": "Faltan aún {n} fichas de {p}: pulsa otra vez el marcador en el juego, o pulsa Generar.", "Controllo di {c} finito. Torna su quel personaggio e premi Genera.": "Control de {c} terminado. Vuelve a ese personaje y pulsa Generar.", "✅ Residenze aggiornate ({p} presenti): rapporto creato.": "✅ Residencias actualizadas ({p} presentes): informe creado.", "✅ Copiato": "✅ Copiado", "Premi Ctrl+C": "Pulsa Ctrl+C", "⚠️ {n} presenti su {p} senza residenza esatta: per averla, fai prima il controllo.": "⚠️ {n} de los {p} presentes no tienen residencia exacta: para obtenerla, haz antes el control."}, "fr": {"🧭 Controllo dei residenti": "🧭 Contrôle des résidences", "Legge nel gioco la residenza di chi è in città, poi crea il rapporto da solo. Compila prima gli altri campi. Se hai fretta premi direttamente Genera: valgono le residenze già note.": "Lit dans le jeu où résident les personnes présentes en ville, puis crée le rapport automatiquement. Remplissez d’abord les autres champs. Si vous êtes pressé, appuyez directement sur Générer : les résidences déjà connues seront utilisées.", "🧭 Controlla residenti e genera": "🧭 Contrôler les résidences et générer", "✖ Annulla": "✖ Annuler", "Prima volta: installa il segnalibro": "Première fois : installer le favori", "Computer: mostra la barra dei preferiti (Ctrl+Maiusc+B) e trascina lì il pulsante rosso. Altrimenti copia il codice, crea un nuovo preferito e incollalo nel campo URL.": "Ordinateur : affichez la barre de favoris (Ctrl+Maj+B) et faites-y glisser le bouton rouge. Sinon, copiez le code, créez un nouveau favori et collez-le dans le champ URL.", "📋 Copia il codice": "📋 Copier le code", "Il segnalibro apre nel gioco, con il tuo accesso, le schede dei presenti non ancora note e salva le residenze nel Registro comune. Non legge la password.": "Le favori ouvre dans le jeu, avec votre propre connexion, les fiches des présents encore inconnus et enregistre leurs résidences dans le Registre commun. Il ne lit pas le mot de passe.", "Trascinalo sulla barra dei preferiti: si usa da lì, dentro il gioco.": "Faites-le glisser dans la barre de favoris, puis utilisez-le de là, dans le jeu.", "Nel gioco, con il personaggio che si trova a {c}, premi il segnalibro «Controllo residenti RK». Quando ha finito, il rapporto si crea qui da solo.": "Dans le jeu, avec le personnage qui se trouve à {c}, appuyez sur le favori « Controllo residenti RK ». Une fois terminé, le rapport se crée ici automatiquement.", "Non è arrivato nessun controllo: riprova, oppure premi Genera.": "Aucun contrôle reçu : réessayez, ou appuyez sur Générer.", "Mancano ancora {n} schede su {p}: premi di nuovo il segnalibro nel gioco, oppure premi Genera.": "Il reste {n} fiches à lire sur {p} : appuyez de nouveau sur le favori dans le jeu, ou sur Générer.", "Controllo di {c} finito. Torna su quel personaggio e premi Genera.": "Contrôle de {c} terminé. Revenez sur ce personnage et appuyez sur Générer.", "✅ Residenze aggiornate ({p} presenti): rapporto creato.": "✅ Résidences à jour ({p} présents) : rapport créé.", "✅ Copiato": "✅ Copié", "Premi Ctrl+C": "Appuyez sur Ctrl+C", "⚠️ {n} presenti su {p} senza residenza esatta: per averla, fai prima il controllo.": "⚠️ {n} présents sur {p} n’ont pas de résidence exacte : pour l’obtenir, faites d’abord le contrôle."}, "de": {"🧭 Controllo dei residenti": "🧭 Wohnortprüfung", "Legge nel gioco la residenza di chi è in città, poi crea il rapporto da solo. Compila prima gli altri campi. Se hai fretta premi direttamente Genera: valgono le residenze già note.": "Liest im Spiel, wo die Anwesenden wohnen, und erstellt dann automatisch den Bericht. Fülle zuerst die anderen Felder aus. Wenn es eilt, drücke direkt „Bericht erstellen“: Dann gelten die bereits bekannten Wohnorte.", "🧭 Controlla residenti e genera": "🧭 Wohnorte prüfen und Bericht erstellen", "✖ Annulla": "✖ Abbrechen", "Prima volta: installa il segnalibro": "Beim ersten Mal: Lesezeichen installieren", "Computer: mostra la barra dei preferiti (Ctrl+Maiusc+B) e trascina lì il pulsante rosso. Altrimenti copia il codice, crea un nuovo preferito e incollalo nel campo URL.": "Computer: Blende die Lesezeichenleiste ein (Strg+Umschalt+B) und ziehe den roten Knopf dorthin. Sonst kopiere den Code, lege ein neues Lesezeichen an und füge ihn in das Feld URL ein.", "📋 Copia il codice": "📋 Code kopieren", "Il segnalibro apre nel gioco, con il tuo accesso, le schede dei presenti non ancora note e salva le residenze nel Registro comune. Non legge la password.": "Das Lesezeichen öffnet im Spiel mit deiner eigenen Anmeldung die Profile der noch unbekannten Anwesenden und speichert ihre Wohnorte im gemeinsamen Register. Das Passwort liest es nicht.", "Trascinalo sulla barra dei preferiti: si usa da lì, dentro il gioco.": "Zieh es in die Lesezeichenleiste und benutze es von dort aus im Spiel.", "Nel gioco, con il personaggio che si trova a {c}, premi il segnalibro «Controllo residenti RK». Quando ha finito, il rapporto si crea qui da solo.": "Drücke im Spiel mit dem Charakter, der in {c} ist, das Lesezeichen „Controllo residenti RK“. Wenn es fertig ist, wird der Bericht hier automatisch erstellt.", "Non è arrivato nessun controllo: riprova, oppure premi Genera.": "Keine Prüfung eingegangen: Versuche es erneut oder drücke „Bericht erstellen“.", "Mancano ancora {n} schede su {p}: premi di nuovo il segnalibro nel gioco, oppure premi Genera.": "Es fehlen noch {n} von {p} Profilen: Drücke das Lesezeichen im Spiel erneut oder drücke „Bericht erstellen“.", "Controllo di {c} finito. Torna su quel personaggio e premi Genera.": "Prüfung von {c} beendet. Wechsle zu diesem Charakter und drücke „Bericht erstellen“.", "✅ Residenze aggiornate ({p} presenti): rapporto creato.": "✅ Wohnorte aktualisiert ({p} anwesend): Bericht erstellt.", "✅ Copiato": "✅ Kopiert", "Premi Ctrl+C": "Drücke Strg+C", "⚠️ {n} presenti su {p} senza residenza esatta: per averla, fai prima il controllo.": "⚠️ Bei {n} von {p} Anwesenden ist der genaue Wohnort unbekannt: Führe dafür zuerst die Prüfung durch."}}).forEach(([l, v]) => Object.assign(TRADUZIONI[l], v));
+Object.entries({"en": {"⚠️ Non conosco la città di residenza di {n} tra arrivi e partenze: nel rapporto c’è «residenza sconosciuta». Aprendo la scheda nel gioco puoi scriverla tu.": "⚠️ I do not know the town of residence of {n} people among arrivals and departures: the report says “residenza sconosciuta” (unknown). Open their profile in the game to fill it in yourself."}, "es": {"⚠️ Non conosco la città di residenza di {n} tra arrivi e partenze: nel rapporto c’è «residenza sconosciuta». Aprendo la scheda nel gioco puoi scriverla tu.": "⚠️ No conozco la ciudad de residencia de {n} personas entre llegadas y salidas: el informe dice «residenza sconosciuta» (desconocida). Abre su ficha en el juego para escribirla tú."}, "fr": {"⚠️ Non conosco la città di residenza di {n} tra arrivi e partenze: nel rapporto c’è «residenza sconosciuta». Aprendo la scheda nel gioco puoi scriverla tu.": "⚠️ Je ne connais pas la ville de résidence de {n} personnes parmi les arrivées et les départs : le rapport indique « residenza sconosciuta » (inconnue). Ouvrez leur fiche dans le jeu pour l’écrire vous-même."}, "de": {"⚠️ Non conosco la città di residenza di {n} tra arrivi e partenze: nel rapporto c’è «residenza sconosciuta». Aprendo la scheda nel gioco puoi scriverla tu.": "⚠️ Von {n} Personen unter den Ankünften und Abreisen kenne ich den Wohnort nicht: Im Bericht steht „residenza sconosciuta“ (unbekannt). Öffne ihr Profil im Spiel, um ihn selbst einzutragen."}}).forEach(([l, v]) => { TRADUZIONI[l] = Object.assign(TRADUZIONI[l] || {}, v); });
 function t(testo) { return (TRADUZIONI && TRADUZIONI[lingua] && TRADUZIONI[lingua][testo]) || testo; }
 
 const ORIGINALI = [];

@@ -747,6 +747,7 @@ function bbInHtml(src) {
       return vero ? '<a class="pg" href="https://www.renaissancekingdoms.com/FichePersonnage.php?login=' + encodeURIComponent(vero) + '" target="_blank" rel="noopener" title="Apri la scheda nel gioco">' + n + '</a>' : n;
     }],
     [/\[img\](https:\/\/[^\s\[\]"<>]+?)\[\/img\]/gi, '<img src="$1" alt="">'],
+    [/\[spoiler(?:=[^\]\n]*)?\]/gi, '<details><summary style="cursor:pointer">Spoiler</summary>'], [/\[\/spoiler\]/gi, '</details>'],
   ];
   regole.forEach(([r, v]) => { h = h.replace(r, v); });
   return h.trim().replace(/\n/g, '<br>');
