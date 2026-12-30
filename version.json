@@ -1,6 +1,6 @@
 {
-  "version": 31,
-  "release_date": "2026-12-28",
-  "message": "Un generatore solo: il segnalibro «Tutto per il rapporto» compila tutto, i segnalibri singoli funzionano con lo stesso pulsante.",
+  "version": 32,
+  "release_date": "2026-12-30",
+  "message": "La scelta del personaggio è sopra la lettura dei dati.",
   "url": "https://viceprefetto.github.io/"
 }

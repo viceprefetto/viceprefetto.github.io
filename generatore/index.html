@@ -138,6 +138,18 @@ if (new URLSearchParams(location.search).has('rapido')) history.replaceState(his
     <div class="divider"><span>✦</span></div>
   </header>
 
+  <!-- ── PERSONAGGIO ── -->
+  <div class="sezione stretta">
+    <div class="sezione-title">👤 Personaggio</div>
+    <div class="profili">
+      <select id="profilo" onchange="cambiaProfilo(this.value)" aria-label="Personaggio"></select>
+      <button type="button" class="btn-copy" onclick="nuovoProfilo()">➕ Nuovo</button>
+      <button type="button" class="btn-copy" onclick="rinominaProfilo()">✏️ Rinomina</button>
+      <button type="button" class="btn-copy" onclick="eliminaProfilo()">🗑 Elimina</button>
+    </div>
+    <p class="hint" style="margin-top:.5rem">Se hai più personaggi in città diverse, crea un personaggio per ciascuno: ognuno ha i suoi dati salvati, separati dagli altri.</p>
+  </div>
+
   <!-- ── TUTTO PER IL RAPPORTO: segnalibro unico e avvistamenti ── -->
   <div class="sezione stretta" id="sez-tutto">
     <div class="sezione-title">⚡ Tutto per il rapporto</div>
@@ -173,17 +185,7 @@ if (new URLSearchParams(location.search).has('rapido')) history.replaceState(his
       <div id="elenco-avvistamenti" style="font-size:.95rem;line-height:1.45"></div>
     </details>
   </div>
-  <!-- ── PERSONAGGIO ── -->
-  <div class="sezione stretta">
-    <div class="sezione-title">👤 Personaggio</div>
-    <div class="profili">
-      <select id="profilo" onchange="cambiaProfilo(this.value)" aria-label="Personaggio"></select>
-      <button type="button" class="btn-copy" onclick="nuovoProfilo()">➕ Nuovo</button>
-      <button type="button" class="btn-copy" onclick="rinominaProfilo()">✏️ Rinomina</button>
-      <button type="button" class="btn-copy" onclick="eliminaProfilo()">🗑 Elimina</button>
-    </div>
-    <p class="hint" style="margin-top:.5rem">Se hai più personaggi in città diverse, crea un personaggio per ciascuno: ognuno ha i suoi dati salvati, separati dagli altri.</p>
-  </div>
+
   <!-- ── INTESTAZIONE ── -->
   <div class="sezione stretta">
     <div class="sezione-title">🏙️ Intestazione</div>
@@ -517,6 +519,7 @@ function mostraProfili() {
   sel.value = profili.attivo;
 }
 function svuotaCampi() {
+  document.getElementById('esito-citta').textContent = '';   // l'esito della lettura era del personaggio di prima
   document.getElementById('fr-esito-res').style.display = 'none';
   CAMPI_SALVATI.concat(CAMPI_TEMPORANEI).forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
   document.getElementById('output-box').textContent = '';
@@ -1375,7 +1378,7 @@ async function genera() {
 // ─── REGISTRO COMUNE (ricerca presenze tra le città) ─────────────────────────
 
 // versione di questo generatore: quando ne esce una nuova, le copie superate si bloccano da sole
-const VERSIONE_GENERATORE = 31;
+const VERSIONE_GENERATORE = 32;
 const PAGINA_DOWNLOAD = 'https://viceprefetto.github.io/generatore/';
 const REGISTRO_URL = 'https://blkvaapvnxdkrnvuveeo.supabase.co';
 const REGISTRO_KEY = 'sb_publishable_LqJsGDg0OwI-P9lKYgl2mw_Q-_tY591';
