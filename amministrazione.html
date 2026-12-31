@@ -2580,15 +2580,19 @@ async function leggiFileResoconti(campo) {
   campo.value = '';
   mostraLetti(leggiMessaggi(messaggi), true, !messaggi.some(m => m.testo.trim()));
 }
+function noteLette(letti, daFile) {
+  const date = l => [...new Set(l.filter(Boolean))].join(' · ') || '?';
+  const out = letti.note.map(([k, v]) => elT('div', 'meta', k, v));
+  if (letti.vuoti.length) out.push(elT('div', 'meta', daFile ? '🔒 Spoiler vuoti anche sul forum: {n}. Messaggi del: {r}.' : '🔒 Spoiler vuoti: {n}. Erano chiusi quando il testo è stato copiato, quindi il contenuto manca. Messaggi del: {r}. Aprili e ricopia, oppure carica il file salvato dall\'estensione del forum.', { n: letti.vuoti.length, r: date(letti.vuoti) }));
+  if (letti.ignoti.length) out.push(elT('div', 'meta', '❓ Spoiler senza un resoconto riconosciuto: {n}. {r}', { n: letti.ignoti.length, r: letti.ignoti.map(x => (x.quando ? x.quando + ' ' : '') + '«' + x.inizio + '»').join(' · ') }));
+  return out;
+}
 function mostraLetti(letti, daFile, senzaMessaggi) {
   const box = document.getElementById('anteprima-import');
   const stato = document.getElementById('stato-import');
   box.innerHTML = '';
   resocontiLetti = letti.risultati;
-  const date = l => [...new Set(l.filter(Boolean))].join(' · ') || '?';
-  letti.note.forEach(([k, v]) => box.appendChild(elT('div', 'meta', k, v)));
-  if (letti.vuoti.length) box.appendChild(elT('div', 'meta', daFile ? '🔒 Spoiler vuoti anche sul forum: {n}. Messaggi del: {r}.' : '🔒 Spoiler vuoti: {n}. Erano chiusi quando il testo è stato copiato, quindi il contenuto manca. Messaggi del: {r}. Aprili e ricopia, oppure carica il file salvato dall\'estensione del forum.', { n: letti.vuoti.length, r: date(letti.vuoti) }));
-  if (letti.ignoti.length) box.appendChild(elT('div', 'meta', '❓ Spoiler senza un resoconto riconosciuto: {n}. {r}', { n: letti.ignoti.length, r: letti.ignoti.map(x => (x.quando ? x.quando + ' ' : '') + '«' + x.inizio + '»').join(' · ') }));
+  noteLette(letti, daFile).forEach(x => box.appendChild(x));
   document.getElementById('btn-importa').classList.toggle('nascosto', !resocontiLetti.length);
   if (senzaMessaggi) { scrivi(stato, 'Questo file non contiene messaggi del forum.'); return; }
   if (!resocontiLetti.length) { scrivi(stato, 'Nessun resoconto trovato: servono la data (es. 15 dicembre 1474) e la lista dei presenti, oppure, nei report ducali, i nomi delle città con ▲ ▼.'); return; }
@@ -2614,6 +2618,7 @@ function mostraLetti(letti, daFile, senzaMessaggi) {
   });
 }
 
+const inviaResoconto = r => db.rpc(r.parziale ? 'importa_rapporto_parziale' : 'importa_rapporto', { p_citta: r.citta, p_data: r.data, p_quando: r.quando, p_voci: r.voci, p_bbcode: r.bbcode, ...(r.parziale ? { p_intero: r.intero || null } : {}) });
 async function importaScelti() {
   const btn = document.getElementById('btn-importa');
   btn.disabled = true;
@@ -2622,7 +2627,7 @@ async function importaScelti() {
     const r = resocontiLetti[+cb.dataset.i];
     const esito = document.getElementById('esito-import-' + cb.dataset.i);
     scrivi(esito, 'Importazione…');
-    const { data, error } = await db.rpc(r.parziale ? 'importa_rapporto_parziale' : 'importa_rapporto', { p_citta: r.citta, p_data: r.data, p_quando: r.quando, p_voci: r.voci, p_bbcode: r.bbcode, ...(r.parziale ? { p_intero: r.intero || null } : {}) });
+    const { data, error } = await inviaResoconto(r);
     if (error) { err++; scrivi(esito, '⚠️ non importato: {e}', { e: error.message }); }
     else if (data === -1) { gia++; scrivi(esito, '⏭️ già presente nel registro'); }
     else { ok++; scrivi(esito, '✅ importato: {n} voci', { n: data }); }
