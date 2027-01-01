@@ -420,6 +420,13 @@
       <div id="editor-permessi" class="editor-permessi nascosto"></div>
     </div>
 
+    <div class="sezione solo-admin nascosto" id="attesa">
+      <div class="sezione-title">🔎 Invii da controllare</div>
+      <p class="hint">Dati arrivati senza accesso che hanno qualcosa di strano. Finché non li approvi non entrano nel Registro. Gli invii normali entrano da soli.</p>
+      <p class="stato" id="esito-attesa"></p>
+      <div id="lista-attesa"><div class="stato">Caricamento…</div></div>
+    </div>
+
     <div class="sezione solo-admin nascosto" id="blocchi">
       <div class="sezione-title">⏳ Accessi in pausa</div>
       <p class="hint">Chi fa troppe richieste in poco tempo resta in pausa per un'ora, poi rientra da solo. Con «Sblocca» lo fai rientrare subito.</p>
@@ -483,6 +490,8 @@ Object.entries({"en": {"⚒️ Botteghe": "⚒️ Workshops", "Materiali, energi
 // testi del canale dei resoconti
 Object.entries({"en": {"📜 Canale dei resoconti": "📜 Reports channel", "✅ Il canale è collegato: ogni resoconto viene annunciato con la città e chi l'ha inviato. Per cambiarlo incolla un nuovo indirizzo; per spegnere gli avvisi salva con la casella vuota.": "✅ The channel is connected: every report is announced with the town and who sent it. To change it, paste a new address; to turn the notices off, save with the box empty.", "Nessun canale collegato: incolla l'indirizzo del webhook Discord del canale dove vuoi gli avvisi dei resoconti.": "No channel connected: paste the Discord webhook address of the channel where you want the report notices.", "✅ Avvisi dei resoconti spenti.": "✅ Report notices turned off."}, "es": {"📜 Canale dei resoconti": "📜 Canal de los informes", "✅ Il canale è collegato: ogni resoconto viene annunciato con la città e chi l'ha inviato. Per cambiarlo incolla un nuovo indirizzo; per spegnere gli avvisi salva con la casella vuota.": "✅ El canal está conectado: cada informe se anuncia con la ciudad y quién lo envió. Para cambiarlo, pega una nueva dirección; para desactivar los avisos, guarda con la casilla vacía.", "Nessun canale collegato: incolla l'indirizzo del webhook Discord del canale dove vuoi gli avvisi dei resoconti.": "Ningún canal conectado: pega la dirección del webhook de Discord del canal donde quieres recibir los avisos de los informes.", "✅ Avvisi dei resoconti spenti.": "✅ Avisos de los informes desactivados."}, "fr": {"📜 Canale dei resoconti": "📜 Salon des rapports", "✅ Il canale è collegato: ogni resoconto viene annunciato con la città e chi l'ha inviato. Per cambiarlo incolla un nuovo indirizzo; per spegnere gli avvisi salva con la casella vuota.": "✅ Le salon est connecté : chaque rapport est annoncé avec la ville et son expéditeur. Pour le changer, collez une nouvelle adresse ; pour désactiver les annonces, enregistrez avec la case vide.", "Nessun canale collegato: incolla l'indirizzo del webhook Discord del canale dove vuoi gli avvisi dei resoconti.": "Aucun salon connecté : collez l'adresse du webhook Discord du salon où vous voulez recevoir les annonces de rapports.", "✅ Avvisi dei resoconti spenti.": "✅ Annonces de rapports désactivées."}, "de": {"📜 Canale dei resoconti": "📜 Kanal der Berichte", "✅ Il canale è collegato: ogni resoconto viene annunciato con la città e chi l'ha inviato. Per cambiarlo incolla un nuovo indirizzo; per spegnere gli avvisi salva con la casella vuota.": "✅ Der Kanal ist verbunden: Jeder Bericht wird mit Stadt und Absender gemeldet. Um ihn zu ändern, füge eine neue Adresse ein; um die Meldungen abzuschalten, speichere mit leerem Feld.", "Nessun canale collegato: incolla l'indirizzo del webhook Discord del canale dove vuoi gli avvisi dei resoconti.": "Kein Kanal verbunden: Füge die Discord-Webhook-Adresse des Kanals für die Berichtsmeldungen ein.", "✅ Avvisi dei resoconti spenti.": "✅ Berichtsmeldungen abgeschaltet."}}).forEach(([l, v]) => Object.assign(TRADUZIONI[l], v));
 Object.entries({"en": {"⏳ Accessi in pausa": "⏳ Paused access", "Chi fa troppe richieste in poco tempo resta in pausa per un'ora, poi rientra da solo. Con «Sblocca» lo fai rientrare subito.": "Anyone who makes too many requests in a short time is paused for one hour, then comes back automatically. “Unblock” lets them back in right away.", "Nessuno è in pausa adesso e nessuno lo è stato negli ultimi 7 giorni.": "Nobody is paused now and nobody has been in the last 7 days.", "Sblocca": "Unblock", "✅ {n} può rientrare subito.": "✅ {n} can come back right away.", "⚠️ Non sbloccato: {e}": "⚠️ Not unblocked: {e}", "in pausa fino a {f}": "paused until {f}", "finita": "over", "Perché": "Why"}, "es": {"⏳ Accessi in pausa": "⏳ Accesos en pausa", "Chi fa troppe richieste in poco tempo resta in pausa per un'ora, poi rientra da solo. Con «Sblocca» lo fai rientrare subito.": "Quien hace demasiadas peticiones en poco tiempo queda en pausa una hora y luego vuelve a entrar automáticamente. Con «Desbloquear» puede volver enseguida.", "Nessuno è in pausa adesso e nessuno lo è stato negli ultimi 7 giorni.": "Nadie está en pausa ahora ni lo ha estado en los últimos 7 días.", "Sblocca": "Desbloquear", "✅ {n} può rientrare subito.": "✅ {n} puede volver enseguida.", "⚠️ Non sbloccato: {e}": "⚠️ No desbloqueado: {e}", "in pausa fino a {f}": "en pausa hasta {f}", "finita": "terminada", "Perché": "Por qué"}, "fr": {"⏳ Accessi in pausa": "⏳ Accès en pause", "Chi fa troppe richieste in poco tempo resta in pausa per un'ora, poi rientra da solo. Con «Sblocca» lo fai rientrare subito.": "Celui qui fait trop de demandes en peu de temps est mis en pause une heure, puis son accès revient tout seul. « Débloquer » le fait revenir tout de suite.", "Nessuno è in pausa adesso e nessuno lo è stato negli ultimi 7 giorni.": "Personne n'est en pause et personne ne l'a été ces 7 derniers jours.", "Sblocca": "Débloquer", "✅ {n} può rientrare subito.": "✅ {n} peut revenir tout de suite.", "⚠️ Non sbloccato: {e}": "⚠️ Non débloqué : {e}", "in pausa fino a {f}": "en pause jusqu'à {f}", "finita": "terminée", "Perché": "Pourquoi"}, "de": {"⏳ Accessi in pausa": "⏳ Pausierte Zugänge", "Chi fa troppe richieste in poco tempo resta in pausa per un'ora, poi rientra da solo. Con «Sblocca» lo fai rientrare subito.": "Wer in kurzer Zeit zu viele Anfragen stellt, wird eine Stunde pausiert und kommt dann von selbst wieder hinein. Mit „Freischalten“ geht es sofort.", "Nessuno è in pausa adesso e nessuno lo è stato negli ultimi 7 giorni.": "Niemand ist gerade pausiert und niemand war es in den letzten 7 Tagen.", "Sblocca": "Freischalten", "✅ {n} può rientrare subito.": "✅ {n} kann sofort wieder hinein.", "⚠️ Non sbloccato: {e}": "⚠️ Nicht freigeschaltet: {e}", "in pausa fino a {f}": "pausiert bis {f}", "finita": "beendet", "Perché": "Warum"}}).forEach(([l,x])=>Object.assign(TRADUZIONI[l],x));
+Object.entries({"en": {"⏳ Rapporto della milizia di {c} ricevuto: entrerà nel Registro dopo il controllo dell'amministratore.": "⏳ Militia report of {c} received: it will enter the Register after the administrator has checked it."}, "es": {"⏳ Rapporto della milizia di {c} ricevuto: entrerà nel Registro dopo il controllo dell'amministratore.": "⏳ Informe de la milicia de {c} recibido: entrará en el Registro después de que el administrador lo revise."}, "fr": {"⏳ Rapporto della milizia di {c} ricevuto: entrerà nel Registro dopo il controllo dell'amministratore.": "⏳ Rapport de la milice de {c} reçu : il entrera dans le Registre après vérification par l'administrateur."}, "de": {"⏳ Rapporto della milizia di {c} ricevuto: entrerà nel Registro dopo il controllo dell'amministratore.": "⏳ Milizbericht von {c} erhalten: Er kommt ins Register, sobald der Administrator ihn geprüft hat."}}).forEach(([l,x])=>Object.assign(TRADUZIONI[l],x));
+Object.entries({"en": {"🔎 Invii da controllare": "🔎 Submissions to check", "Dati arrivati senza accesso che hanno qualcosa di strano. Finché non li approvi non entrano nel Registro. Gli invii normali entrano da soli.": "Data that arrived without login and looks unusual. It does not enter the Register until you approve it. Normal submissions enter automatically.", "Nessun invio da controllare.": "No submissions to check.", "📜 Resoconto": "📜 Report", "👁 Milizia": "👁 Militia", "📋 Censimento": "📋 Census", "🏠 Residenze": "🏠 Residences", "👁 Guarda": "👁 View", "✅ Approva": "✅ Approve", "🗑 Scarta": "🗑 Discard", "Scartare questo invio di {c}? Non entrerà nel Registro.": "Discard this submission for {c}? It will not enter the Register.", "✅ Approvato: {c} è nel Registro.": "✅ Approved: {c} is in the Register.", "⏭️ Era già nel Registro: {c}.": "⏭️ Already in the Register: {c}.", "🗑 Scartato.": "🗑 Discarded.", "⚠️ Non riuscito: {e}": "⚠️ Failed: {e}", "{n} voci": "{n} entries", "mittente non riconosciuto": "unknown sender"}, "es": {"🔎 Invii da controllare": "🔎 Envíos por revisar", "Dati arrivati senza accesso che hanno qualcosa di strano. Finché non li approvi non entrano nel Registro. Gli invii normali entrano da soli.": "Datos llegados sin acceso que tienen algo extraño. No entran en el Registro hasta que los apruebes. Los envíos normales entran automáticamente.", "Nessun invio da controllare.": "No hay envíos por revisar.", "📜 Resoconto": "📜 Informe", "👁 Milizia": "👁 Milicia", "📋 Censimento": "📋 Censo", "🏠 Residenze": "🏠 Residencias", "👁 Guarda": "👁 Ver", "✅ Approva": "✅ Aprobar", "🗑 Scarta": "🗑 Descartar", "Scartare questo invio di {c}? Non entrerà nel Registro.": "¿Descartar este envío de {c}? No entrará en el Registro.", "✅ Approvato: {c} è nel Registro.": "✅ Aprobado: {c} está en el Registro.", "⏭️ Era già nel Registro: {c}.": "⏭️ Ya estaba en el Registro: {c}.", "🗑 Scartato.": "🗑 Descartado.", "⚠️ Non riuscito: {e}": "⚠️ No se ha podido: {e}", "{n} voci": "{n} entradas", "mittente non riconosciuto": "remitente no reconocido"}, "fr": {"🔎 Invii da controllare": "🔎 Envois à vérifier", "Dati arrivati senza accesso che hanno qualcosa di strano. Finché non li approvi non entrano nel Registro. Gli invii normali entrano da soli.": "Données arrivées sans connexion et qui ont quelque chose d'étrange. Elles n'entrent pas dans le Registre tant que vous ne les approuvez pas. Les envois normaux entrent tout seuls.", "Nessun invio da controllare.": "Aucun envoi à vérifier.", "📜 Resoconto": "📜 Rapport", "👁 Milizia": "👁 Milice", "📋 Censimento": "📋 Recensement", "🏠 Residenze": "🏠 Résidences", "👁 Guarda": "👁 Voir", "✅ Approva": "✅ Approuver", "🗑 Scarta": "🗑 Rejeter", "Scartare questo invio di {c}? Non entrerà nel Registro.": "Rejeter cet envoi de {c} ? Il n'entrera pas dans le Registre.", "✅ Approvato: {c} è nel Registro.": "✅ Approuvé : {c} est dans le Registre.", "⏭️ Era già nel Registro: {c}.": "⏭️ Déjà dans le Registre : {c}.", "🗑 Scartato.": "🗑 Rejeté.", "⚠️ Non riuscito: {e}": "⚠️ Échec : {e}", "{n} voci": "{n} entrées", "mittente non riconosciuto": "expéditeur non reconnu"}, "de": {"🔎 Invii da controllare": "🔎 Zu prüfende Einsendungen", "Dati arrivati senza accesso che hanno qualcosa di strano. Finché non li approvi non entrano nel Registro. Gli invii normali entrano da soli.": "Daten, die ohne Anmeldung kamen und auffällig sind. Sie kommen erst ins Register, wenn du sie freigibst. Normale Einsendungen kommen automatisch hinein.", "Nessun invio da controllare.": "Keine Einsendungen zu prüfen.", "📜 Resoconto": "📜 Bericht", "👁 Milizia": "👁 Miliz", "📋 Censimento": "📋 Volkszählung", "🏠 Residenze": "🏠 Wohnorte", "👁 Guarda": "👁 Ansehen", "✅ Approva": "✅ Freigeben", "🗑 Scarta": "🗑 Verwerfen", "Scartare questo invio di {c}? Non entrerà nel Registro.": "Diese Einsendung für {c} verwerfen? Sie kommt nicht ins Register.", "✅ Approvato: {c} è nel Registro.": "✅ Freigegeben: {c} ist im Register.", "⏭️ Era già nel Registro: {c}.": "⏭️ War schon im Register: {c}.", "🗑 Scartato.": "🗑 Verworfen.", "⚠️ Non riuscito: {e}": "⚠️ Fehlgeschlagen: {e}", "{n} voci": "{n} Einträge", "mittente non riconosciuto": "Absender nicht erkannt"}}).forEach(([l,x])=>Object.assign(TRADUZIONI[l],x));
 var lingua = 'it';
 const LOCALI = { it: 'it-IT', en: 'en-GB', es: 'es-ES', fr: 'fr-FR', de: 'de-DE' };
 
@@ -923,7 +932,10 @@ async function avvia(sessione) {
   if (ioAdmin) { statoWebhook(); statoWebhookResoconti(); }
   if (puo('ricerche')) caricaRicerche();
   if (ioAdmin) caricaSenzaZona();
-  if (ioAdmin) caricaBlocchi().then(() => { if (location.hash === '#blocchi') [0, 2000].forEach(ms => setTimeout(() => document.getElementById('blocchi').scrollIntoView(), ms)); });
+  if (ioAdmin) Promise.all([caricaAttesa(), caricaBlocchi()]).then(() => {
+    const qui = ['#attesa', '#blocchi'].includes(location.hash) && document.getElementById(location.hash.slice(1));
+    if (qui) [0, 2000].forEach(ms => setTimeout(() => qui.scrollIntoView(), ms));
+  });
 }
 
 // ─── RICERCA ─────────────────────────────────────────────────────────────────
@@ -2938,7 +2950,7 @@ async function inviaMilizia() {
   btn.disabled = false;
   if (error) { scrivi(stato, '⚠️ non inviato: {e}', { e: error.message }); return; }
   if (data === -1) { scrivi(stato, '⏭️ Questo rapporto della milizia era già stato inviato.'); }
-  else { scrivi(stato, '✅ Rapporto della milizia di {c} inviato: grazie!', { c: r.citta }); document.getElementById('testo-milizia').value = ''; }
+  else { scrivi(stato, data === -2 ? '⏳ Rapporto della milizia di {c} ricevuto: entrerà nel Registro dopo il controllo dell\'amministratore.' : '✅ Rapporto della milizia di {c} inviato: grazie!', { c: r.citta }); document.getElementById('testo-milizia').value = ''; }
   btn.classList.add('nascosto'); miliziaLetta = null;
   document.getElementById('anteprima-milizia').innerHTML = '';
 }
@@ -3327,6 +3339,47 @@ async function salvaWebhook() {
   document.getElementById('webhook').value = '';
   scrivi(esito, '✅ Salvato: nel canale dovrebbe essere appena arrivato un messaggio di prova.');
   statoWebhook();
+}
+
+const VOCI_ATTESA = { pubblica_rapporto: '📜 Resoconto', importa_milizia: '👁 Milizia', censimento_da_rapporto: '📋 Censimento', salva_residenze: '🏠 Residenze' };
+async function caricaAttesa() {
+  const box = document.getElementById('lista-attesa'), esito = document.getElementById('esito-attesa');
+  const { data, error } = await db.rpc('admin_attesa');
+  box.replaceChildren();
+  if (error) { box.appendChild(elT('div', 'stato', '⚠️ Elenco non disponibile.')); return; }
+  if (!data || !data.length) { box.appendChild(elT('div', 'stato', 'Nessun invio da controllare.')); return; }
+  data.forEach(a => {
+    const r = el('div'), testa = el('div'), info = el('div', 'hint'), motivi = el('ul'), az = el('div', 'barra');
+    r.style.cssText = 'border-top:1px solid rgba(160,122,32,.45);padding:.8rem 0';
+    testa.append(elT('b', null, VOCI_ATTESA[a.voce] || a.voce), ' · ', el('b', null, a.citta || '?'), a.data ? ' · ' + a.data : '');
+    info.append(elT('span', null, '{q}', { q: { quando: a.creato } }), ' · ', a.mittente ? el('span', null, a.mittente) : elT('span', null, 'mittente non riconosciuto'));
+    if (a.voci != null) info.append(' · ', elT('span', null, '{n} voci', { n: a.voci }));
+    motivi.style.cssText = 'margin:.3rem 0 .5rem 1.2rem';
+    (a.motivi || []).forEach(m => motivi.appendChild(el('li', null, m)));
+    const guarda = elT('button', 'btn', '👁 Guarda'), si = elT('button', 'btn', '✅ Approva'), no = elT('button', 'btn', '🗑 Scarta');
+    const ferma = x => [si, no].forEach(b => { b.disabled = x; });
+    const decidi = async ok => {
+      ferma(true);
+      const { data: d, error: e } = await db.rpc('admin_decidi_attesa', { p_id: a.id, p_approva: ok });
+      if (e) { scrivi(esito, '⚠️ Non riuscito: {e}', { e: e.message }); ferma(false); return; }
+      scrivi(esito, !ok ? '🗑 Scartato.' : d === 'gia_presente' ? '⏭️ Era già nel Registro: {c}.' : '✅ Approvato: {c} è nel Registro.', { c: a.citta });
+      caricaAttesa();
+    };
+    si.onclick = () => decidi(true);
+    no.onclick = () => { if (confirm(t('Scartare questo invio di {c}? Non entrerà nel Registro.', { c: a.citta }))) decidi(false); };
+    let testo = null;
+    guarda.onclick = async () => {
+      if (testo) { testo.remove(); testo = null; return; }
+      testo = el('pre', null, '…');       // sempre come testo semplice: qui dentro può esserci del codice
+      testo.style.cssText = 'white-space:pre-wrap;overflow-wrap:anywhere;max-height:50vh;overflow:auto;font-size:.8rem;border:1px solid rgba(160,122,32,.45);padding:.6rem;margin-top:.5rem';
+      r.appendChild(testo);
+      const { data: d, error: e } = await db.rpc('admin_attesa_testo', { p_id: a.id });
+      if (testo) testo.textContent = e ? '⚠️ ' + e.message : d || '—';
+    };
+    az.append(guarda, si, no);
+    r.append(testa, info, motivi, az);
+    box.appendChild(r);
+  });
 }
 
 async function caricaBlocchi() {
