@@ -2045,9 +2045,9 @@ function bottoneRapporto(citta, quando, testo) {
 const TITOLI_RESOCONTO = {
   info: /^Informazioni sul municipio/i, citt: /^LISTA CITTADINI$/i, nobilta: /^(Lista dell')?(L')?alta nobiltà della città$/i,
   censimento: /^Censimento$/i, trasf: /^Trasferiment[oi] in (entrata|uscita):?$/i,
-  lista: /^Lista di coloro che attualmente si trovano in città/i, arrivi: /^ARRIVI$/i, partenze: /^PARTENZE$/i,
-  furtivo: /^Presenti ma con furtivo$/i, nati: /^NUOVI NATI$/i, milizia: /^(RAPPORTO MILIZIA|RAPPORTI DELLA MILIZIA E DELLA DIFESA)$/i,
-  porto: /^Porto, le banchine$/i, ge: /^Gruppi ed eserciti$/i, eserciti: /^Eserciti qui presenti:?$/i,
+  lista: /^Lista di coloro che attualmente si trovano in città/i, arrivi: /^(ARRIVI|Arrivati)\s*:?$/i, partenze: /^(PARTENZE|Partiti)\s*:?$/i,
+  furtivo: /^Presenti ma con furtivo\s*:?$/i, ritiro: /^IN RITIRO\s*:?$/i, nati: /^NUOVI NATI$/i, milizia: /^(RAPPORTO MILIZIA|RAPPORTI DELLA MILIZIA E DELLA DIFESA)$/i,
+  porto: /^Porto, le banchine$/i, ge: /^Gruppi ed eserciti( presenti in citt(à|a['’]?))?\s*:?$/i, eserciti: /^Eserciti qui presenti:?$/i,
   gruppi: /^Gruppi presenti qui:?$/i, zona: /^Controllo della zona/i, note: /^NOTE$/i,
   stranieri: /^STRANIERI IN CITTÀ/i,
 };
@@ -2121,7 +2121,7 @@ function leggiResoconti(testo) {
   inizi.sort((a, b) => a - b);
   return inizi.map((i, k) => {
     let j = i - 1; while (j >= 0 && !righe[j]) j--;
-    const citta = intest[i] ? intest[i].citta : (j >= 0 ? righe[j].replace(/\s+/g, ' ') : '');
+    const citta = intest[i] ? intest[i].citta : (j >= 0 ? righe[j].replace(/\s+/g, ' ').replace(/^(città|municipio|comune)\s+di\s+/i, '') : '');
     let fine = righe.length;
     if (k + 1 < inizi.length) { fine = inizi[k + 1] - 1; while (fine > i && !righe[fine]) fine--; }
     const data = intest[i] ? intest[i].data : righe[i].replace(/^Resoconto del giorno\s+/i, '').trim();
@@ -2136,6 +2136,10 @@ function leggiResoconti(testo) {
       if (attuale) sez[attuale].push(r); else intro.push(r);
     });
     // la lista può essere divisa in gruppi: i titoletti non sono cittadini
+    // chi è in ritiro non è nella lista: resta scritto nelle note
+    if (sez.ritiro && sez.ritiro.length) sez.note = ['In ritiro:', ...sez.ritiro.map(senzaDoppio), ...(sez.note || [])];
+    // eserciti e gruppi scritti subito sotto il titolo, senza "Eserciti qui presenti"
+    (sez.ge || []).forEach(r => { const k = /^Esercito\s/i.test(r) ? 'eserciti' : /^(Gruppo|Reggimento)\s/i.test(r) ? 'gruppi' : ''; if (k) (sez[k] = sez[k] || []).push(r); });
     if (sez.lista) sez.lista = sez.lista.filter(r => !/^(Residenti|Non residenti|Residenza sconosciuta)\s*\(\d+\)$/i.test(r));
     const RIGA_CENS = /^\S+\s.*\s\d+$/, residenti = (sez.censimento || []).filter(r => RIGA_CENS.test(r) && !/^(Residenti|Numero di risultati)/i.test(r)).length;
     const voci = [], visti = new Set();
@@ -2490,15 +2494,35 @@ function leggiRiepiloghi(testo, note) {
 // ── Resoconti scritti a mano, ognuno a modo suo, spesso più d'uno per messaggio ("Tizio ha scritto: … Municipio di … / Resoconto del …") ──
 // Ogni citazione si legge da sola: così la città di uno non finisce sull'altro e le persone non si mescolano.
 // Il resoconto viene riscritto nel formato del generatore e passa dal lettore qui sopra.
+// titoli decorati ("*°*°ARRIVI*°*°") e date senza anno ("Report del 2 agosto": l'anno è quello del messaggio)
+function pulisciTitoli(testo, quando) {
+  const anno = (String(quando || '').match(/\b(20\d\d)\b/) || [])[1];
+  return String(testo || '').split(/\r?\n/).map(r => {
+    const q = bbInTesto(r).replace(/[\u00a0\t]+/g, ' ').trim(), t = /^[*°]{2,}/.test(q) ? q.replace(/^[*°\s]+|[*°\s]+$/g, '') : q;
+    if (anno && /^((report|rapporto|resoconto)\s+(del|di)\s+)?\d{1,2}\s+[a-z]+$/i.test(t) && dataDiRiga(t + ' ' + (anno - 552))) return t + ' ' + (anno - 552);
+    return t !== q && t ? t : r;
+  }).join('\n');
+}
 const RIGA_CITAZIONE = /^(.{1,40}?)\s+(?:ha scritto|wrote|a écrit|escribió|schrieb|hat geschrieben)\s*:?$/i;
 function dividiCitazioni(testo) {
   const out = [{ autore: '', righe: [] }];
   const t = String(testo || '').replace(/\[quote=(?:"([^"\]]+)"|([^"\]]+))\]/gi, (m, a, b) => /^\s*spoiler\s*:?\s*$/i.test(a || b) ? m : '\n' + (a || b).trim() + ' ha scritto:\n');
   const righe = t.split(/\r?\n/), puliti = righe.map(r => bbInTesto(r).replace(/[\u00a0\t]+/g, ' ').trim());
-  let lista = false;   // nel pezzo c'è già una lista di presenti
+  let lista = false, data = '', senzaTitolo = -1;   // nel pezzo c'è già una lista di presenti; ultima data letta prima delle citazioni
   righe.forEach((r, i) => {
     const q = puliti[i], m = q.match(RIGA_CITAZIONE);
     if (m) { out.push({ autore: m[1], righe: [] }); lista = false; return; }
+    // "Citazione:" senza autore e subito sotto una città: un resoconto per città, con la data scritta sopra
+    if (/^citazione\s*:?$/i.test(q)) {
+      const sotto = puliti.slice(i + 1).find(Boolean) || '', c = cittaDiRiga(sotto);
+      if (c && c.nota && (/^(municipio|città|comune)\s+d/i.test(sotto) || dataDiRiga(sotto))) {
+        // i presenti possono essere scritti subito sotto la città, senza titolo e senza PR
+        const k = puliti.indexOf(sotto, i + 1), fine = puliti.findIndex((x, j) => j > k && (/^citazione\s*:?$/i.test(x) || RIGA_CITAZIONE.test(x))), pezzo = puliti.slice(k + 1, fine < 0 ? undefined : fine).filter(Boolean);
+        senzaTitolo = pezzo.length && /^\S+( \S+)?(\s*,.*)?(\s+\d+\s*PR)?$/i.test(pezzo[0]) && !/^(non|dati)\s/i.test(pezzo[0]) && !pezzo.some(x => SEZIONI_LIBERE[0][1].test(x)) ? k : -1;
+        out.push({ autore: '', righe: data && !dataDiRiga(sotto) ? [data] : [] }); lista = false; return;
+      }
+    }
+    if (!/^(il giorno|in carica)\b/i.test(q) && q.length < 60) data = dataDiRiga(q) || data;
     // un altro resoconto attaccato senza "ha scritto": ricomincia da "Municipio di …"
     const v = lista && /^(municipio|città|comune|viceprefettura)\s+d/i.test(q) && cittaDiRiga(q);
     if (v && v.nota) {
@@ -2508,6 +2532,7 @@ function dividiCitazioni(testo) {
     }
     if (/\d\s*PR$/i.test(q)) lista = true;
     out[out.length - 1].righe.push(r);
+    if (i === senzaTitolo) out[out.length - 1].righe.push('Lista presenti');
   });
   return out.map(p => ({ autore: p.autore, testo: p.righe.join('\n') })).filter((p, i) => !i || p.testo.trim());
 }
@@ -2536,13 +2561,13 @@ function cittaDiRiga(r) {
   return { nome: t, nota: !cittaNote.size };
 }
 const SEZIONI_LIBERE = [
-  ['lista', /^Lista (di coloro che attualmente si trovano|degli abitanti attualmente) in città/i], ['stranieri', /^(Lista )?(degli |cittadini )?stranieri( attualmente| presenti)?( in citt(à|a['’]?))?\s*(\(\d+\))?\s*:?$/i],
+  ['lista', /^Lista ((di coloro che attualmente si trovano|degli abitanti attualmente) in città|(dei )?presenti\s*(\(\d+\))?\s*:?$)/i], ['furtivo', /^Presenti ma con furtivo\s*:?$/i], ['stranieri', /^(Lista )?(degli |cittadini )?stranieri( attualmente| presenti)?( in citt(à|a['’]?))?\s*(\(\d+\))?\s*:?$/i],
   ['nobilta', /^(Lista dell['’])?(L['’])?alta nobiltà della città$/i], ['trasf', /^Trasferiment[oi] in (entrata|uscita)\s*:?$/i], ['censimento', /^Censimento(\s+(della|di)\s.{1,30})?\s*:?$/i],
   ['arrivi', /^(Arrivi|Arrivati)\s*(\(?\d+\)?)?\s*:?$/i], ['partenze', /^(Partenze|Partiti)\s*(\(?\d+\)?)?\s*:?$/i],
   ['nati', /^(Nuovi nati|Nati|Nascite)\s*(\(?\d+\)?)?\s*:?$/i],
   ['altro', /^((Lista )?introvabili|In ritiro|Ritornati dal ritiro|Trasferiti|Usciti dalla lista introvabili|Eradicati|Morti|Note|Elezioni|Cariche (cittadine|municipali)|Lista completa di tutti i presenti)(\s*(\(?\d+\)?)?\s*:?$|\s+(o|in|per)\s.*$)/i],
   ['vista', /^(Memori[ae] (a|e) vista|Avvistamenti|Milizia cittadina)\b/i], ['info', /^Informazioni sulla citt(à|a['’]?)$/i],
-  ['gruppi', /^(Gruppi|Eserciti)(\s+(ed|e)\s+(gruppi|eserciti))?(\s+(qui\s+)?presenti(\s+(qui|in città))?)?\s*:?$/i], ['zona', /^Controllo della zona/i], ['porto', /^Navi (presenti|ancorate)\b/i],
+  ['gruppi', /^(Gruppi|Eserciti)(\s+(ed|e)\s+(gruppi|eserciti))?(\s+(qui\s+)?presenti(\s+(qui|in citt(à|a['’]?)))?)?\s*:?$/i], ['zona', /^Controllo della zona/i], ['porto', /^Navi (presenti|ancorate)\b/i],
 ];
 // → { r: resoconto } oppure null se il testo non è di questo tipo (lo leggono gli altri lettori)
 function leggiLibero(testo, autore) {
@@ -2559,7 +2584,7 @@ function leggiLibero(testo, autore) {
   righe.slice(n).forEach(r => { const m = r.match(/^Il (?:vice[\s-]?prefetto|sindaco)\s+(?:della citt(?:à|a'?)\s+)?(?:di\s+|d['’])(.+)$/i), c = m && cittaDiRiga(m[1]); if (c && c.nota) firme.push(c); });
   const citta = trovate.find(c => c && c.nota) || firme[0] || trovate.find((c, i) => c && (dataDiRiga(testa[i]) || dataDiRiga(testa[i + 1] || '') || /^(municipio|città|comune|(vice)?prefettura)\s/i.test(testa[i])));
   const data = testa.map(dataDiRiga).find(Boolean) || righe.filter(r => /^Il giorno\s/i.test(r)).map(dataDiRiga).find(Boolean) || '';
-  const s = { info: [], lista: [], nobilta: [], censimento: [], arrivi: [], partenze: [], nati: [], visioni: [], eserciti: [], gruppi: [], zona: [], trasf: [], porto: [], note: [] };
+  const s = { info: [], lista: [], nobilta: [], censimento: [], arrivi: [], partenze: [], furtivo: [], nati: [], visioni: [], eserciti: [], gruppi: [], zona: [], trasf: [], porto: [], note: [] };
   const casa = new Map(), conti = [], nuda = [];
   let sez = '', conta = null, conCens = false, giorno = data, ultima = '', titoletto = '', saltata = -1;
   // quello che non si sa dove mettere non si perde: finisce nelle note, sotto il suo titoletto
@@ -2597,7 +2622,9 @@ function leggiLibero(testo, autore) {
     if (/^(Il |La |Non c'è )?.*(sindaco|consigliere|tribuno|vice[\s-]?prefetto|comandante|capomilizia|capoporto|parroco)(?=\s).*\s(è|alcun)(?=\s|:|$)/i.test(r)) { s.info.push(/è\s*:?$/.test(r) && righe[i + 1] && !sezioneDi(righe[i + 1]) ? r + ' ' + senzaDoppio(righe[saltata = i + 1]) : r); return; }
     if (/^In carica fino a/i.test(r)) { s.info.push(r); return; }
     if (vuota(r)) return;
-    if (sez === 'lista') nuda.push(r);
+    if (!sez && (m = r.match(/^(arrivi|partenze)\s+(.+)$/i))) { s[m[1].toLowerCase()].push(...m[2].split(/\s+-\s+/).filter(x => !vuota(x) && /^\S+$/.test(x))); return; }
+    if (sez === 'lista') { if (/^\S+(\s*[-–,(].*)?$/.test(senzaDoppio(r))) nuda.push(r); else annota(r); }
+    else if (sez === 'furtivo') s.furtivo.push(senzaDoppio(r));
     else if (sez === 'nobilta') s.nobilta.push(r);
     else if (sez === 'censimento') { if (/^\S+\s.*\s\d+$/.test(r)) s.censimento.push(conTab[i]); else if (!/^(Nome\s+Mestiere|Tutti gli abitanti)/i.test(r)) annota(r); }
     else if (sez === 'trasf') s.trasf.push(r);
@@ -2618,7 +2645,7 @@ function leggiLibero(testo, autore) {
   const giorni = [...new Set(s.visioni.map(v => v.giorno))], nome = citta ? citta.nome : '';
   const crea = (nome, data) => leggiResoconti([nome || '?', 'Resoconto del giorno ' + (data || '?'), ...(s.info.length ? ['Informazioni sul municipio:', ...s.info] : []),
     ...(s.nobilta.length ? ["L'alta nobiltà della città", ...s.nobilta] : []), 'Lista di coloro che attualmente si trovano in città', ...lista,
-    ...(conCens ? ['CENSIMENTO', ...s.censimento] : []), ...s.trasf, 'ARRIVI', ...s.arrivi, 'PARTENZE', ...s.partenze, ...(s.nati.length ? ['NUOVI NATI', ...s.nati] : []),
+    ...(conCens ? ['CENSIMENTO', ...s.censimento] : []), ...s.trasf, 'ARRIVI', ...s.arrivi, 'PARTENZE', ...s.partenze, ...(s.furtivo.length ? ['Presenti ma con furtivo', ...s.furtivo] : []), ...(s.nati.length ? ['NUOVI NATI', ...s.nati] : []),
     'RAPPORTO MILIZIA', ...giorni.flatMap(g => ['Il giorno ' + (g || data), ...s.visioni.filter(v => v.giorno === g).map(v => v.r)]),
     ...(s.porto.length ? ['Porto, le banchine', ...s.porto] : []), 'Gruppi ed eserciti', 'Eserciti qui presenti:', ...s.eserciti, 'Gruppi presenti qui:', ...s.gruppi, ...(s.zona.length && !/^Controllo della zona/i.test(s.zona[0]) ? ['Controllo della zona'] : []), ...s.zona, 'NOTE', ...s.note].join('\n'))[0], r = crea(nome, data);
   if (!r) return null;
@@ -2712,7 +2739,7 @@ function leggiPezzo(testo, note) {
 // → { risultati, note, vuoti: [quando], ignoti: [{ quando, inizio }] }
 function leggiMessaggi(messaggi) {
   const tot = { risultati: [], note: [], vuoti: [], ignoti: [] };
-  messaggi.flatMap((m, messaggio) => dividiCitazioni(m.testo).map(p => ({ quando: m.quando, messaggio, ...p }))).forEach(({ quando, messaggio, autore, testo }) => {
+  messaggi.flatMap((m, messaggio) => dividiCitazioni(pulisciTitoli(m.testo, m.quando)).map(p => ({ quando: m.quando, messaggio, ...p }))).forEach(({ quando, messaggio, autore, testo }) => {
     const libero = leggiLibero(testo.replace(/\[\/?spoiler(=[^\]]*)?\]|\[quote="?spoiler:?"?\]|\[\/quote\]/gi, '\n'), autore);
     if (libero) { tot.risultati.push(Object.assign(libero, { messaggio })); return; }
     // gli spoiler si riconoscono dal codice [spoiler] oppure, nel testo copiato dalla pagina, dalla riga "Spoiler:"
