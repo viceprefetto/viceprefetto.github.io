@@ -1688,7 +1688,7 @@ function riceviDalForum() {
   window.addEventListener('message', async e => {
     if (e.source !== forum || !/^https:\/\/forum2?\.renaissancekingdoms\.com$/.test(e.origin) || !e.data || e.data.tipo !== 'RK-FORUM') return;
     const d = e.data;
-    if (typeof d.sezione === 'string') { importaSezione(forum, e.origin, d.sezione, taglia); return; }
+    if (typeof d.sezione === 'string') { importaSezione(forum, e.origin, d.sezione); return; }
     if (d.n) return;   // risposta a una richiesta della sezione
     if (!Array.isArray(d.messaggi)) { scrivi(stato, 'Leggo la pagina {a} di {n} del forum: lascia aperta la scheda del forum.', { a: +d.pagina, n: +d.pagine }); return; }
     scrivi(stato, 'Importo i resoconti della pagina del forum…');
@@ -1713,7 +1713,7 @@ function riceviDalForum() {
 
 // Una sezione intera: prima l'elenco delle discussioni, poi si leggono solo quelle scelte, una pagina alla volta con 2 secondi di pausa.
 // In questo browser resta segnato quali discussioni sono già state lette (con il loro ultimo messaggio): riprendendo si saltano.
-async function importaSezione(forum, origine, nome, taglia) {
+async function importaSezione(forum, origine, nome) {
   const stato = document.getElementById('stato-import'), box = document.getElementById('anteprima-import'), PER_PAGINA = 15;
   const CHIAVE = 'registro.forum.' + new URL(origine).hostname;
   let fatte = {}; try { fatte = JSON.parse(localStorage.getItem(CHIAVE) || '{}'); } catch (e) {}
