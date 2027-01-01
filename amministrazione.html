@@ -15,6 +15,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/sessione.js?v=3"></script>
+<script src="/blocco.js?v=1"></script>
 <script src="/blacklist.js?v=1"></script>
 <style>
   :root { --bg:#150f04; --parchment:#f4e8cc; --parchment2:#e8d8ae; --ink:#2c1a06; --red:#8b1a1a; --gold:#c9973a; --gold2:#e8bf6a; --border:#7a5c28; --shadow:rgba(0,0,0,0.55); }
@@ -419,6 +420,13 @@
       <div id="editor-permessi" class="editor-permessi nascosto"></div>
     </div>
 
+    <div class="sezione solo-admin nascosto" id="blocchi">
+      <div class="sezione-title">⏳ Accessi in pausa</div>
+      <p class="hint">Chi fa troppe richieste in poco tempo resta in pausa per un'ora, poi rientra da solo. Con «Sblocca» lo fai rientrare subito.</p>
+      <p class="stato" id="esito-blocchi"></p>
+      <div id="lista-blocchi" class="scorri"><div class="stato">Caricamento…</div></div>
+    </div>
+
     <div class="sezione solo-admin nascosto" id="box-senza-zona">
       <div class="sezione-title">🗺️ Città senza zona</div>
       <p class="hint">Città dei resoconti che non corrispondono a nessuna città della mappa. Collegale alla città giusta, così rientrano nella sua zona. Chi ha un accesso limitato a certe zone non le vede finché non sono collegate.</p>
@@ -474,6 +482,7 @@ Object.entries({"en": {"⚔️ Mappa tattica": "⚔️ Tactical map", "Nodi, str
 Object.entries({"en": {"⚒️ Botteghe": "⚒️ Workshops", "Materiali, energia e costo di ogni produzione, con i prezzi del mercato.": "Materials, energy and cost of every production, with market prices.", "⚒️ Apri le botteghe": "⚒️ Open the workshops"}, "es": {"⚒️ Botteghe": "⚒️ Talleres", "Materiali, energia e costo di ogni produzione, con i prezzi del mercato.": "Materiales, energía y coste de cada producción, con los precios del mercado.", "⚒️ Apri le botteghe": "⚒️ Abrir los talleres"}, "fr": {"⚒️ Botteghe": "⚒️ Ateliers", "Materiali, energia e costo di ogni produzione, con i prezzi del mercato.": "Matériaux, énergie et coût de chaque production, avec les prix du marché.", "⚒️ Apri le botteghe": "⚒️ Ouvrir les ateliers"}, "de": {"⚒️ Botteghe": "⚒️ Werkstätten", "Materiali, energia e costo di ogni produzione, con i prezzi del mercato.": "Materialien, Energie und Kosten jeder Produktion, mit den Marktpreisen.", "⚒️ Apri le botteghe": "⚒️ Werkstätten öffnen"}}).forEach(([l, v]) => Object.assign(TRADUZIONI[l], v));
 // testi del canale dei resoconti
 Object.entries({"en": {"📜 Canale dei resoconti": "📜 Reports channel", "✅ Il canale è collegato: ogni resoconto viene annunciato con la città e chi l'ha inviato. Per cambiarlo incolla un nuovo indirizzo; per spegnere gli avvisi salva con la casella vuota.": "✅ The channel is connected: every report is announced with the town and who sent it. To change it, paste a new address; to turn the notices off, save with the box empty.", "Nessun canale collegato: incolla l'indirizzo del webhook Discord del canale dove vuoi gli avvisi dei resoconti.": "No channel connected: paste the Discord webhook address of the channel where you want the report notices.", "✅ Avvisi dei resoconti spenti.": "✅ Report notices turned off."}, "es": {"📜 Canale dei resoconti": "📜 Canal de los informes", "✅ Il canale è collegato: ogni resoconto viene annunciato con la città e chi l'ha inviato. Per cambiarlo incolla un nuovo indirizzo; per spegnere gli avvisi salva con la casella vuota.": "✅ El canal está conectado: cada informe se anuncia con la ciudad y quién lo envió. Para cambiarlo, pega una nueva dirección; para desactivar los avisos, guarda con la casilla vacía.", "Nessun canale collegato: incolla l'indirizzo del webhook Discord del canale dove vuoi gli avvisi dei resoconti.": "Ningún canal conectado: pega la dirección del webhook de Discord del canal donde quieres recibir los avisos de los informes.", "✅ Avvisi dei resoconti spenti.": "✅ Avisos de los informes desactivados."}, "fr": {"📜 Canale dei resoconti": "📜 Salon des rapports", "✅ Il canale è collegato: ogni resoconto viene annunciato con la città e chi l'ha inviato. Per cambiarlo incolla un nuovo indirizzo; per spegnere gli avvisi salva con la casella vuota.": "✅ Le salon est connecté : chaque rapport est annoncé avec la ville et son expéditeur. Pour le changer, collez une nouvelle adresse ; pour désactiver les annonces, enregistrez avec la case vide.", "Nessun canale collegato: incolla l'indirizzo del webhook Discord del canale dove vuoi gli avvisi dei resoconti.": "Aucun salon connecté : collez l'adresse du webhook Discord du salon où vous voulez recevoir les annonces de rapports.", "✅ Avvisi dei resoconti spenti.": "✅ Annonces de rapports désactivées."}, "de": {"📜 Canale dei resoconti": "📜 Kanal der Berichte", "✅ Il canale è collegato: ogni resoconto viene annunciato con la città e chi l'ha inviato. Per cambiarlo incolla un nuovo indirizzo; per spegnere gli avvisi salva con la casella vuota.": "✅ Der Kanal ist verbunden: Jeder Bericht wird mit Stadt und Absender gemeldet. Um ihn zu ändern, füge eine neue Adresse ein; um die Meldungen abzuschalten, speichere mit leerem Feld.", "Nessun canale collegato: incolla l'indirizzo del webhook Discord del canale dove vuoi gli avvisi dei resoconti.": "Kein Kanal verbunden: Füge die Discord-Webhook-Adresse des Kanals für die Berichtsmeldungen ein.", "✅ Avvisi dei resoconti spenti.": "✅ Berichtsmeldungen abgeschaltet."}}).forEach(([l, v]) => Object.assign(TRADUZIONI[l], v));
+Object.entries({"en": {"⏳ Accessi in pausa": "⏳ Paused access", "Chi fa troppe richieste in poco tempo resta in pausa per un'ora, poi rientra da solo. Con «Sblocca» lo fai rientrare subito.": "Anyone who makes too many requests in a short time is paused for one hour, then comes back automatically. “Unblock” lets them back in right away.", "Nessuno è in pausa adesso e nessuno lo è stato negli ultimi 7 giorni.": "Nobody is paused now and nobody has been in the last 7 days.", "Sblocca": "Unblock", "✅ {n} può rientrare subito.": "✅ {n} can come back right away.", "⚠️ Non sbloccato: {e}": "⚠️ Not unblocked: {e}", "in pausa fino a {f}": "paused until {f}", "finita": "over", "Perché": "Why"}, "es": {"⏳ Accessi in pausa": "⏳ Accesos en pausa", "Chi fa troppe richieste in poco tempo resta in pausa per un'ora, poi rientra da solo. Con «Sblocca» lo fai rientrare subito.": "Quien hace demasiadas peticiones en poco tiempo queda en pausa una hora y luego vuelve a entrar automáticamente. Con «Desbloquear» puede volver enseguida.", "Nessuno è in pausa adesso e nessuno lo è stato negli ultimi 7 giorni.": "Nadie está en pausa ahora ni lo ha estado en los últimos 7 días.", "Sblocca": "Desbloquear", "✅ {n} può rientrare subito.": "✅ {n} puede volver enseguida.", "⚠️ Non sbloccato: {e}": "⚠️ No desbloqueado: {e}", "in pausa fino a {f}": "en pausa hasta {f}", "finita": "terminada", "Perché": "Por qué"}, "fr": {"⏳ Accessi in pausa": "⏳ Accès en pause", "Chi fa troppe richieste in poco tempo resta in pausa per un'ora, poi rientra da solo. Con «Sblocca» lo fai rientrare subito.": "Celui qui fait trop de demandes en peu de temps est mis en pause une heure, puis son accès revient tout seul. « Débloquer » le fait revenir tout de suite.", "Nessuno è in pausa adesso e nessuno lo è stato negli ultimi 7 giorni.": "Personne n'est en pause et personne ne l'a été ces 7 derniers jours.", "Sblocca": "Débloquer", "✅ {n} può rientrare subito.": "✅ {n} peut revenir tout de suite.", "⚠️ Non sbloccato: {e}": "⚠️ Non débloqué : {e}", "in pausa fino a {f}": "en pause jusqu'à {f}", "finita": "terminée", "Perché": "Pourquoi"}, "de": {"⏳ Accessi in pausa": "⏳ Pausierte Zugänge", "Chi fa troppe richieste in poco tempo resta in pausa per un'ora, poi rientra da solo. Con «Sblocca» lo fai rientrare subito.": "Wer in kurzer Zeit zu viele Anfragen stellt, wird eine Stunde pausiert und kommt dann von selbst wieder hinein. Mit „Freischalten“ geht es sofort.", "Nessuno è in pausa adesso e nessuno lo è stato negli ultimi 7 giorni.": "Niemand ist gerade pausiert und niemand war es in den letzten 7 Tagen.", "Sblocca": "Freischalten", "✅ {n} può rientrare subito.": "✅ {n} kann sofort wieder hinein.", "⚠️ Non sbloccato: {e}": "⚠️ Nicht freigeschaltet: {e}", "in pausa fino a {f}": "pausiert bis {f}", "finita": "beendet", "Perché": "Warum"}}).forEach(([l,x])=>Object.assign(TRADUZIONI[l],x));
 var lingua = 'it';
 const LOCALI = { it: 'it-IT', en: 'en-GB', es: 'es-ES', fr: 'fr-FR', de: 'de-DE' };
 
@@ -914,6 +923,7 @@ async function avvia(sessione) {
   if (ioAdmin) { statoWebhook(); statoWebhookResoconti(); }
   if (puo('ricerche')) caricaRicerche();
   if (ioAdmin) caricaSenzaZona();
+  if (ioAdmin) caricaBlocchi().then(() => { if (location.hash === '#blocchi') [0, 2000].forEach(ms => setTimeout(() => document.getElementById('blocchi').scrollIntoView(), ms)); });
 }
 
 // ─── RICERCA ─────────────────────────────────────────────────────────────────
@@ -3317,6 +3327,34 @@ async function salvaWebhook() {
   document.getElementById('webhook').value = '';
   scrivi(esito, '✅ Salvato: nel canale dovrebbe essere appena arrivato un messaggio di prova.');
   statoWebhook();
+}
+
+async function caricaBlocchi() {
+  const box = document.getElementById('lista-blocchi');
+  const { data, error } = await db.rpc('admin_blocchi');
+  box.replaceChildren();
+  if (error) { box.appendChild(elT('div', 'stato', '⚠️ Elenco non disponibile.')); return; }
+  if (!data || !data.length) { box.appendChild(elT('div', 'stato', 'Nessuno è in pausa adesso e nessuno lo è stato negli ultimi 7 giorni.')); return; }
+  const tb = tabella(['Chi', 'Perché', 'Quando', 'Stato']);
+  data.forEach(b => {
+    const r = el('tr'), chi = el('td', null, b.nome);
+    if (b.attivo) {
+      const bt = elT('button', 'btn', 'Sblocca');
+      bt.onclick = async () => {
+        bt.disabled = true;
+        const { error: e } = await db.rpc('admin_sblocca', { p_id: b.id });
+        const esito = document.getElementById('esito-blocchi');
+        if (e) { scrivi(esito, '⚠️ Non sbloccato: {e}', { e: e.message }); bt.disabled = false; return; }
+        scrivi(esito, '✅ {n} può rientrare subito.', { n: b.nome });
+        caricaBlocchi();
+      };
+      chi.append(el('br'), bt);
+    }
+    r.append(chi, el('td', null, b.motivo), elT('td', null, '{q}', { q: { quando: b.creato } }),
+      b.attivo ? elT('td', null, 'in pausa fino a {f}', { f: { data: b.fino } }) : elT('td', null, 'finita'));
+    tb.appendChild(r);
+  });
+  box.appendChild(tb);
 }
 
 async function statoWebhookResoconti() {
