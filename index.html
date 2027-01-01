@@ -1285,6 +1285,7 @@ function dataDelMessaggio(quando) {   // "12 Set 2025 18:56" → 12 settembre 14
 function visioneDaTedesco(r) {
   const nomi = [];
   return 'Oggi, per strada, avete incontrato ' + r.replace(/^.*?begegneten Sie unterwegs\s*/i, '')
+    .replace(/dem von\s+(\S+)\s+geführten\s+(?:Banner|Heer)\s+(?:''|["„“])(.+?)(?:''|["“”])/gi, (m, capo, n) => { nomi.push(n); return "l'esercito \u0000" + (nomi.length - 1) + '\u0000 comandato da ' + capo; })
     .replace(/(?:the army|(?:der|einer) Armee|dem Heer)\s+['"„‚](.+?)['"“‘](?=\s+(?:lead|led|befehligt|angeführt|kommandiert)\s|\s*[,.]|\s+und\s|$)/gi, (m, n) => { nomi.push(n); return "l'esercito \u0000" + (nomi.length - 1) + '\u0000'; })
     .replace(/\s+(?:lead by|led by|(?:befehligt|angeführt|kommandiert) von)\s+/gi, ' comandato da ')
     .replace(/einer Gruppe mit\s*/gi, 'un gruppo composto da ').replace(/(?:\s*,\s*|\s+)(?:und\s+)?mit(?:\s+|(?=[A-Z]))/g, ' e ').replace(/\s+und\s+/g, ' e ')
@@ -1293,7 +1294,7 @@ function visioneDaTedesco(r) {
 function leggiTedesco(testo, quando) {
   const righe = bbInTesto(senzaEntita(testo)).split(/\r?\n/).map(r => senzaDoppio(r.replace(/[\u00a0\t]+/g, ' ').replace(/ {2,}/g, ' ').trim()));
   const SEZIONI = [['lista', LISTA_TEDESCA], ['nobilta', /^Der Schwertadel der Stadt/i], ['eserciti', /^(Hier )?anwesende (Banner|Armeen|Heere)/i], ['gruppi', /^(Hier )?anwesende Gruppen/i], ['zona', /^Gebietskontrolle/i],
-    ['partenze', /^(Abreisen|Abgänge|Abgereist)\s*(\(\d+\))?\s*:?$/i], ['arrivi', /^(Ankünfte|Zugänge|Angekommen)\s*(\(\d+\))?\s*:?$/i], ['visioni', /^(Eigene )?Sichtung(en)?\b/i], ['', /^(Informationen über|Gruppenmeldungen|Anwesende\s*:|Legende\b)/i]];
+    ['partenze', /^(Abreisen|Abgänge|Abgereist)\s*(\(\d+\))?\s*:?$/i], ['arrivi', /^(Ankünfte|Zugänge|Angekommen)\s*(\(\d+\))?\s*:?$/i], ['visioni', /^(Eigene )?Sichtung(en)?\b/i], ['banditi', /^Outlaw registry/i], ['', /^(Informationen über|Gruppenmeldungen|Anwesende\s*:|Legende\b)/i]];
   const sopra = i => { let j = i - 1; while (j >= 0 && (!righe[j] || /^citazione\s*:?$/i.test(righe[j]))) j--; return j; };
   const liste = righe.map((r, i) => LISTA_TEDESCA.test(r) ? i : -1).filter(i => i >= 0);
   // il resoconto comincia da "Informationen über das Dorf" oppure da "Ingolstadt, 07.10.1470": gruppi ed eserciti possono stare prima della lista
@@ -1313,6 +1314,7 @@ function leggiTedesco(testo, quando) {
       const s = SEZIONI.find(x => x[1].test(r));
       if (s) { sez = s[0]; return; }
       if (/^\S+\s*-+>\s*\S/.test(r)) { c.note.push(r.replace(/\s*-+>\s*/, ': ')); return; }   // "Tizio -> …": annotazione di chi scrive
+      if (sez === 'banditi') { c.note.push('Segnalato: ' + r); return; }
       if (sez === 'lista') {
         const pr = r.match(/^(.*?)\s*,?\s*(\d+)\s*PR$/i), x = (pr ? pr[1] : r).replace(/[\s,]+$/, '');
         if (!pr && !/^[\p{L}\d._-]+(\s+,.*)?$/u.test(x)) return;
