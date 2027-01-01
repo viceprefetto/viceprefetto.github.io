@@ -3065,7 +3065,7 @@ function* leggiUnoAllaVolta(messaggi) {
     if (tot.risultati.length === prima && SENZA_LISTA.test(m.testo)) saltati.push(m.quando || '?');
     yield i + 1;
   }
-  if (saltati.length) tot.note.push(['➖ Messaggi senza la lista dei presenti, non importati: {n}. Del: {r}.', { n: saltati.length, r: saltati.slice(0, 30).join(' · ') + (saltati.length > 30 ? ' …' : '') }]);
+  if (saltati.length) tot.note.push(['➖ Messaggi senza la lista dei presenti: {n}. Non c\'è niente da importare né da sistemare; gli avvistamenti sono nel riquadro della milizia. Del: {r}.', { n: saltati.length, r: saltati.slice(0, 30).join(' · ') + (saltati.length > 30 ? ' …' : '') }]);
   tot.risultati = tot.risultati.map(r => {
     const giusta = r.crea && r.citta && r.data ? annoGiusto(r.data, scritti.get(r)) : r.data;
     if (giusta === r.data) return r;
