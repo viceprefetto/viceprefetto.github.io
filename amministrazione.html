@@ -2122,7 +2122,7 @@ function nomeGruppo(riga) {
 const senzaDoppio = r => r.replace(/^((?:[^:]*:\s)?)(\S+) \2(?=$|[\s,])/i, '$1$2');
 // dopo la lista dei presenti possono venire, con titoli scritti a mano, altre parti che elencano nomi: non sono presenti
 const DOPO_LISTA = [['censimento', /^(Censimento\s+(della|di)\s.{1,30}|Numero di risultati\s*:.*|Nome\s+Mestiere\s.*)$/i],
-  ['note', /^((Lista )?introvabili|In ritiro|Riapparsi|Ritornati|Nascite|Morti|Eradicati|Trasferiti|Di cui stranieri|(Lista )?(cittadini )?stranieri|(Lista )?nemici|Da monitorare|Informazioni sulla citt|Municipio\s|Memori[ae]\s|Avvistament|Milizia|Elezioni|(Gruppi|Eserciti)(\s|:|$)|Navi\s|Porto\b|Banchin)/i]];
+  ['note', /^((Lista |Diventati )?introvabili|Ritornati alla vita|In ritiro|Riapparsi|Ritornati|Nascite|Morti|Eradicati|Trasferiti|Di cui stranieri|(Lista )?(cittadini )?stranieri|(Lista )?nemici|Da monitorare|Informazioni sulla citt|Municipio\s|Memori[ae]\s|Avvistament|Milizia|Elezioni|(Gruppi|Eserciti)(\s|:|$)|Navi\s|Porto\b|Banchin)/i]];
 // testo incollato → [{ citta, data, quando, voci, bbcode, conteggi }]
 function leggiResoconti(testo) {
   testo = senzaEntita(testo);
@@ -2645,14 +2645,19 @@ const SEZIONI_LIBERE = [
   ['nobilta', /^(Lista dell['’])?(L['’])?alta nobiltà della città$/i], ['trasf', /^Trasferiment[oi] in (entrata|uscita)\s*:?$/i], ['censimento', /^Censimento(\s+(della|di)\s.{1,30})?\s*:?$/i],
   ['arrivi', /^(Arrivi|Arrivati)\s*(\(?\d+\)?)?\s*:?$/i], ['partenze', /^(Partenze|Partiti)\s*(\(?\d+\)?)?\s*:?$/i],
   ['nati', /^(Nuovi nati|Nati|Nascite)\s*(\(?\d+\)?)?\s*:?$/i],
-  ['altro', /^((Lista )?introvabili|In ritiro|Ritornati dal ritiro|Trasferiti|Trasferimenti|Persone in lista nemici|Da monitorare|Forestieri|Usciti dalla lista introvabili|Eradicati|Morti|Note|Elezioni|Cariche (cittadine|municipali)|Lista completa di tutti i presenti)(\s*(\(?\d+\)?)?\s*:?$|\s+(o|in|per)\s.*$)/i],
+  ['altro', /^((Lista |Diventati )?introvabili|Ritornati alla vita|In ritiro|Ritornati dal ritiro|Trasferiti|Trasferimenti|Persone in lista nemici|Da monitorare|Forestieri|Usciti dalla lista introvabili|Eradicati|Morti|Note|Elezioni|Cariche (cittadine|municipali)|Lista completa di tutti i presenti)(\s*(\(?\d+\)?)?\s*:?$|\s+(o|in|per)\s.*$)/i],
   ['vista', /^(Memori[ae] (a|e) (vista|avvistamenti)|Avvistamenti|Milizia cittadina)\b/i], ['info', /^Informazioni sulla citt(à|a['’]?)$/i],
   ['gruppi', /^(Gruppi|Eserciti)(,\s+gruppi\s+e\s+lance)?(\s+(ed|e)\s+(gruppi|eserciti))?(\s+(qui\s+)?presenti(\s+(qui|in citt(à|a['’]?)))?)?\s*:?$/i], ['zona', /^Controllo della zona/i], ['porto', /^Navi (presenti|ancorate)\b/i],
 ];
+const TITOLO_E_NOME = /^(Arrivati|Partiti|Nuovi nati|Diventati introvabili|Eradicati|Morti|Ritornati alla vita)\s*:\s*(?!\(?\d+\)?$)(\S.*)$/i;
 // → { r: resoconto } oppure null se il testo non è di questo tipo (lo leggono gli altri lettori)
 function leggiLibero(testo, autore) {
   testo = senzaEntita(testo);
-  const conTab = (/\[(char|b|color|size|center|rp|quote|url)\b/i.test(testo) ? bbInTesto(testo) : testo).split(/\r?\n/).map(r => r.replace(/\u00a0/g, ' ').trim()).filter(r => r && !/^spoiler\s*:?$/i.test(r));
+  let conTab = (/\[(char|b|color|size|center|rp|quote|url)\b/i.test(testo) ? bbInTesto(testo) : testo).split(/\r?\n/).map(r => r.replace(/\u00a0/g, ' ').trim()).filter(r => r && !/^spoiler\s*:?$/i.test(r));
+  // "PARTITI: Tizio 255PR" è un titolo con il primo nome accanto: si va a capo. Via anche "[ " davanti a un nome e un codice rimasto a metà ("[colo").
+  conTab = conTab.flatMap(r => { const m = r.match(TITOLO_E_NOME); return m ? [m[1] + ':', m[2]] : [r.replace(/^\[\s+(?=\S)/, '')]; }).filter(r => !/^\[[a-z]*$/i.test(r));
+  // da qui in poi è il fondo della pagina del forum
+  const fondo = conTab.findIndex((r, i) => /^_{5,}$/.test(r) && /^top$/i.test(conTab[i + 1] || '')); if (fondo > 0) conTab = conTab.slice(0, fondo);
   const righe = conTab.map(r => r.replace(/\s+/g, ' '));
   const PR = CON_PR, liste = righe.filter(r => SEZIONI_LIBERE[0][1].test(r)).length;
   if (liste > 1 || (!liste && righe.filter(r => PR.test(r)).length < 3)) return null;
@@ -2717,7 +2722,10 @@ function leggiLibero(testo, autore) {
     else if (sez === 'trasf') s.trasf.push(r);
     else if (sez === 'stranieri') { if (m = senzaDoppio(r).match(/^(\S+)\s+[-–]\s+(.+)$/)) casa.set(m[1].toLowerCase(), m[2].replace(/,\s*(.+)$/, ' ($1)')); else annota(r); }
     else if (sez === 'arrivi' || sez === 'partenze' || sez === 'nati') {
-      if (m = senzaDoppio(r).match(/^(\S+)(?:\s+(\d+\s*PR|[-–,(].*|(?:da|per|verso)\s.+))?$/i)) s[sez].push(m[1] + (m[2] ? ' ' + m[2] : '')); else annota(r);
+      if (m = senzaDoppio(r).match(/^(\S+)(?:\s+(\d+\s*PR|[-–,(].*|(?:da|per|verso)\s.+))?$/i)) s[sez].push(m[1] + (m[2] ? ' ' + m[2] : ''));
+      else if (/^\S+(\s*,\s*\S+)+$/.test(r)) s[sez].push(...r.split(/\s*,\s*/));   // "Tizio, Caio, Sempronio"
+      else if (sez !== 'nati' && (m = r.match(/^([^\s,]+)[\s,].*?\d\s*PR\b\s*(?:[-–].*)?$/i))) { const c = r.split(/\s+[-–]\s+/), dove = c.length > 2 && cittaNote.get(chiaveNome(c[c.length - 1])); s[sez].push(m[1] + (dove ? ' - ' + dove : '')); }
+      else annota(r);
     }
     else if (i >= testa.length || sez) annota(r);
   });
@@ -2730,6 +2738,8 @@ function leggiLibero(testo, autore) {
     if (!k || visti.has(k)) return;
     visti.add(k); lista.push(r + (casa.has(k) ? ' — residente a ' + casa.get(k) : ''));
   });
+  // arrivi e partenze scritti due volte, in cima e in fondo: uno per persona
+  ['arrivi', 'partenze'].forEach(k => { const gia = new Set(); s[k] = s[k].filter(r => { const n = (r.match(/^[^\s,]+/) || [r])[0].toLowerCase(); return !gia.has(n) && gia.add(n); }); });
   const giorni = [...new Set(s.visioni.map(v => v.giorno))], nome = citta ? citta.nome : '';
   const crea = (nome, data) => leggiResoconti([nome || '?', 'Resoconto del giorno ' + (data || '?'), ...(s.info.length ? ['Informazioni sul municipio:', ...s.info] : []),
     ...(s.nobilta.length ? ["L'alta nobiltà della città", ...s.nobilta] : []), 'Lista di coloro che attualmente si trovano in città', ...lista,
