@@ -2866,7 +2866,15 @@ function leggiLibero(testo, autore) {
 // ── Città o data che nel testo mancano: si ricavano incrociando il resto, e l'anteprima dice da dove vengono ──
 // Città: stesso sindaco in un altro resoconto letto insieme; residenza dei presenti (censimenti letti insieme e Registro);
 // l'unica della provincia che manca tra quelle lette insieme. Se gli indizi non vanno d'accordo non si propone niente.
-async function deduciMancanti(letti) {
+// titolo: quello della discussione, quando si conosce ("Konstanz (Grafschaft von Augsburg)")
+async function deduciMancanti(letti, titolo) {
+  const delTitolo = titolo ? cittaDiRiga(titolo.replace(/^\s*(Re\s*:\s*)+/i, '').replace(/\(.*$/, '')) : null;
+  // anche i resoconti già nel formato del gioco si possono completare: nel testo ricostruito cambiano solo città e data
+  letti.risultati.forEach(r => {
+    if (r.rifai || r.parziale || !r.voci.length || (r.citta && r.data)) return;
+    const voci = r.voci, testa = (c, d) => '[color=darkred]' + c + '[/color][/size]\n[size=18][color=darkred]Resoconto del giorno ' + d + '[/color]', da = testa(r.citta, r.data), bb = r.bbcode;
+    if (bb.includes(da)) r.rifai = (c, d) => ({ voci, bbcode: bb.replace(da, () => testa(c, d)) });
+  });
   const tutti = letti.risultati, senza = tutti.filter(r => r.rifai && (!r.citta || !r.data));
   if (!senza.length) return letti;
   const casa = new Map();
@@ -2893,6 +2901,7 @@ async function deduciMancanti(letti) {
         const n = [...conto].filter(x => chiaveNome(x[0]) === chiaveNome(citta)).reduce((a, x) => a + x[1], 0);
         if (n) motivi.push(['🔎 Presenti che risultano residenti a {c}: {n}.', { c: citta, n }]);
       }
+      if (!indizi.size && delTitolo && delTitolo.nota) { citta = delTitolo.nome; motivi.push(['🔎 Città presa dal titolo della discussione: {c}.', { c: citta }]); }
     }
     if (!data) {
       const vicine = [...new Set(tutti.filter(x => x !== r && x.messaggio === r.messaggio && x.data && !x.dataDedotta).map(x => x.data))];
@@ -3057,7 +3066,8 @@ function* leggiUnoAllaVolta(messaggi) {
 let resocontiLetti = [];
 async function leggiIncollati() {
   await caricaCittaNote();
-  mostraLetti(await deduciMancanti(await leggiConCalma(dividiMessaggi(document.getElementById('testo-import').value), document.getElementById('stato-import'))), false);
+  const testo = document.getElementById('testo-import').value, oggetto = testo.match(/\b(?:Oggetto|Subject|Sujet|Asunto|Titel)\s*:[ \t]*([^\t\n]+)/);
+  mostraLetti(await deduciMancanti(await leggiConCalma(dividiMessaggi(testo), document.getElementById('stato-import')), oggetto ? oggetto[1] : ''), false);
 }
 async function leggiFileResoconti(campo) {
   const file = [...campo.files];
@@ -3080,6 +3090,16 @@ function mostraLetti(letti, daFile, senzaMessaggi) {
   if (senzaMessaggi) { scrivi(stato, 'Questo file non contiene messaggi del forum.'); return; }
   if (!resocontiLetti.length) { scrivi(stato, 'Nessun resoconto trovato: servono la data (es. 15 dicembre 1474) e la lista dei presenti, oppure, nei report ducali, i nomi delle città con ▲ ▼.'); return; }
   scrivi(stato, resocontiLetti.length === 1 ? '1 resoconto trovato: controlla e premi Importa.' : '{n} resoconti trovati: controlla e premi Importa.', { n: resocontiLetti.length });
+  // tutta la discussione è di una città sola e il testo non la dice: si scrive una volta per tutti
+  const campiCitta = [], senzaCitta = resocontiLetti.filter(r => r.rifai && !r.citta).length;
+  if (senzaCitta > 1) {
+    const d = el('div'), c = el('input'), b = elT('button', 'btn', 'Usa per tutti'), riga = el('div', 'risultato');
+    d.appendChild(elT('div', 'nome', '🏙️ Resoconti senza città: {n}', { n: senzaCitta }));
+    d.appendChild(elT('div', 'meta', 'Se sono tutti della stessa città scrivila qui: vale per tutti quelli che non ce l\'hanno.'));
+    c.type = 'text'; c.id = 'citta-per-tutti'; c.placeholder = t('Città'); c.setAttribute('aria-label', t('Città')); c.style.margin = '6px 0';
+    b.onclick = () => { if (!c.value.trim()) return; campiCitta.forEach(x => { x.value = c.value.trim(); x.oninput(); }); };
+    d.append(c, b); riga.appendChild(d); box.appendChild(riga);
+  }
   resocontiLetti.forEach((r, i) => {
     const valido = !!(r.citta && r.quando);
     const riga = el('div', 'risultato');
@@ -3116,6 +3136,7 @@ function mostraLetti(letti, daFile, senzaMessaggi) {
         if (r.cittaIgnota) scrivi(ignota, '⚠️ «{c}» non è nell\'elenco delle città del gioco: controlla il nome prima di importare.', { c: r.citta });
       };
       fC.oninput = fD.oninput = () => { const c = cittaDiRiga(fC.value); completa(r, c && c.nota ? c.nome : fC.value.trim(), dataDiRiga(fD.value.trim())); mostra(); };
+      if (!r.citta) campiCitta.push(fC);
       testo.appendChild(ignota); testo.appendChild(ferma); mostra();
     } else if (!valido) testo.appendChild(ferma);
     const esito = el('div', 'meta'); esito.id = 'esito-import-' + i; testo.appendChild(esito);
