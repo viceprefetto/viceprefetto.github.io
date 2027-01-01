@@ -2342,6 +2342,8 @@ function leggiRapportiFrancesi(testo) {
   const righe = (/\[(char|b|color|size|center|rp|quote)\b/i.test(testo) ? bbInTesto(testo) : testo).split(/\r?\n/).map(r => r.replace(/\u00a0/g, ' ').trim()), conTab = righe.slice();
   righe.forEach((r, i) => { righe[i] = senzaDoppio(r.replace(/\t+/g, ' ').trim()); });
   const TESTA = /^Rapport\s+de\s+(douane|maréchaussée)\b/i, citta = [];
+  // i titoli in maiuscolo si trovano anche senza accenti ("PRESENCES ETRANGERES :31", "DEPART :0")
+  const conAccenti = r => r.replace(/^PRES/, 'PRÉS').replace(/^ENTREE/, 'ENTRÉE').replace(/^DEPART/, 'DÉPART').replace(/^DEMENAGEMENT/, 'DÉMÉNAGEMENT').replace(/^ARMEE/, 'ARMÉE').replace(/\bETRANGERE/, 'ÉTRANGÈRE').replace(/\bETRANGER/, 'ÉTRANGER');
   const SEZIONI = [['sorvegliati', /^PERSONNES?\s+EN\s+SURVEILLANCE/i], ['arrivi', /^ENTRÉES?(\s+ÉTRANGÈRES?)?\s*:/i], ['partenze', /^DÉPARTS?(\s+ÉTRANGERS?)?\s*:/i],
     ['presenze', /^PRÉSENCES?(\s+ÉTRANGÈRES?)?\s*:/i], ['traslochi', /^DÉMÉNAGEMENTS?\s*:/i], ['lista', /^Liste des villageois/i],
     ['eserciti', /^Armée\(s\)\s*:/], ['gruppi', /^Groupe\(s\)/], ['zona', /^Contrôle de la zone/i], ['', /^(REMARQUE|ARMÉE\(S\)|MEMOIRE|MÉMOIRE)/]];
@@ -2368,7 +2370,7 @@ function leggiRapportiFrancesi(testo) {
     if (/vous avez croisé\s/i.test(r)) { c.visioni.push(visioneInItaliano(r)); return; }
     let m = r.match(/^Maire\s*:\s*(\S+)/i);
     if (m) { c.sindaco = m[1]; return; }
-    const s = (c.nostra ? SOLO_NOSTRE.concat(SEZIONI) : SEZIONI).find(x => x[1].test(r));
+    const s = (c.nostra ? SOLO_NOSTRE.concat(SEZIONI) : SEZIONI).find(x => x[1].test(r) || x[1].test(conAccenti(r)));
     if (s) {
       sez = s[0]; conta = null;
       // il rapporto dichiara quante righe ci sono: serve a controllare di averle lette tutte
@@ -2397,7 +2399,7 @@ function leggiRapportiFrancesi(testo) {
         c.gruppi.push(({ c: 'Gruppo Armato', l: 'Reggimento', g: /maréch/i.test(m[1]) ? 'Gruppo di marescialli' : 'Gruppo' })[m[1][0].toLowerCase()] + ' di ' + m[2]);
       else if (/^Milice de la ville/i.test(r)) c.gruppi.push('Milizia della città');
       else if (c.gruppi.length) {
-        const agg = /^Admission libre/i.test(r) ? 'ammissione libera' : /^Sur autorisation/i.test(r) ? 'con autorizzazione' : '';
+        const agg = /^Admission libre/i.test(r) ? 'ammissione libera' : /^Sur autorisation/i.test(r) ? 'con autorizzazione' : /^Fermé$/i.test(r) ? 'chiuso' : '';
         if (agg) c.gruppi[c.gruppi.length - 1] += ' - ' + agg;
       }
     }
@@ -2429,7 +2431,7 @@ function leggiRapportiFrancesi(testo) {
       'RAPPORTO MILIZIA', ...(c.visioni.length ? ['Il giorno ' + c.data, ...c.visioni] : []),
       'Gruppi ed eserciti', 'Eserciti qui presenti:', ...c.eserciti, 'Gruppi presenti qui:', ...c.gruppi,
       ...(c.zona.length ? ['Controllo della zona', ...c.zona] : []),
-      'NOTE', c.nostra ? 'Dal modello francese del generatore.' : 'Dal rapporto di dogana francese.', ...c.note,
+      'NOTE', c.nostra ? 'Dal modello francese del generatore.' : 'Dal rapporto di dogana francese.', ...(!c.nostra && !c.lista.length ? ['La lista è di chi viene da fuori: il rapporto non elenca i residenti presenti.'] : []), ...c.note,
       ...c.nemici.map(x => 'Nella lista dei nemici: ' + x), ...c.ritiro.map(x => 'In ritiro spirituale: ' + x), ...(c.ritirati.length ? ['Non attivi: ' + c.ritirati.join(', ')] : []),
       ...c.sorvegliati.map(s => 'Sorvegliato: ' + s.nome + (s.nota ? ' - ' + s.nota : '')), ...c.traslochi.map(t => 'Trasloco: ' + t)];
     const r = c.citta && c.data && lista.length ? leggiResoconti(righeIt.join('\n'))[0] : null;
