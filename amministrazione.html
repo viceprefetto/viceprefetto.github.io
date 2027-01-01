@@ -2406,6 +2406,7 @@ function leggiRapportiFrancesi(testo) {
       if (m && c[sez] && sez !== 'eserciti' && sez !== 'gruppi') c.conti.push(conta = { titolo: r.replace(/\s*[:(]\s*\d+\)?$/, ''), attesi: +m[1], letti: 0 });
       return;
     }
+    if (/^[\/-]+$/.test(r)) return;   // "/": nessuno
     if (c.nostra && /^Aucun(e)?\s/i.test(r)) return;
     let ok = false;
     if (sez === 'lista') { if (/^\S+.*\d+\s*PR$/i.test(r) || (/^[\p{Lu}\d._*-][\p{L}\d._*-]+$/u.test(r) && !/^(r\.?a\.?s\.?|manque|remarques?|visions?|aucune?|rien|non|n[ée]ant)$/i.test(r) && !(cittaDiRiga(r) || {}).nota) || ((!c.notte || (conta && conta.letti < conta.attesi)) && /^(?!(Pas|Rajouts?|Ajouts?|Corps|Groupe|Lance|Armée|Rapport|Liste|Pour|Merci)\s)[\p{Lu}\d._-][\p{L}\d._-]+\s+(de\s|du\s|d['’]|en\s|morte?$|,)/u.test(r))) { c.lista.push(r); ok = true; } }
