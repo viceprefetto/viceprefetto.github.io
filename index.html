@@ -15,6 +15,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/sessione.js?v=3"></script>
 <script src="/blocco.js?v=1"></script>
+<script src="/segnalibro-forum.js"></script>
 <style>
   :root { --bg:#150f04; --parchment:#f4e8cc; --parchment2:#e8d8ae; --ink:#2c1a06; --red:#8b1a1a; --gold:#c9973a; --gold2:#e8bf6a; --border:#7a5c28; --shadow:rgba(0,0,0,0.55); }
   *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
@@ -127,11 +128,25 @@
     <p class="meta" style="margin-top:.4rem">Se usavi il file scaricato, porta i tuoi dati nell'app: nel file premi <b>Esporta backup</b>, nell'app scegli il personaggio e premi <b>Importa backup</b>. Ripeti per ogni personaggio.</p>
   </div>
 
+  <!-- ── SEGNALIBRO DEL FORUM: legge le pagine e le divide tra i due riquadri qui sotto ── -->
+  <div class="sezione solo-pubblica" id="segnalibro">
+    <div class="sezione-title">⚡ Copia le pagine del forum da solo</div>
+    <p class="hint">Un segnalibro che premi dentro una discussione del forum dei Regni: copia da solo la pagina aperta, anche gli spoiler chiusi, e divide quello che trova. I resoconti delle città vanno in «Importa vecchi resoconti», gli avvistamenti della milizia nel loro riquadro. Sotto ogni voce vedi com'è andata.</p>
+    <div class="riga-rapporto">
+      <a class="btn" id="link-segnalibro" href="/segnalibri.html#forum" style="cursor:grab;border-style:dashed">📥 Importa dal forum RK</a>
+      <button type="button" class="btn grigio" id="copia-segnalibro">📋 Copia il codice</button>
+    </div>
+    <textarea class="nascosto" id="codice-segnalibro" rows="4" readonly style="margin-top:.6rem"></textarea>
+    <div class="stato" id="stato-segnalibro"></div>
+    <p class="meta"><b>💻 Computer:</b> <span>trascina il pulsante rosso sulla barra dei preferiti (si mostra con Ctrl+Maiusc+B), poi premilo nella discussione.</span></p>
+    <p class="meta"><b>📱 Telefono (Chrome per Android):</b> <span>premi «Copia il codice», salva questa pagina nei preferiti (⋮ e ☆), poi modifica quel preferito: come nome scrivi «importa forum» e nell'indirizzo incolla il codice. Nella discussione tocca la barra degli indirizzi, scrivi «importa forum» e sceglilo.</span></p>
+    <p class="meta">Chi ha già installato «Importa dal forum RK» non deve rifare nulla.</p>
+  </div>
+
   <!-- ── IMPORTA VECCHI RESOCONTI (senza accesso si vede solo il pulsante per entrare) ── -->
   <div class="sezione solo-pubblica">
     <div class="sezione-title">📥 Importa vecchi resoconti</div>
     <p class="hint">Incolla uno o più vecchi resoconti: va bene sia il codice BBCode del generatore sia il testo copiato direttamente dal forum (anche da topic chiusi). Ogni resoconto viene archiviato con la sua data e non viene mai duplicato. Per importare serve l'accesso con Discord.</p>
-    <p class="meta"><span>⚡ Oppure senza copiare: con il segnalibro «Importa dal forum» premi una volta dentro la discussione e i resoconti si importano da soli, anche dagli spoiler chiusi.</span> <a href="/segnalibri.html#forum" style="color:var(--red)">Installa il segnalibro</a></p>
     <div class="nascosto" id="accesso-import" style="text-align:center;margin:.8rem 0">
       <p class="hint" id="nota-accesso">Per importare entra prima con Discord: si apre un'altra scheda, poi torna qui.</p>
       <a class="btn" href="/amministrazione.html" target="_blank" rel="noopener">🔐 Accedi con Discord</a>
@@ -166,6 +181,9 @@
     </div>
     <div class="stato" id="stato-milizia"></div>
     <div id="anteprima-milizia"></div>
+    <div class="stato" id="stato-milizia-forum"></div>
+    <div id="milizia-forum"></div>
+    <button class="btn verde nascosto" id="btn-milizia-forum" onclick="inviaMilizieForum()">📨 Invia gli avvistamenti letti dal forum</button>
   </div>
 
   <!-- ── RITORNO ALLA PAGINA PUBBLICA (pagina registro) ── -->
@@ -291,6 +309,7 @@ Object.entries({"en": {"❔ Report del {d}, dati non pervenuti: {r}": "❔ Repor
 Object.entries({"en": {"🔐 Per importare serve l'accesso: entra con Discord nella scheda che si apre, poi torna qui. L'importazione parte da sola: quello che è stato letto non si perde.": "🔐 You need to log in to import: log in with Discord in the tab that opens, then come back here. The import starts by itself: nothing that was read is lost.", "🔐 Accedi con Discord": "🔐 Log in with Discord"}, "es": {"🔐 Per importare serve l'accesso: entra con Discord nella scheda che si apre, poi torna qui. L'importazione parte da sola: quello che è stato letto non si perde.": "🔐 Para importar hay que acceder: entra con Discord en la pestaña que se abre, luego vuelve aquí. La importación empieza sola: lo que se ha leído no se pierde.", "🔐 Accedi con Discord": "🔐 Acceder con Discord"}, "fr": {"🔐 Per importare serve l'accesso: entra con Discord nella scheda che si apre, poi torna qui. L'importazione parte da sola: quello che è stato letto non si perde.": "🔐 Pour importer, il faut se connecter : connectez-vous avec Discord dans l'onglet qui s'ouvre, puis revenez ici. L'importation démarre toute seule : rien de ce qui a été lu n'est perdu.", "🔐 Accedi con Discord": "🔐 Se connecter avec Discord"}, "de": {"🔐 Per importare serve l'accesso: entra con Discord nella scheda che si apre, poi torna qui. L'importazione parte da sola: quello che è stato letto non si perde.": "🔐 Zum Importieren ist die Anmeldung nötig: Melde dich im neuen Tab mit Discord an, komm dann hierher zurück. Der Import startet von selbst: Nichts Gelesenes geht verloren.", "🔐 Accedi con Discord": "🔐 Mit Discord anmelden"}}).forEach(([l, x]) => Object.assign(TRADUZIONI[l], x));
 Object.entries({"en": {"⏳ Rapporto della milizia di {c} ricevuto: entrerà nel Registro dopo il controllo dell'amministratore.": "⏳ Militia report of {c} received: it will enter the Register after the administrator has checked it."}, "es": {"⏳ Rapporto della milizia di {c} ricevuto: entrerà nel Registro dopo il controllo dell'amministratore.": "⏳ Informe de la milicia de {c} recibido: entrará en el Registro después de que el administrador lo revise."}, "fr": {"⏳ Rapporto della milizia di {c} ricevuto: entrerà nel Registro dopo il controllo dell'amministratore.": "⏳ Rapport de la milice de {c} reçu : il entrera dans le Registre après vérification par l'administrateur."}, "de": {"⏳ Rapporto della milizia di {c} ricevuto: entrerà nel Registro dopo il controllo dell'amministratore.": "⏳ Milizbericht von {c} erhalten: Er kommt ins Register, sobald der Administrator ihn geprüft hat."}}).forEach(([l,x])=>Object.assign(TRADUZIONI[l],x));
 Object.entries({"en": {"Per importare entra prima con Discord: si apre un'altra scheda, poi torna qui.": "To import, first log in with Discord: another tab opens, then come back here."}, "es": {"Per importare entra prima con Discord: si apre un'altra scheda, poi torna qui.": "Para importar, primero entra con Discord: se abre otra pestaña, luego vuelve aquí."}, "fr": {"Per importare entra prima con Discord: si apre un'altra scheda, poi torna qui.": "Pour importer, connectez-vous d'abord avec Discord : un autre onglet s'ouvre, puis revenez ici."}, "de": {"Per importare entra prima con Discord: si apre un'altra scheda, poi torna qui.": "Melde dich zum Importieren zuerst mit Discord an: Ein neuer Tab öffnet sich, komm dann hierher zurück."}}).forEach(([l, x]) => Object.assign(TRADUZIONI[l], x));
+Object.entries({"en": {"⚡ Copia le pagine del forum da solo": "⚡ Copy the forum pages automatically", "Un segnalibro che premi dentro una discussione del forum dei Regni: copia da solo la pagina aperta, anche gli spoiler chiusi, e divide quello che trova. I resoconti delle città vanno in «Importa vecchi resoconti», gli avvistamenti della milizia nel loro riquadro. Sotto ogni voce vedi com'è andata.": "A bookmark you press inside a topic of the Kingdoms forum: it copies the open page by itself, closed spoilers included, and sorts what it finds. Town reports go to “Import old reports”, militia sightings to their own box. Under each item you see how it went.", "📥 Importa dal forum RK": "📥 Import from the forum RK", "📋 Copia il codice": "📋 Copy the code", "💻 Computer:": "💻 Computer:", "trascina il pulsante rosso sulla barra dei preferiti (si mostra con Ctrl+Maiusc+B), poi premilo nella discussione.": "drag the red button onto the bookmarks bar (shown with Ctrl+Shift+B), then press it in the topic.", "📱 Telefono (Chrome per Android):": "📱 Phone (Chrome for Android):", "premi «Copia il codice», salva questa pagina nei preferiti (⋮ e ☆), poi modifica quel preferito: come nome scrivi «importa forum» e nell'indirizzo incolla il codice. Nella discussione tocca la barra degli indirizzi, scrivi «importa forum» e sceglilo.": "press “Copy the code”, bookmark this page (⋮ and ☆), then edit that bookmark: name it “importa forum” and paste the code in the address. In the topic tap the address bar, type “importa forum” and choose it.", "Chi ha già installato «Importa dal forum RK» non deve rifare nulla.": "If you already installed “Import from the forum RK”, you don't need to do anything again.", "📨 Invia gli avvistamenti letti dal forum": "📨 Send the sightings read from the forum", "Questo pulsante si preme sul forum, non qui: trascinalo sulla barra dei preferiti, oppure copia il codice.": "This button is meant for the forum, not here: drag it onto the bookmarks bar, or copy the code.", "✅ Codice copiato: ora incollalo nell'indirizzo del preferito.": "✅ Code copied: now paste it in the bookmark's address.", "Il codice è selezionato: copialo da qui.": "The code is selected: copy it from here.", "✏️ Avvistamenti senza la città scritta nel messaggio: {n}. Se sono tutti della stessa, scrivila qui una volta sola.": "✏️ Sightings without the town written in the message: {n}. If they are all from the same one, write it here just once.", "Città per tutti questi": "Town for all of these", "🔎 Nello stesso messaggio c'è un resoconto che non li contiene: controlla che la città sia giusta.": "🔎 The same message has a report that does not contain them: check that the town is right.", "🔎 Il giorno non è scritto: questo è il giorno del messaggio. Controllalo.": "🔎 The day is not written: this is the day of the message. Check it.", "🔎 Il giorno non è scritto nel messaggio.": "🔎 The day is not written in the message.", "⚠️ Questa città non è nell'elenco del gioco: controlla il nome.": "⚠️ This town is not in the game's list: check the name.", "✏️ Scrivi quello che manca per poterli inviare.": "✏️ Write what is missing to be able to send them.", "⏭️ già inviato prima": "⏭️ already sent before", "⏳ ricevuto: entrerà nel Registro dopo il controllo dell'amministratore": "⏳ received: it will enter the Register after the administrator's check", "✅ inviato": "✅ sent", "🔐 Inviati {a}, ne restano {n}. Sono tanti: entra con Discord dal riquadro qui sopra e premi di nuovo Invia, oppure riprova tra un quarto d'ora.": "🔐 {a} sent, {n} left. That's a lot: log in with Discord in the box above and press Send again, or try again in fifteen minutes.", "👁 Avvistamenti: {a} inviati · {b} già inviati prima · {w} in attesa di controllo · {c} errori · {m} da completare o controllare": "👁 Sightings: {a} sent · {b} already sent before · {w} awaiting a check · {c} errors · {m} to complete or check", "In questa pagina non ci sono resoconti di città da importare.": "There are no town reports to import on this page.", "👁 Avvistamenti della milizia trovati: {n}. Guardali nel loro riquadro": "👁 Militia sightings found: {n}. See them in their box"}, "es": {"⚡ Copia le pagine del forum da solo": "⚡ Copia sola las páginas del foro", "Un segnalibro che premi dentro una discussione del forum dei Regni: copia da solo la pagina aperta, anche gli spoiler chiusi, e divide quello che trova. I resoconti delle città vanno in «Importa vecchi resoconti», gli avvistamenti della milizia nel loro riquadro. Sotto ogni voce vedi com'è andata.": "Un marcador que pulsas dentro de un tema del foro de los Reinos: copia solo la página abierta, también los spoilers cerrados, y reparte lo que encuentra. Los informes de las ciudades van a «Importar informes antiguos», los avistamientos de la milicia a su recuadro. Debajo de cada entrada ves cómo ha ido.", "📥 Importa dal forum RK": "📥 Importar del foro RK", "📋 Copia il codice": "📋 Copiar el código", "💻 Computer:": "💻 Ordenador:", "trascina il pulsante rosso sulla barra dei preferiti (si mostra con Ctrl+Maiusc+B), poi premilo nella discussione.": "arrastra el botón rojo a la barra de marcadores (se muestra con Ctrl+Mayús+B) y luego púlsalo en el tema.", "📱 Telefono (Chrome per Android):": "📱 Teléfono (Chrome para Android):", "premi «Copia il codice», salva questa pagina nei preferiti (⋮ e ☆), poi modifica quel preferito: come nome scrivi «importa forum» e nell'indirizzo incolla il codice. Nella discussione tocca la barra degli indirizzi, scrivi «importa forum» e sceglilo.": "pulsa «Copiar el código», guarda esta página en marcadores (⋮ y ☆) y edita ese marcador: ponle el nombre «importa forum» y pega el código en la dirección. En el tema toca la barra de direcciones, escribe «importa forum» y elígelo.", "Chi ha già installato «Importa dal forum RK» non deve rifare nulla.": "Quien ya instaló «Importar del foro RK» no tiene que repetir nada.", "📨 Invia gli avvistamenti letti dal forum": "📨 Enviar los avistamientos leídos del foro", "Questo pulsante si preme sul forum, non qui: trascinalo sulla barra dei preferiti, oppure copia il codice.": "Este botón se pulsa en el foro, no aquí: arrástralo a la barra de marcadores o copia el código.", "✅ Codice copiato: ora incollalo nell'indirizzo del preferito.": "✅ Código copiado: ahora pégalo en la dirección del marcador.", "Il codice è selezionato: copialo da qui.": "El código está seleccionado: cópialo de aquí.", "✏️ Avvistamenti senza la città scritta nel messaggio: {n}. Se sono tutti della stessa, scrivila qui una volta sola.": "✏️ Avistamientos sin la ciudad escrita en el mensaje: {n}. Si son todos de la misma, escríbela aquí una sola vez.", "Città per tutti questi": "Ciudad para todos estos", "🔎 Nello stesso messaggio c'è un resoconto che non li contiene: controlla che la città sia giusta.": "🔎 En el mismo mensaje hay un informe que no los contiene: comprueba que la ciudad sea correcta.", "🔎 Il giorno non è scritto: questo è il giorno del messaggio. Controllalo.": "🔎 El día no está escrito: este es el día del mensaje. Compruébalo.", "🔎 Il giorno non è scritto nel messaggio.": "🔎 El día no está escrito en el mensaje.", "⚠️ Questa città non è nell'elenco del gioco: controlla il nome.": "⚠️ Esta ciudad no está en la lista del juego: comprueba el nombre.", "✏️ Scrivi quello che manca per poterli inviare.": "✏️ Escribe lo que falta para poder enviarlos.", "⏭️ già inviato prima": "⏭️ ya enviado antes", "⏳ ricevuto: entrerà nel Registro dopo il controllo dell'amministratore": "⏳ recibido: entrará en el Registro tras el control del administrador", "✅ inviato": "✅ enviado", "🔐 Inviati {a}, ne restano {n}. Sono tanti: entra con Discord dal riquadro qui sopra e premi di nuovo Invia, oppure riprova tra un quarto d'ora.": "🔐 Enviados {a}, quedan {n}. Son muchos: entra con Discord en el recuadro de arriba y pulsa Enviar otra vez, o inténtalo dentro de un cuarto de hora.", "👁 Avvistamenti: {a} inviati · {b} già inviati prima · {w} in attesa di controllo · {c} errori · {m} da completare o controllare": "👁 Avistamientos: {a} enviados · {b} ya enviados antes · {w} a la espera de control · {c} errores · {m} por completar o comprobar", "In questa pagina non ci sono resoconti di città da importare.": "En esta página no hay informes de ciudades para importar.", "👁 Avvistamenti della milizia trovati: {n}. Guardali nel loro riquadro": "👁 Avistamientos de la milicia encontrados: {n}. Míralos en su recuadro"}, "fr": {"⚡ Copia le pagine del forum da solo": "⚡ Copie toute seule les pages du forum", "Un segnalibro che premi dentro una discussione del forum dei Regni: copia da solo la pagina aperta, anche gli spoiler chiusi, e divide quello che trova. I resoconti delle città vanno in «Importa vecchi resoconti», gli avvistamenti della milizia nel loro riquadro. Sotto ogni voce vedi com'è andata.": "Un favori à presser dans un sujet du forum des Royaumes : il copie tout seul la page ouverte, même les spoilers fermés, et trie ce qu'il trouve. Les rapports des villes vont dans « Importer d'anciens rapports », les rencontres de la milice dans leur cadre. Sous chaque élément vous voyez le résultat.", "📥 Importa dal forum RK": "📥 Importer du forum RK", "📋 Copia il codice": "📋 Copier le code", "💻 Computer:": "💻 Ordinateur :", "trascina il pulsante rosso sulla barra dei preferiti (si mostra con Ctrl+Maiusc+B), poi premilo nella discussione.": "faites glisser le bouton rouge sur la barre de favoris (affichée avec Ctrl+Maj+B), puis pressez-le dans le sujet.", "📱 Telefono (Chrome per Android):": "📱 Téléphone (Chrome pour Android) :", "premi «Copia il codice», salva questa pagina nei preferiti (⋮ e ☆), poi modifica quel preferito: come nome scrivi «importa forum» e nell'indirizzo incolla il codice. Nella discussione tocca la barra degli indirizzi, scrivi «importa forum» e sceglilo.": "appuyez sur « Copier le code », ajoutez cette page aux favoris (⋮ et ☆), puis modifiez ce favori : nommez-le « importa forum » et collez le code dans l'adresse. Dans le sujet, touchez la barre d'adresse, écrivez « importa forum » et choisissez-le.", "Chi ha già installato «Importa dal forum RK» non deve rifare nulla.": "Si vous avez déjà installé « Importer du forum RK », il n'y a rien à refaire.", "📨 Invia gli avvistamenti letti dal forum": "📨 Envoyer les rencontres lues sur le forum", "Questo pulsante si preme sul forum, non qui: trascinalo sulla barra dei preferiti, oppure copia il codice.": "Ce bouton s'utilise sur le forum, pas ici : faites-le glisser sur la barre de favoris, ou copiez le code.", "✅ Codice copiato: ora incollalo nell'indirizzo del preferito.": "✅ Code copié : collez-le maintenant dans l'adresse du favori.", "Il codice è selezionato: copialo da qui.": "Le code est sélectionné : copiez-le d'ici.", "✏️ Avvistamenti senza la città scritta nel messaggio: {n}. Se sono tutti della stessa, scrivila qui una volta sola.": "✏️ Rencontres sans la ville écrite dans le message : {n}. Si elles viennent toutes de la même, écrivez-la ici une seule fois.", "Città per tutti questi": "Ville pour toutes celles-ci", "🔎 Nello stesso messaggio c'è un resoconto che non li contiene: controlla che la città sia giusta.": "🔎 Le même message contient un rapport où elles ne figurent pas : vérifiez que la ville est la bonne.", "🔎 Il giorno non è scritto: questo è il giorno del messaggio. Controllalo.": "🔎 Le jour n'est pas écrit : ceci est le jour du message. Vérifiez-le.", "🔎 Il giorno non è scritto nel messaggio.": "🔎 Le jour n'est pas écrit dans le message.", "⚠️ Questa città non è nell'elenco del gioco: controlla il nome.": "⚠️ Cette ville n'est pas dans la liste du jeu : vérifiez le nom.", "✏️ Scrivi quello che manca per poterli inviare.": "✏️ Écrivez ce qui manque pour pouvoir les envoyer.", "⏭️ già inviato prima": "⏭️ déjà envoyé auparavant", "⏳ ricevuto: entrerà nel Registro dopo il controllo dell'amministratore": "⏳ reçu : il entrera dans le Registre après le contrôle de l'administrateur", "✅ inviato": "✅ envoyé", "🔐 Inviati {a}, ne restano {n}. Sono tanti: entra con Discord dal riquadro qui sopra e premi di nuovo Invia, oppure riprova tra un quarto d'ora.": "🔐 {a} envoyées, il en reste {n}. C'est beaucoup : connectez-vous avec Discord dans le cadre ci-dessus et pressez de nouveau Envoyer, ou réessayez dans un quart d'heure.", "👁 Avvistamenti: {a} inviati · {b} già inviati prima · {w} in attesa di controllo · {c} errori · {m} da completare o controllare": "👁 Rencontres : {a} envoyées · {b} déjà envoyées · {w} en attente de contrôle · {c} erreurs · {m} à compléter ou vérifier", "In questa pagina non ci sono resoconti di città da importare.": "Il n'y a pas de rapports de ville à importer sur cette page.", "👁 Avvistamenti della milizia trovati: {n}. Guardali nel loro riquadro": "👁 Rencontres de la milice trouvées : {n}. Voyez-les dans leur cadre"}, "de": {"⚡ Copia le pagine del forum da solo": "⚡ Forumseiten automatisch kopieren", "Un segnalibro che premi dentro una discussione del forum dei Regni: copia da solo la pagina aperta, anche gli spoiler chiusi, e divide quello che trova. I resoconti delle città vanno in «Importa vecchi resoconti», gli avvistamenti della milizia nel loro riquadro. Sotto ogni voce vedi com'è andata.": "Ein Lesezeichen, das du in einem Thema des Königreiche-Forums drückst: Es kopiert die offene Seite von selbst, auch geschlossene Spoiler, und sortiert, was es findet. Stadtberichte kommen zu „Alte Berichte importieren“, Sichtungen der Miliz in ihr eigenes Feld. Unter jedem Eintrag siehst du das Ergebnis.", "📥 Importa dal forum RK": "📥 Aus dem Forum importieren RK", "📋 Copia il codice": "📋 Code kopieren", "💻 Computer:": "💻 Computer:", "trascina il pulsante rosso sulla barra dei preferiti (si mostra con Ctrl+Maiusc+B), poi premilo nella discussione.": "ziehe den roten Knopf auf die Lesezeichenleiste (Strg+Umschalt+B blendet sie ein) und drücke ihn dann im Thema.", "📱 Telefono (Chrome per Android):": "📱 Handy (Chrome für Android):", "premi «Copia il codice», salva questa pagina nei preferiti (⋮ e ☆), poi modifica quel preferito: come nome scrivi «importa forum» e nell'indirizzo incolla il codice. Nella discussione tocca la barra degli indirizzi, scrivi «importa forum» e sceglilo.": "drücke „Code kopieren“, speichere diese Seite als Lesezeichen (⋮ und ☆) und bearbeite es: Name „importa forum“, in die Adresse den Code einfügen. Im Thema tippe auf die Adressleiste, schreibe „importa forum“ und wähle es aus.", "Chi ha già installato «Importa dal forum RK» non deve rifare nulla.": "Wer „Aus dem Forum importieren RK“ schon installiert hat, muss nichts neu machen.", "📨 Invia gli avvistamenti letti dal forum": "📨 Aus dem Forum gelesene Sichtungen senden", "Questo pulsante si preme sul forum, non qui: trascinalo sulla barra dei preferiti, oppure copia il codice.": "Dieser Knopf wird im Forum gedrückt, nicht hier: Ziehe ihn auf die Lesezeichenleiste oder kopiere den Code.", "✅ Codice copiato: ora incollalo nell'indirizzo del preferito.": "✅ Code kopiert: Füge ihn jetzt in die Adresse des Lesezeichens ein.", "Il codice è selezionato: copialo da qui.": "Der Code ist markiert: Kopiere ihn von hier.", "✏️ Avvistamenti senza la città scritta nel messaggio: {n}. Se sono tutti della stessa, scrivila qui una volta sola.": "✏️ Sichtungen ohne Stadt in der Nachricht: {n}. Wenn alle aus derselben stammen, schreibe sie hier nur einmal.", "Città per tutti questi": "Stadt für alle diese", "🔎 Nello stesso messaggio c'è un resoconto che non li contiene: controlla che la città sia giusta.": "🔎 In derselben Nachricht steht ein Bericht, der sie nicht enthält: Prüfe, ob die Stadt stimmt.", "🔎 Il giorno non è scritto: questo è il giorno del messaggio. Controllalo.": "🔎 Der Tag steht nicht da: Dies ist der Tag der Nachricht. Bitte prüfen.", "🔎 Il giorno non è scritto nel messaggio.": "🔎 Der Tag steht nicht in der Nachricht.", "⚠️ Questa città non è nell'elenco del gioco: controlla il nome.": "⚠️ Diese Stadt steht nicht in der Liste des Spiels: Prüfe den Namen.", "✏️ Scrivi quello che manca per poterli inviare.": "✏️ Ergänze, was fehlt, um sie senden zu können.", "⏭️ già inviato prima": "⏭️ schon früher gesendet", "⏳ ricevuto: entrerà nel Registro dopo il controllo dell'amministratore": "⏳ erhalten: kommt nach der Prüfung durch den Administrator ins Register", "✅ inviato": "✅ gesendet", "🔐 Inviati {a}, ne restano {n}. Sono tanti: entra con Discord dal riquadro qui sopra e premi di nuovo Invia, oppure riprova tra un quarto d'ora.": "🔐 {a} gesendet, {n} übrig. Das sind viele: Melde dich oben mit Discord an und drücke erneut Senden, oder versuche es in einer Viertelstunde wieder.", "👁 Avvistamenti: {a} inviati · {b} già inviati prima · {w} in attesa di controllo · {c} errori · {m} da completare o controllare": "👁 Sichtungen: {a} gesendet · {b} schon früher gesendet · {w} warten auf Prüfung · {c} Fehler · {m} zu ergänzen oder zu prüfen", "In questa pagina non ci sono resoconti di città da importare.": "Auf dieser Seite gibt es keine Stadtberichte zu importieren.", "👁 Avvistamenti della milizia trovati: {n}. Guardali nel loro riquadro": "👁 Sichtungen der Miliz gefunden: {n}. Sieh sie in ihrem Feld an"}}).forEach(([l, x]) => Object.assign(TRADUZIONI[l], x));
 var lingua = 'it';
 const LOCALI = { it: 'it-IT', en: 'en-GB', es: 'es-ES', fr: 'fr-FR', de: 'de-DE' };
 
@@ -342,6 +361,7 @@ function applicaLingua(l) {
   document.querySelectorAll('[data-kt]').forEach(e => { e.title = t(e.dataset.kt); });
   document.documentElement.lang = lingua;
   document.querySelectorAll('.bandiera').forEach(b => b.classList.toggle('attiva', b.dataset.l === lingua));
+  preparaSegnalibro();
 }
 
 // ─── ACCESSO AL REGISTRO ─────────────────────────────────────────────────────
@@ -1700,7 +1720,7 @@ async function importaScelti(caselle = [...document.querySelectorAll('.scelta-im
   }
   scrivi(document.getElementById('stato-import'), '{a} importati · {b} già presenti · {c} errori', { a: ok, b: gia, c: err });
   btn.disabled = false;
-  if (!err) dimenticaForum();
+  if (!err && milizieForum.every(v => v.fatto)) dimenticaForum();
   if (avviato) { caricaCitta(); caricaInvii(); }   // aggiorna le liste solo se si è dentro il registro
 }
 
@@ -1743,6 +1763,156 @@ function leggiMiliziaIncollata() {
   btn.classList.remove('nascosto');
 }
 
+// ── Il segnalibro, da installare da qui: è lo stesso di segnalibri.html ──
+function preparaSegnalibro() {
+  const link = document.getElementById('link-segnalibro'), copia = document.getElementById('copia-segnalibro'), campo = document.getElementById('codice-segnalibro'), stato = document.getElementById('stato-segnalibro');
+  if (!link || typeof segnalibroForum !== 'function') return;
+  const codice = campo.value = segnalibroForum(lingua);
+  link.href = 'javascript:' + encodeURIComponent(codice.replace(/^javascript:/, ''));
+  link.onclick = e => { e.preventDefault(); scrivi(stato, 'Questo pulsante si preme sul forum, non qui: trascinalo sulla barra dei preferiti, oppure copia il codice.'); };
+  copia.onclick = async () => {
+    try { await navigator.clipboard.writeText(codice); scrivi(stato, '✅ Codice copiato: ora incollalo nell\'indirizzo del preferito.'); }
+    catch (e) { campo.classList.remove('nascosto'); campo.focus(); campo.select(); scrivi(stato, 'Il codice è selezionato: copialo da qui.'); }
+  };
+}
+
+// ── Avvistamenti della milizia dentro le pagine del forum ──
+// Un avvistamento per città e per giorno, scritto sempre allo stesso modo: così lo stesso rapporto citato più volte parte una volta sola.
+// Parte da solo solo se città e data sono scritte nel messaggio; altrimenti si chiedono. Quelli già dentro un resoconto letto non si ripetono.
+let milizieForum = [];
+const soloLettere = x => bbInTesto(x).toLowerCase().replace(/[^a-z0-9à-ÿ]+/g, '');
+function dataMilizia(r) {
+  const m = String(r || '').match(/(\d{1,2})\s*[°º]?\s+([a-zà-ù]+)\s+(\d{4})\b/i), d = m && +m[3] >= 1440 && +m[3] < 1700 ? (+m[1] + ' ' + m[2] + ' ' + m[3]).toLowerCase() : '', vera = d && dataRealeDa(d);
+  return vera && new Date(vera) < Date.now() + 864e5 ? d : '';   // mai un giorno che deve ancora venire
+}
+function dataDelMessaggio(quando) {   // "12 Set 2025 18:56" → 12 settembre 1473
+  const m = String(quando || '').match(/(\d{1,2})\s+([a-zà-ù]{3})[a-zà-ù]*\.?\s+(20\d\d)/i), mese = m && MESI_RESOCONTO.find(x => x.startsWith(m[2].toLowerCase()));
+  return mese ? +m[1] + ' ' + mese + ' ' + (m[3] - 552) : '';
+}
+function cittaDiMilizia(r) {
+  if (r.length > 70) return '';
+  const t = /milizia|memori|vista|avvistament|guarnigione/i.test(r) ? r.replace(/(^|\s)(rapport[oi]|memori[ae]|vista|milizia|avvistament[oi]|guarnigione|cittadina|e)(?=[\s:,.]|$)/gi, ' ').replace(/(^|\s)(rapport[oi]|memori[ae]|vista|milizia|avvistament[oi]|guarnigione|cittadina|e)(?=[\s:,.]|$)/gi, ' ') : r, c = cittaDiRiga(t.trim());
+  return c && c.nota ? c.nome : '';
+}
+function trovaMilizie(messaggi, letti) {
+  const inBreve = r => ({ giorno: giornoGioco(r.data), testo: soloLettere((r.bbcode || '').replace(/\n/g, ' ')) });
+  const resoconti = letti.map(inBreve), trovate = [], dentro = new Set();   // dentro: avvistamenti che stanno già in un resoconto
+  messaggi.forEach(m => { if (!/avete incontrato\s/i.test(m.testo)) return; const suoi = leggiMessaggi([m]).risultati.map(inBreve); dividiCitazioni(pulisciTitoli(m.testo, m.quando)).forEach(pezzo => {
+    const righe = senzaEntita(pezzo.testo).replace(/\[\/?spoiler(=[^\]]*)?\]|\[quote="?spoiler:?"?\]|\[\/quote\]/gi, '\n').split(/\r?\n/).map(r => bbInTesto(r).replace(/[\s\u00a0]+/g, ' ').trim());
+    const gruppi = [], citta = new Set();
+    let qui = '', data = '', titolo = '', g = null;
+    righe.forEach(r => {
+      if (/^Il giorno\s/i.test(r)) { data = dataMilizia(r); titolo = r; g = null; return; }
+      const v = r.match(/(?:oggi, per strada, )?avete incontrato\s.+$/i);
+      if (v) {
+        if (!g) gruppi.push(g = { citta: qui, data, titolo, righe: [] });
+        g.righe.push('Oggi, per strada, ' + v[0].replace(/^oggi, per strada, /i, ''));
+        return;
+      }
+      const c = cittaDiMilizia(r), d = r.length < 60 && !/^in carica/i.test(r) ? dataMilizia(dataDiRiga(r)) : '';
+      if (c) { citta.add(c); if (c !== qui) { qui = c; g = null; } }
+      if (d) { data = d; titolo = ''; g = null; }
+    });
+    gruppi.forEach(x => {
+      const giorno = giornoGioco(x.data), nuove = x.righe.filter(r => {
+        const l = soloLettere(r), gia = suoi.some(k => k.testo.includes(l)) || resoconti.some(k => giorno !== null && k.giorno !== null && Math.abs(k.giorno - giorno) < 2 && k.testo.includes(l));
+        if (gia) dentro.add(x.data + l);
+        return !gia;
+      });
+      if (!nuove.length) return;
+      // nello stesso messaggio c'è un resoconto che non li contiene: meglio guardarli prima
+      const dubbio = suoi.length > 0;
+      trovate.push({ citta: x.citta || (citta.size === 1 ? [...citta][0] : ''), data: x.data || dataDelMessaggio(m.quando), titolo: x.data ? x.titolo : '', dataCerta: !!x.data, dubbio, quandoMessaggio: m.quando, righe: nuove });
+    });
+  }); });
+  // la stessa cosa citata in una risposta: resta una volta sola, con la città se almeno una copia la dice
+  const unite = [];
+  trovate.forEach(v => {
+    if (v.dataCerta) v.righe = v.righe.filter(r => !dentro.has(v.data + soloLettere(r)));
+    if (!v.righe.length) return;
+    const k = v.righe.map(soloLettere).join('|'), gia = unite.find(u => u.k === k && (u.data === v.data || !u.dataCerta || !v.dataCerta) && (!u.citta || !v.citta || u.citta === v.citta));
+    if (!gia) { unite.push(Object.assign(v, { k })); return; }
+    if (!gia.citta) gia.citta = v.citta;
+    if (!gia.dataCerta && v.dataCerta) Object.assign(gia, { data: v.data, titolo: v.titolo, dataCerta: true });
+    gia.dubbio = gia.dubbio && v.dubbio;
+  });
+  return unite.map(v => Object.assign(v, { sicura: !!(v.citta && v.dataCerta && !v.dubbio) }));
+}
+const testoMilizia = v => (v.titolo || 'Il giorno ' + v.data) + '\nAvvistamenti\n' + v.righe.join('\n');
+function mostraMilizieForum(trovate) {
+  const box = document.getElementById('milizia-forum'), stato = document.getElementById('stato-milizia-forum'), btn = document.getElementById('btn-milizia-forum');
+  milizieForum = trovate; box.innerHTML = ''; btn.classList.add('nascosto'); scrivi(stato, '');
+  if (!trovate.length) return;
+  const campo = (dove, k, v) => { const c = el('input'); c.type = 'text'; c.value = v || ''; c.placeholder = t(k); c.setAttribute('aria-label', t(k)); c.style.marginTop = '6px'; dove.appendChild(c); return c; };
+  const senza = trovate.filter(v => !v.citta);
+  if (senza.length > 1) {   // quasi sempre è una discussione di una sola città, scritta solo nel titolo
+    const r = el('div', 'risultato'), d = el('div');
+    d.appendChild(elT('div', 'meta', '✏️ Avvistamenti senza la città scritta nel messaggio: {n}. Se sono tutti della stessa, scrivila qui una volta sola.', { n: senza.length }));
+    const tutti = campo(d, 'Città per tutti questi', '');
+    tutti.oninput = () => senza.forEach(v => { if (!v.fatto && !v.aMano) { v.campo.value = tutti.value; v.aggiorna(); } });
+    r.appendChild(d); box.appendChild(r);
+  }
+  trovate.forEach(v => {
+    const riga = el('div', 'risultato'), d = el('div');
+    riga.appendChild(el('div', 'icona', '👁'));
+    const nome = d.appendChild(el('div', 'nome', v.citta || '?')), giorno = d.appendChild(el('div', 'dove', v.data || '?'));
+    v.righe.forEach(r => d.appendChild(el('div', 'meta', r.replace(/^Oggi, per strada, avete incontrato\s+/i, ''))));
+    const avviso = el('div', 'meta');
+    v.esito = el('div', 'meta');
+    if (!v.sicura) {
+      if (v.dubbio) d.appendChild(elT('div', 'meta', '🔎 Nello stesso messaggio c\'è un resoconto che non li contiene: controlla che la città sia giusta.'));
+      if (!v.dataCerta) d.appendChild(elT('div', 'meta', v.data ? '🔎 Il giorno non è scritto: questo è il giorno del messaggio. Controllalo.' : '🔎 Il giorno non è scritto nel messaggio.'));
+      v.campo = campo(d, 'Città della milizia', v.citta); v.campoData = campo(d, 'Data, es. 15 dicembre 1474', v.data);
+      v.aggiorna = () => {
+        const c = cittaDiRiga(v.campo.value.trim()), data = dataMilizia(v.campoData.value);
+        v.citta = c && c.nota ? c.nome : ''; if (data !== v.data) v.titolo = ''; v.data = data;
+        nome.textContent = v.citta || '?'; giorno.textContent = v.data || '?';
+        scrivi(avviso, v.campo.value.trim() && !v.citta ? '⚠️ Questa città non è nell\'elenco del gioco: controlla il nome.' : !v.citta || !v.data ? '✏️ Scrivi quello che manca per poterli inviare.' : '');
+        contaMilizieForum();
+      };
+      v.campo.addEventListener('input', () => { v.aMano = true; v.aggiorna(); }); v.campoData.oninput = v.aggiorna;
+      d.appendChild(avviso);
+    }
+    d.appendChild(v.esito); riga.appendChild(d); box.appendChild(riga);
+  });
+  trovate.forEach(v => v.aggiorna && v.aggiorna());
+  contaMilizieForum();
+}
+function contaMilizieForum() {
+  const pronte = milizieForum.filter(v => !v.fatto && v.citta && v.data).length;
+  document.getElementById('btn-milizia-forum').classList.toggle('nascosto', !pronte);
+  return pronte;
+}
+// Senza accesso se ne mandano pochi alla volta; con l'accesso tutti.
+const MILIZIE_ALLA_VOLTA = 15;
+async function inviaMilizieForum(scelte = milizieForum.filter(v => v.citta && v.data)) {
+  const stato = document.getElementById('stato-milizia-forum'), btn = document.getElementById('btn-milizia-forum'), elenco = milizieForum;
+  const daInviare = scelte.filter(v => !v.fatto), entrato = await accessoPresente();
+  let recenti = [];
+  try { recenti = JSON.parse(localStorage.getItem('vp.milizie') || '[]').filter(x => Date.now() - x < 9e5); } catch (e) {}
+  btn.disabled = true;
+  let ok = 0, gia = 0, attesa = 0, err = 0, fermi = 0;
+  for (const v of daInviare) {
+    if (!entrato && recenti.length >= MILIZIE_ALLA_VOLTA) { fermi++; continue; }
+    scrivi(v.esito, 'Invio in corso…');
+    recenti.push(Date.now()); try { localStorage.setItem('vp.milizie', JSON.stringify(recenti)); } catch (e) {}
+    let data, error;
+    try { ({ data, error } = await db.rpc('importa_milizia', { p_citta: v.citta, p_data: v.data, p_quando: dataRealeDa(v.data), p_testo: testoMilizia(v) })); } catch (e) { error = e; }
+    if (error) { err++; scrivi(v.esito, '⚠️ non inviato: {e}', { e: error.message }); continue; }   // resta da inviare: si può riprovare
+    v.fatto = true; [v.campo, v.campoData].forEach(c => { if (c) c.disabled = true; });
+    if (data === -1) { gia++; scrivi(v.esito, '⏭️ già inviato prima'); }
+    else if (data === -2) { attesa++; scrivi(v.esito, '⏳ ricevuto: entrerà nel Registro dopo il controllo dell\'amministratore'); }
+    else { ok++; scrivi(v.esito, '✅ inviato'); }
+  }
+  btn.disabled = false;
+  if (elenco !== milizieForum) return;   // intanto è arrivata un'altra lettura
+  contaMilizieForum();
+  const mancano = elenco.filter(v => !v.fatto && !(v.citta && v.data)).length, daVedere = elenco.filter(v => !v.fatto).length - mancano - fermi - err;
+  if (fermi) scrivi(stato, '🔐 Inviati {a}, ne restano {n}. Sono tanti: entra con Discord dal riquadro qui sopra e premi di nuovo Invia, oppure riprova tra un quarto d\'ora.', { a: ok + gia + attesa, n: fermi });
+  else scrivi(stato, '👁 Avvistamenti: {a} inviati · {b} già inviati prima · {w} in attesa di controllo · {c} errori · {m} da completare o controllare', { a: ok, b: gia, w: attesa, c: err, m: mancano + daVedere });
+  if (elenco.every(v => v.fatto) && !caselleInAttesa && !document.querySelector('.scelta-import:checked')) dimenticaForum();
+}
+
 // ── Dal segnalibro «Importa dal forum» ──
 // La scheda del forum passa i messaggi letti (tutti o della sola pagina aperta) e qui si importano subito.
 // I messaggi restano nella scheda finché non sono importati: sul telefono il browser può ricaricarla mentre si fa l'accesso.
@@ -1756,7 +1926,10 @@ function riceviDalForum() {
     scrivi(stato, 'Importo i resoconti della pagina del forum…');
     await caricaCittaNote();
     const messaggi = d.messaggi.map(m => ({ quando: String(m.quando || ''), testo: senzaFirma(String(m.testo || '').split('\n')).join('\n') }));
-    mostraLetti(await deduciMancanti(leggiMessaggi(messaggi)), true);
+    const letti = await deduciMancanti(leggiMessaggi(messaggi)), milizie = trovaMilizie(messaggi, letti.risultati);
+    // uno spoiler con i soli avvistamenti è stato riconosciuto: non va segnalato come ignoto
+    letti.ignoti = letti.ignoti.filter(x => !(/^(il giorno|avvistament|memori|oggi, per strada|rapporto (della )?milizia)/i.test(x.inizio) && milizie.some(v => v.quandoMessaggio === x.quando)));
+    mostraLetti(letti, true); mostraMilizieForum(milizie);
     // quelli con città o data ricavate non partono da soli: prima si controllano
     const rivedi = [...box.querySelectorAll('[data-rivedi] .scelta-import')], scelti = rivedi.filter(c => c.checked);
     rivedi.forEach(c => { c.checked = false; });
@@ -1766,8 +1939,15 @@ function riceviDalForum() {
     if (d.perse) box.prepend(elT('div', 'meta', '⚠️ Pagine del forum non lette: {n}. Premi di nuovo il segnalibro per riprovare.', { n: +d.perse }));
     if (d.pagine > 1 && forum) {
       const b = elT('button', 'btn', '📚 Importa tutta la discussione ({n} pagine)', { n: +d.pagine });
-      b.onclick = () => { b.disabled = true; forum.postMessage('RK-TUTTE', '*'); };   // non contiene dati
+      b.onclick = () => { b.disabled = true; stato.closest('.sezione').scrollIntoView(); forum.postMessage('RK-TUTTE', '*'); };   // non contiene dati
       box.prepend(b);
+    }
+    if (milizie.length) {
+      if (!letti.risultati.length) scrivi(stato, 'In questa pagina non ci sono resoconti di città da importare.');
+      const s = elT('button', 'btn verde', '👁 Avvistamenti della milizia trovati: {n}. Guardali nel loro riquadro', { n: milizie.length });
+      s.onclick = () => document.getElementById('milizia-forum').closest('.sezione').scrollIntoView();
+      box.prepend(s);
+      await inviaMilizieForum(milizie.filter(v => v.sicura));
     }
   };
   window.addEventListener('message', e => {
@@ -1799,7 +1979,7 @@ function svuotaMilizia() {
   document.getElementById('anteprima-milizia').innerHTML = '';
   scrivi(document.getElementById('stato-milizia'), '');
   document.getElementById('btn-milizia').classList.add('nascosto');
-  miliziaLetta = null;
+  miliziaLetta = null; mostraMilizieForum([]);
   document.getElementById('citta-milizia').focus();
 }
 
