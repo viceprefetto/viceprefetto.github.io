@@ -2567,6 +2567,72 @@ function leggiTedesco(testo, quando) {
   });
 }
 
+// ── Rapporto francese diviso per provenienza: "RAPPORT DE LA VILLE DE … / HABITANTS DE LA VILLE / Actif (2) / Retraite (0) / Mort (0)" ──
+// Presenti: gli "Actif" dei tre elenchi più chi è in ritiro. I morti restano nelle note. La data può mancare o essere senza anno: vale quella del messaggio.
+const TESTA_ABITANTI = /^RAPPORT DE LA (?:VILLE|CIT[EÉ])(?: D(?:E |['’]))?\s*(.*)$/i, ELENCO_ABITANTI = /^(HABITANTS DE LA (VILLE|PROVINCE)|[EÉ]TRANGERS)\s*:?$/i;
+const eAbitanti = testo => { const r = bbInTesto(senzaEntita(testo)).split('\n').map(x => x.trim()); return r.some(x => /^HABITANTS DE LA (VILLE|PROVINCE)\s*:?$/i.test(x)) && r.some(x => /^Actifs?\s*\(\d+\)$/i.test(x)); };
+function leggiAbitanti(testo, quando) {
+  const righe = bbInTesto(senzaEntita(testo)).split(/\r?\n/).map(r => r.replace(/[\u00a0\t]+/g, ' ').replace(/ {2,}/g, ' ').trim()).filter(r => r && !/^citazione\s*:?$/i.test(r));
+  let inizi = righe.map((r, i) => TESTA_ABITANTI.test(r) ? i : -1).filter(i => i >= 0);
+  if (!inizi.length) inizi = [0];
+  const m0 = String(quando || '').match(/\s(\d{1,2}):\d{2}/), delMessaggio = dataRealeDa(dataDelMessaggio(quando)), notte = !!(m0 && +m0[1] < 3);
+  const gioco = d => d.getUTCDate() + ' ' + MESI_RESOCONTO[d.getUTCMonth()] + ' ' + (d.getUTCFullYear() - 552);
+  // scritto poco dopo mezzanotte: racconta il giorno prima
+  const giorno = delMessaggio ? gioco(new Date(new Date(delMessaggio).getTime() - (notte ? 864e5 : 0))) : '';
+  return inizi.map((da, k) => {
+    const mie = righe.slice(da, inizi[k + 1] || righe.length), c = { ville: [], province: [], etrangers: [], arrivi: [], partenze: [], eserciti: [], gruppi: [], note: [] }, conti = [], scritto = new Map();
+    const t = (mie[0].match(TESTA_ABITANTI) || ['', ''])[1], primo = mie.findIndex(r => ELENCO_ABITANTI.test(r));
+    let data = '', citta = t.replace(/\s*,?\s*\d{1,2}(er)?\s+[a-zà-ÿ]+(\s+\d{3,4})?$/i, '');
+    for (const r of mie.slice(0, Math.max(primo, 1))) {   // "17 mars 1470", oppure "16 mars" senza anno
+      const m = r.match(/(?:^|\s)(\d{1,2}(?:er)?\s+[a-zà-ÿ]+)(?:\s+(\d{3,4}))?$/i); if (!m) continue;
+      const anno = m[2] || (giorno.match(/\d+$/) || [])[0]; if (!anno) continue;
+      data = dataDaFrancese(m[1] + ' ' + anno);
+      if (data && !m[2] && new Date(dataRealeDa(data)) - new Date(delMessaggio) > 180 * 864e5) data = data.replace(/\d+$/, a => a - 1);   // 31 dicembre, scritto a gennaio
+      if (data) break;
+    }
+    const citato = righe.some(r => RIGA_CITAZIONE.test(r)), motivi = [];   // dentro una citazione di qualcuno il giorno del messaggio non è quello del rapporto
+    if (!data && !citato && giorno) { data = giorno; if (notte) motivi.push(['🔎 Messaggio scritto dopo mezzanotte: vale il giorno prima, {d}.', { d: data }]); }
+    const nota = cittaDiRiga(citta); if (nota && nota.nota) citta = nota.nome;
+    else if (citta === citta.toUpperCase()) citta = citta.toLowerCase().replace(/(^|[\s'’-])(\p{L})/gu, (a, b, d) => b + d.toUpperCase());
+    // "Tizio Tizio Lyon (Duché de …)": il nome è scritto due volte, poi viene la residenza
+    const persona = r => { const p = r.split(' '), n = p.shift(); if (p.length && p[0].toLowerCase() === n.toLowerCase()) p.shift(); return { nome: n, casa: p.join(' ') }; };
+    const giusto = n => scritto.get(n.toLowerCase()) || n.charAt(0).toUpperCase() + n.slice(1);
+    let sez = '', stato = '', conta = null, m;
+    mie.slice(Math.max(primo, 0)).forEach(r => {
+      if (/^_{5,}$/.test(r)) { sez = ''; return; }
+      if (m = r.match(ELENCO_ABITANTI)) { sez = m[2] ? m[2].toLowerCase() : 'etrangers'; stato = ''; conta = null; return; }
+      if (/^D[EÉ]PARTS ET ARRIV[EÉ]ES\s*:?$/i.test(r)) { sez = 'mosse'; stato = ''; conta = null; return; }
+      if (/^GROUPES PR[EÉ]SENTS/i.test(r)) { sez = 'gruppi'; return; }
+      if (/^ARM[EÉ]ES PR[EÉ]SENTES/i.test(r)) { sez = 'eserciti'; return; }
+      const elenco = c[sez] && /^(ville|province|etrangers)$/.test(sez);
+      if ((elenco && (m = r.match(/^(Actif|Retraite|Mort)s?\s*\((\d+)\)$/i))) || (sez === 'mosse' && (m = r.match(/^(Arriv[eé]e|D[eé]part)s?\s*\((\d+)\)$/i)))) {
+        stato = m[1][0].toLowerCase(); conti.push(conta = { titolo: (elenco ? { ville: 'Habitants de la ville', province: 'Habitants de la province', etrangers: 'Étrangers' }[sez] + ' · ' : '') + m[1], attesi: +m[2], letti: 0 }); return;
+      }
+      if (elenco || sez === 'mosse') {
+        const p = persona(r); if (!stato || !/^[\p{L}\d._*-]+$/u.test(p.nome) || (p.casa && !(elenco && sez !== 'ville'))) return;
+        conta.letti++;
+        if (sez === 'mosse') { c[stato === 'a' ? 'arrivi' : 'partenze'].push(p.nome); return; }
+        scritto.set(p.nome.toLowerCase(), p.nome); p.casa = sez === 'ville' ? citta : p.casa;
+        if (stato === 'm') c.note.push('Morto: ' + p.nome); else c[sez].push({ ...p, ritiro: stato === 'r' });
+      } else if (sez === 'gruppi') {
+        if (/^Milice de la ville/i.test(r)) c.gruppi.push('Milizia della città');
+        else if (m = r.match(/^(Corps d['’]armes|Lance|Groupe de (?:mar[eé]chaux|la gendarmerie)|Groupe)\s+de\s+(.+)$/i)) c.gruppi.push((/^c/i.test(m[1]) ? 'Gruppo Armato' : /^l/i.test(m[1]) ? 'Reggimento' : /\sde\s/i.test(m[1]) ? 'Gruppo di marescialli' : 'Gruppo') + ' di ' + m[2].split(/\s*,\s*/).filter(Boolean).map(x => giusto(persona(x).nome)).join(', '));
+      } else if (sez === 'eserciti') {
+        if (m = r.match(/^Arm[eé]es?\s*:\s*["«]?\s*(.+?)\s*["»]?\s+(?:command[eé]e|dirig[eé]e|men[eé]e)\s+par\s+(\S+)/i)) c.eserciti.push('Esercito "' + m[1] + '" comandato da ' + giusto(m[2]));
+        else if (c.eserciti.length && (m = r.match(/^Localisation\s*:\s*(.+)$/i))) c.eserciti[c.eserciti.length - 1] += /hors des remparts|aux portes/i.test(m[1]) ? ' - è alle porte della città' : /dans|intérieur/i.test(m[1]) ? ' - è in città' : '';
+        else if (c.eserciti.length && (m = r.match(/^Agr[eé]ment\s*:\s*(.+)$/i))) c.note.push('Esercito ' + c.eserciti[c.eserciti.length - 1].match(/"(.+)"/)[0] + ': ' + (/^pas /i.test(m[1]) ? 'senza autorizzazione' : 'autorizzazione: ' + m[1]));
+      }
+    });
+    const presenti = [...c.ville, ...c.province, ...c.etrangers], casa = new Map(presenti.map(p => [p.nome, p.casa])), abita = p => p ? ' — residente a ' + p : '';
+    const mossa = n => giusto(n) + (abita(casa.get(giusto(n))) || ' — residenza sconosciuta');
+    const crea = (citta, data) => leggiResoconti([citta, 'Resoconto del giorno ' + data, 'Lista di coloro che attualmente si trovano in città', ...presenti.map(p => p.nome + (p.ritiro ? ', in ritiro spirituale' : '') + abita(c.ville.includes(p) ? citta : p.casa)),
+      'ARRIVI', ...c.arrivi.map(mossa), 'PARTENZE', ...c.partenze.map(mossa), 'RAPPORTO MILIZIA', 'Gruppi ed eserciti', 'Eserciti qui presenti:', ...c.eserciti, 'Gruppi presenti qui:', ...c.gruppi, 'NOTE', 'Dal rapporto francese diviso per provenienza.', ...c.note].join('\n'))[0];
+    const r = crea(citta || '?', data || '1 gennaio 1400');
+    if (!citta || !data) Object.assign(r, { rifai: crea, quando: null });   // quello che manca si scrive nell'anteprima
+    return Object.assign(r, { citta, data, avvisi: conti.filter(x => x.attesi !== x.letti), residenti: c.ville.map(p => p.nome.toLowerCase()) }, motivi.length ? { motivi } : {});
+  });
+}
+
 // ── Riepiloghi di più città senza ▲ ▼ ("REPUBBLICA DI … / REPORT DEL 28 AGOSTO 1473", poi ogni città con arrivi e partenze) ──
 // Si riscrivono nel formato del report ducale e passano dal lettore qui sopra: diventano pezzi "parziali", uno per città.
 // In "note" finisce quello che non si importa ma va detto: città non pervenute, senza movimenti, righe non capite.
@@ -2894,7 +2960,7 @@ function leggiLibero(testo, autore) {
 // titolo: quello della discussione, quando si conosce ("Konstanz (Grafschaft von Augsburg)")
 async function deduciMancanti(letti, titolo) {
   // solo la parte prima della parentesi o della virgola: dopo c'è il territorio, che può avere il nome di un'altra città
-  const inizio = String(titolo || '').replace(/^\s*(Re\s*:\s*)+/i, '').replace(/[(,].*$/, '').replace(/er Wache\s*$/i, '').trim(), delTitolo = cittaNote.get(chiaveNome(inizio)) || '';
+  const inizio = String(titolo || '').replace(/^\s*(Re\s*:\s*)+/i, '').replace(/[(,].*$/, '').replace(/er Wache\s*$/i, '').replace(/^\s*Monitoring\s*[-–:]\s*/i, '').trim(), delTitolo = cittaNote.get(chiaveNome(inizio)) || '';
   letti.cittaTitolo = delTitolo;
   // anche i resoconti già nel formato del gioco si possono completare: nel testo ricostruito cambiano solo città e data
   letti.risultati.forEach(r => {
@@ -3062,6 +3128,7 @@ function* leggiUnoAllaVolta(messaggi) {
   for (let i = 0; i < messaggi.length; i++) {
     const m = messaggi[i], prima = tot.risultati.length;
     if (eTedesco(m.testo)) leggiTedesco(m.testo, m.quando).forEach(r => { scritti.set(r, m.quando); tot.risultati.push(Object.assign(r, { messaggio: i })); });
+    else if (eAbitanti(m.testo)) leggiAbitanti(m.testo, m.quando).forEach(r => { scritti.set(r, m.quando); tot.risultati.push(Object.assign(r, { messaggio: i })); });
     else dividiCitazioni(pulisciTitoli(m.testo, m.quando)).forEach(p => uno({ quando: m.quando, messaggio: i, ...p }));
     if (tot.risultati.length === prima && SENZA_LISTA.test(m.testo)) saltati.push(m.quando || '?');
     yield i + 1;
