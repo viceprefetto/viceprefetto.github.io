@@ -2496,18 +2496,20 @@ function visioneDaTedesco(r) {
 }
 function leggiTedesco(testo, quando) {
   const righe = bbInTesto(senzaEntita(testo)).split(/\r?\n/).map(r => senzaDoppio(r.replace(/[\u00a0\t]+/g, ' ').replace(/ {2,}/g, ' ').trim()));
-  const SEZIONI = [['lista', LISTA_TEDESCA], ['nobilta', /^Der Schwertadel der Stadt/i], ['eserciti', /^Hier anwesende (Banner|Armeen|Heere)/i], ['gruppi', /^Anwesende Gruppen/i], ['zona', /^Gebietskontrolle/i],
-    ['partenze', /^(Abreisen|Abgänge|Abgereist)\s*(\(\d+\))?\s*:?$/i], ['arrivi', /^(Ankünfte|Zugänge|Angekommen)\s*(\(\d+\))?\s*:?$/i], ['visioni', /^Sichtung(en)?\b/i], ['', /^Informationen über/i]];
+  const SEZIONI = [['lista', LISTA_TEDESCA], ['nobilta', /^Der Schwertadel der Stadt/i], ['eserciti', /^(Hier )?anwesende (Banner|Armeen|Heere)/i], ['gruppi', /^(Hier )?anwesende Gruppen/i], ['zona', /^Gebietskontrolle/i],
+    ['partenze', /^(Abreisen|Abgänge|Abgereist)\s*(\(\d+\))?\s*:?$/i], ['arrivi', /^(Ankünfte|Zugänge|Angekommen)\s*(\(\d+\))?\s*:?$/i], ['visioni', /^(Eigene )?Sichtung(en)?\b/i], ['', /^(Informationen über|Gruppenmeldungen|Anwesende\s*:|Legende\b)/i]];
   const sopra = i => { let j = i - 1; while (j >= 0 && (!righe[j] || /^citazione\s*:?$/i.test(righe[j]))) j--; return j; };
   const liste = righe.map((r, i) => LISTA_TEDESCA.test(r) ? i : -1).filter(i => i >= 0);
-  const inizi = liste.map((L, k) => { let j = L; while (j > (k ? liste[k - 1] : -1) && !/^Informationen über/i.test(righe[j])) j--; return j > (k ? liste[k - 1] : -1) ? j : L; });
+  // il resoconto comincia da "Informationen über das Dorf" oppure da "Ingolstadt, 07.10.1470": gruppi ed eserciti possono stare prima della lista
+  const cittaT = r => cittaDiRiga(r.replace(/,?\s*(?:\bden\s+|\bvom\s+)?\d{1,2}\.\s*(\d{1,2}\.|[a-zä]+)\s*\d{2,4}.*$/i, '')), conData = r => r.length < 60 && !r.includes('||') && dataDaTedesco(r) && (cittaT(r) || {}).nota;
+  const inizi = liste.map((L, k) => { const min = k ? liste[k - 1] : -1; let j = L; while (j > min && !/^Informationen über/i.test(righe[j]) && !conData(righe[j])) j--; return j > min ? j : k ? L : 0; });
   return liste.map((L, k) => {
-    const da = inizi[k], t = sopra(da), prima = righe.slice(k ? Math.max(t, 0) : 0, L), c = { lista: [], nobilta: [], eserciti: [], gruppi: [], zona: [], partenze: [], arrivi: [], visioni: [], info: [] };
-    const sua = t >= 0 && cittaDiRiga(righe[t]), altra = sua && sua.nota ? null : prima.slice(0, 12).map(cittaDiRiga).find(x => x && x.nota), citta = sua && sua.nota ? sua.nome : altra ? altra.nome : '';
+    const da = inizi[k], t = conData(righe[da]) ? da : sopra(da), prima = righe.slice(k ? Math.max(t, 0) : 0, L), c = { lista: [], nobilta: [], eserciti: [], gruppi: [], zona: [], partenze: [], arrivi: [], visioni: [], info: [] };
+    const sua = t >= 0 && cittaT(righe[t]), altra = sua && sua.nota ? null : prima.slice(0, 12).map(cittaT).find(x => x && x.nota), citta = sua && sua.nota ? sua.nome : altra ? altra.nome : '';
     // dentro una citazione di qualcuno il giorno del messaggio non è quello del resoconto
     const citato = prima.some(r => RIGA_CITAZIONE.test(r)), data = prima.filter(r => !r.includes('||')).map(dataDaTedesco).find(Boolean) || (citato ? '' : dataDelMessaggio(quando));
     let sez = '', sindaco = '', m;
-    const fine = k + 1 < liste.length ? Math.max(sopra(inizi[k + 1]), L + 1) : righe.length;
+    const fine = k + 1 < liste.length ? Math.max(conData(righe[inizi[k + 1]]) ? inizi[k + 1] : sopra(inizi[k + 1]), L + 1) : righe.length;
     righe.slice(da, fine).forEach(r => {
       if (!r || /^[-\/]+$/.test(r) || /^citazione\s*:?$/i.test(r)) return;
       if (/begegneten Sie unterwegs\s/i.test(r)) { c.visioni.push(visioneDaTedesco(r)); return; }
@@ -2524,14 +2526,17 @@ function leggiTedesco(testo, quando) {
         else if (c.eserciti.length && /an den Toren der Stadt/i.test(r)) c.eserciti[c.eserciti.length - 1] += ' - è alle porte della città';
       } else if (sez === 'gruppi') {
         if (m = r.match(/^(Bewaffnetes Korps|Lanze|Gruppe)\s+von\s+(.+)$/i)) c.gruppi.push({ b: 'Gruppo Armato', l: 'Reggimento', g: 'Gruppo' }[m[1][0].toLowerCase()] + ' di ' + m[2]);
+        else if (m = r.match(/^Gruppe der Gendarmerie von\s+(.+)$/i)) c.gruppi.push('Gruppo di marescialli di ' + m[1]);
+        else if (/^Miliz der Stadt/i.test(r)) c.gruppi.push('Milizia della città');
         else if (c.gruppi.length) { const a = /^Freie Aufnahme/i.test(r) ? 'ammissione libera' : /^Mit Erlaubnis/i.test(r) ? 'con autorizzazione' : /^Geschlossen/i.test(r) ? 'chiuso' : ''; if (a) c.gruppi[c.gruppi.length - 1] += ' - ' + a; }
       } else if (sez === 'zona') { if (/^(Das|Der|Die)\s/.test(r)) c.zona.push(/^Das Rathaus kontrolliert diesen Knotenpunkt/i.test(r) ? 'Il municipio controlla questo nodo.' : r); }
       else if (sez === 'arrivi' || sez === 'partenze') {
         // "Tizio || angekommen Lindau GvA SRING 2022-03-04 Mainz FM SRING": dove è stato visto, quando, e dove abita
-        m = r.match(/^(\S+)\s*\|\|\s*\S*\s*(.*)$/); if (!m) return;
-        const luogo = x => { const p = (x || '').replace(/^Abwesend\s+/i, '').trim().split(' '); return p.length > 2 ? p.slice(0, -2).join(' ') : ''; };
+        m = r.match(/^(\S+)\s*\|\|\s*\S*\s*(.*)$/) || r.match(/^(\S+)\s+(?:angekommen|abgereist)\b\s*(.*)$/i); if (!m) return;
+        const STATI = { kloster: 'in ritiro spirituale', tot: 'morto', knast: 'in prigione' }, stato = STATI[(m[2].match(/^(Kloster|Tot|Knast)\s/i) || ['', ''])[1].toLowerCase()];
+        const luogo = x => { const p = (x || '').replace(/^(Abwesend|Kloster|Tot|Knast)\s+/i, '').trim().split(' '); return p.length > 2 ? p.slice(0, -2).join(' ') : ''; };
         const p = m[2].match(/^(.*?)\s*(20\d\d)-(\d\d)-(\d\d)\s*(.*)$/), casa = luogo(p ? p[5] : m[2]), visto = p ? luogo(p[1]) : '';
-        c[sez].push(m[1] + (casa ? ' — residente a ' + casa : ' — residenza sconosciuta') + (visto ? ' · visto a ' + visto + ' il ' + +p[4] + ' ' + MESI_RESOCONTO[p[3] - 1] + ' ' + (p[2] - 552) : ''));
+        c[sez].push(m[1] + (casa ? ' — residente a ' + casa : ' — residenza sconosciuta') + (visto ? ' · visto a ' + visto + ' il ' + +p[4] + ' ' + MESI_RESOCONTO[p[3] - 1] + ' ' + (p[2] - 552) : '') + (stato ? ' · ' + stato : ''));
       }
     });
     const crea = (citta, data) => leggiResoconti([citta, 'Resoconto del giorno ' + data, ...(sindaco ? ['Informazioni sul municipio:', 'Il sindaco è: ' + sindaco] : []),
