@@ -1269,7 +1269,7 @@ function leggiRapportiFrancesi(testo) {
 
 // ── Pagina della città in tedesco, copiata dal gioco: "Konstanz / Informationen über das Dorf / Liste der in der Stadt Anwesenden (12)" ──
 // La data quasi mai è nel testo: vale il giorno del messaggio, con l'anno del gioco. Anche qui si riscrive nel formato italiano.
-const LISTA_TEDESCA = /^(Liste der\b.*\bAnwesenden|Anwesende in der Stadt)\b/i;
+const LISTA_TEDESCA = /^(Liste der\b.*\b(Anwesenden|in der Stadt)|Anwesende in der Stadt)\b/i;
 const eTedesco = testo => String(testo || '').split('\n').some(r => LISTA_TEDESCA.test(bbInTesto(r).trim()));
 const MESI_TEDESCHI = ['januar', 'februar', 'märz', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'dezember'];
 function dataDaTedesco(r) {
@@ -1300,7 +1300,7 @@ function leggiTedesco(testo, quando) {
   const cittaT = r => cittaDiRiga(r.replace(/,?\s*(?:\bden\s+|\bvom\s+)?\d{1,2}\.\s*(\d{1,2}\.|[a-zä]+)\s*\d{2,4}.*$/i, '')), conData = r => r.length < 60 && !r.includes('||') && dataDaTedesco(r) && (cittaT(r) || {}).nota;
   const inizi = liste.map((L, k) => { const min = k ? liste[k - 1] : -1; let j = L; while (j > min && !/^Informationen über/i.test(righe[j]) && !conData(righe[j])) j--; return j > min ? j : k ? L : 0; });
   return liste.map((L, k) => {
-    const da = inizi[k], t = conData(righe[da]) ? da : sopra(da), prima = righe.slice(k ? Math.max(t, 0) : 0, L), c = { lista: [], nobilta: [], eserciti: [], gruppi: [], zona: [], partenze: [], arrivi: [], visioni: [], info: [] };
+    const da = inizi[k], t = conData(righe[da]) ? da : sopra(da), prima = righe.slice(k ? Math.max(t, 0) : 0, L), c = { lista: [], nobilta: [], eserciti: [], gruppi: [], zona: [], partenze: [], arrivi: [], visioni: [], note: [] };
     const sua = t >= 0 && cittaT(righe[t]), altra = sua && sua.nota ? null : prima.slice(0, 12).map(cittaT).find(x => x && x.nota), citta = sua && sua.nota ? sua.nome : altra ? altra.nome : '';
     // dentro una citazione di qualcuno il giorno del messaggio non è quello del resoconto
     const citato = prima.some(r => RIGA_CITAZIONE.test(r)), data = prima.filter(r => !r.includes('||')).map(dataDaTedesco).find(Boolean) || (citato ? '' : dataDelMessaggio(quando));
@@ -1312,6 +1312,7 @@ function leggiTedesco(testo, quando) {
       if (m = r.match(/^(?:Der|Die) Bürgermeister(?:in)? ist\s*:?\s*(\S+?)\.?$/i)) { sindaco = m[1]; return; }
       const s = SEZIONI.find(x => x[1].test(r));
       if (s) { sez = s[0]; return; }
+      if (/^\S+\s*-+>\s*\S/.test(r)) { c.note.push(r.replace(/\s*-+>\s*/, ': ')); return; }   // "Tizio -> …": annotazione di chi scrive
       if (sez === 'lista') {
         const pr = r.match(/^(.*?)\s*,?\s*(\d+)\s*PR$/i), x = (pr ? pr[1] : r).replace(/[\s,]+$/, '');
         if (!pr && !/^[\p{L}\d._-]+(\s+,.*)?$/u.test(x)) return;
@@ -1328,7 +1329,7 @@ function leggiTedesco(testo, quando) {
       } else if (sez === 'zona') { if (/^(Das|Der|Die)\s/.test(r)) c.zona.push(/^Das Rathaus kontrolliert diesen Knotenpunkt/i.test(r) ? 'Il municipio controlla questo nodo.' : r); }
       else if (sez === 'arrivi' || sez === 'partenze') {
         // "Tizio || angekommen Lindau GvA SRING 2022-03-04 Mainz FM SRING": dove è stato visto, quando, e dove abita
-        m = r.match(/^(\S+)\s*\|\|\s*\S*\s*(.*)$/) || r.match(/^(\S+)\s+(?:angekommen|abgereist)\b\s*(.*)$/i); if (!m) return;
+        m = r.match(/^(\S+)\s*\|\|\s*\S*\s*(.*)$/) || r.match(/^(\S+)\s+(?:\([^()]*\)\s+)?(?:angekommen|abgereist)\b\s*(.*)$/i); if (!m) return;
         const STATI = { kloster: 'in ritiro spirituale', tot: 'morto', knast: 'in prigione' }, stato = STATI[(m[2].match(/^(Kloster|Tot|Knast)\s/i) || ['', ''])[1].toLowerCase()];
         const luogo = x => { const p = (x || '').replace(/^(Abwesend|Kloster|Tot|Knast)\s+/i, '').trim().split(' '); return p.length > 2 ? p.slice(0, -2).join(' ') : ''; };
         const p = m[2].match(/^(.*?)\s*(20\d\d)-(\d\d)-(\d\d)\s*(.*)$/), casa = luogo(p ? p[5] : m[2]), visto = p ? luogo(p[1]) : '';
@@ -1338,7 +1339,7 @@ function leggiTedesco(testo, quando) {
     const crea = (citta, data) => leggiResoconti([citta, 'Resoconto del giorno ' + data, ...(sindaco ? ['Informazioni sul municipio:', 'Il sindaco è: ' + sindaco] : []),
       ...(c.nobilta.length ? ['L\'alta nobiltà della città', ...c.nobilta] : []), 'Lista di coloro che attualmente si trovano in città', ...c.lista,
       'ARRIVI', ...c.arrivi, 'PARTENZE', ...c.partenze, 'RAPPORTO MILIZIA', ...(c.visioni.length ? ['Il giorno ' + data, ...c.visioni] : []),
-      'Gruppi ed eserciti', 'Eserciti qui presenti:', ...c.eserciti, 'Gruppi presenti qui:', ...c.gruppi, ...(c.zona.length ? ['Controllo della zona', ...c.zona] : []), 'NOTE', 'Dalla pagina della città in tedesco.'].join('\n'))[0];
+      'Gruppi ed eserciti', 'Eserciti qui presenti:', ...c.eserciti, 'Gruppi presenti qui:', ...c.gruppi, ...(c.zona.length ? ['Controllo della zona', ...c.zona] : []), 'NOTE', 'Dalla pagina della città in tedesco.', ...c.note].join('\n'))[0];
     const r = crea(citta || '?', data || '1 gennaio 1400'), attesi = (righe[L].match(/\((\d+)\)/) || [])[1];
     if (!citta || !data) Object.assign(r, { rifai: crea, quando: null });   // quello che manca si scrive nell'anteprima
     return Object.assign(r, { citta, data, sindaco: sindaco.toLowerCase(), avvisi: attesi && +attesi !== c.lista.length ? [{ titolo: righe[L].replace(/\s*\(\d+\)/, ''), attesi: +attesi, letti: c.lista.length }] : [] });
