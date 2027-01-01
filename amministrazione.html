@@ -2345,7 +2345,7 @@ function visioneInItaliano(r) {
 const RAPPORTO_UNICO = /^~?\s*Rapport de défenses?\s*(&|et)\s*douane\b.*\sdu\s+\d/i;
 function leggiRapportiFrancesi(testo) {
   testo = senzaEntita(testo);
-  const righe = (/\[(char|b|color|size|center|rp|quote)\b/i.test(testo) ? bbInTesto(testo) : testo).split(/\r?\n/).map(r => r.replace(/\u00a0/g, ' ').trim()), conTab = righe.slice();
+  const righe = (/\[\/?(char|b|color|size|center|rp|quote|url)\b/i.test(testo) ? bbInTesto(testo) : testo).split(/\r?\n/).map(r => r.replace(/\u00a0/g, ' ').trim()), conTab = righe.slice();
   righe.forEach((r, i) => { righe[i] = senzaDoppio(r.replace(/\t+/g, ' ').trim()); });
   const TESTA = /^Rapport\s+de\s+(douane|maréchaussée)\b/i, citta = [];
   // i titoli in maiuscolo si trovano anche senza accenti ("PRESENCES ETRANGERES :31", "DEPART :0")
@@ -2359,7 +2359,7 @@ function leggiRapportiFrancesi(testo) {
   const TUTTE = SOLO_NOSTRE.concat(SEZIONI);
   // "Rapport du maréchal de Bourg de la nuit du 1 Janvier 1471 au 2 Janvier 1471": vale la seconda data, i nomi sono senza altro
   const NOTTE = /^Rapport d[ue]s? mar[eé]ch\S+ d(?:e\s+|['’])(.+?)(?:\s+de la nuit du\s.*)?$/i;
-  const DI_NOTTE = [['arrivi', /^Entr[eé]es?\s*:?\s*(\(\d+\))?$/i], ['partenze', /^(Sorties?|D[eé]parts?)\s*:?\s*(\(\d+\))?$/i], ['eserciti', /^Armées présentes/i], ['gruppi', /^Groupes présents/i], ['eserciti', /^Groupes (et|&) arm[eé]es/i], ['', /^([eé]lections?$|Tentatives? de r[eé]volte|M[eé]moire (et|&) visions?)/i]].concat(SEZIONI);
+  const DI_NOTTE = [['arrivi', /^Entr[eé]es?\s*:?\s*(\(\d+\))?[*\/]*$/i], ['partenze', /^(Sorties?|D[eé]parts?)\s*:?\s*(\(\d+\))?[*\/]*$/i], ['eserciti', /^Armées présentes/i], ['gruppi', /^(Groupes présents|Anwesende Gruppen)/i], ['zona', /^(Contrôle du territoire|Gebietskontrolle)/i], ['eserciti', /^Groupes (et|&) arm[eé]es/i], ['', /^([eé]lections?$|Tentatives? de r[eé]volte|M[eé]moire (et|&) visions?)/i]].concat(SEZIONI);
   const nuova = (nome, data, nostra) => {
     c = { citta: nome, data, nostra, visioni: [], sindaco: '', avvisi: [], conti: [] };
     SEZIONI.concat(SOLO_NOSTRE).forEach(([k]) => { if (k) c[k] = []; });
@@ -2398,7 +2398,7 @@ function leggiRapportiFrancesi(testo) {
     let m = r.match(/^Maire\s*:\s*(\S+)/i);
     if (m) { c.sindaco = m[1]; return; }
     const ra = conAccenti(r), s = (c.nostra ? TUTTE : c.notte ? DI_NOTTE : SEZIONI).find(x => x[1].test(r) || (ra !== r && x[1].test(ra)));
-    if (c.notte && sez === 'eserciti' && /^(Corps|Lance|Groupe)\s/i.test(r)) sez = 'gruppi';
+    if (c.notte && sez === 'eserciti' && /^(Corps|Lance|Groupe|Lanze|Bewaffnetes|Gruppe)\s/i.test(r)) sez = 'gruppi';
     if (s) {
       sez = s[0]; conta = null;
       // il rapporto dichiara quante righe ci sono: serve a controllare di averle lette tutte
@@ -2409,15 +2409,15 @@ function leggiRapportiFrancesi(testo) {
     if (/^[\/-]+$/.test(r)) return;   // "/": nessuno
     if (c.nostra && /^Aucun(e)?\s/i.test(r)) return;
     let ok = false;
-    if (sez === 'lista') { if (/^\S+.*\d+\s*PR$/i.test(r) || (/^[\p{Lu}\d._*-][\p{L}\d._*-]+$/u.test(r) && !/^(r\.?a\.?s\.?|manque|remarques?|visions?|aucune?|rien|non|n[ée]ant)$/i.test(r) && !(cittaDiRiga(r) || {}).nota) || ((!c.notte || (conta && conta.letti < conta.attesi)) && /^(?!(Pas|Rajouts?|Ajouts?|Corps|Groupe|Lance|Armée|Rapport|Liste|Pour|Merci)\s)[\p{Lu}\d._-][\p{L}\d._-]+\s+(de\s|du\s|d['’]|en\s|morte?$|,)/u.test(r))) { c.lista.push(r); ok = true; } }
+    if (sez === 'lista') { if ((c.notte && conta && conta.letti < conta.attesi && /^[\p{L}\d._*-]{2,}$/u.test(r) && !/^(remarques?|visions?|aucune?|rien|non|n[ée]ant|spoiler)$/i.test(r)) || /^\S+.*\d+\s*PR$/i.test(r) || (/^[\p{Lu}\d._*-][\p{L}\d._*-]+$/u.test(r) && !/^(r\.?a\.?s\.?|manque|remarques?|visions?|aucune?|rien|non|n[ée]ant)$/i.test(r) && !(cittaDiRiga(r) || {}).nota) || ((!c.notte || (conta && conta.letti < conta.attesi)) && /^(?!(Pas|Rajouts?|Ajouts?|Corps|Groupe|Lance|Armée|Rapport|Liste|Pour|Merci)\s)[\p{Lu}\d._-][\p{L}\d._-]+\s+(de\s|du\s|d['’]|en\s|morte?$|,)/u.test(r))) { c.lista.push(r); ok = true; } }
     else if (sez === 'arrivi' || sez === 'partenze' || sez === 'presenze') {
-      m = c.nostra || c.notte ? r.match(/^(\S+)(?:\s+-\s+(.+))?$/) : r.match(/^(\S+)\s*:\s*(.+?)(?:\s+-\s+\(([^()]*)\))?$/);
+      m = c.notte ? r.match(/^([\p{L}\d._*-]+)(?:\s+-\s+(.+)|\s+\([^()]*\))?$/u) : c.nostra ? r.match(/^(\S+)(?:\s+-\s+(.+))?$/) : r.match(/^(\S+)\s*:\s*(.+?)(?:\s+-\s+\(([^()]*)\))?$/);
       if (m) { c[sez].push({ nome: m[1], casa: m[2] || '', nota: m[3] || '' }); ok = true; }
     }
     else if (sez === 'sorvegliati') { m = r.match(/^(\S+)\s*(.*)$/); c.sorvegliati.push({ nome: m[1], nota: m[2].replace(/^(☛|-)\s*/, '') }); ok = true; }
     else if (sez === 'traslochi') { if (/^\d{1,2}\/\d{1,2}\/\d{3,4}\s*=/.test(r)) { c.traslochi.push(r); ok = true; } else if (c.nostra) { c.traslochi.push(r); ok = true; } }
     else if (sez === 'eserciti') {
-      if (m = r.match(/^Armée\s+"(.+)"\s+(?:commandée|dirigée)\s+par\s+(\S+)$/i)) c.eserciti.push('Esercito "' + m[1] + '" comandato da ' + m[2]);
+      if (m = r.match(/^Armée\s+"(.+)"\s*,?\s+(?:commandée|dirigée)\s+par\s+(\S+)$/i) || (c.notte && r.match(/^(?:Armée\s+)?"?(.+?)"?\s*,?\s+(?:menée|commandée|dirigée)\s+par\s+(\S+)$/i))) c.eserciti.push('Esercito "' + m[1] + '" comandato da ' + m[2]);
       else if (c.eserciti.length) {
         const agg = /aux portes de la ville/i.test(r) ? 'è alle porte della città' : /ne cherche à recruter personne/i.test(r) ? 'non sta reclutando' : '';
         if (agg) c.eserciti[c.eserciti.length - 1] += ' - ' + agg;
@@ -2425,11 +2425,13 @@ function leggiRapportiFrancesi(testo) {
     }
     else if (sez === 'gruppi') {
       r = r.replace(/^Marshal group of /i, 'Groupe de maréchaux de ');
-      if (m = r.match(/^(Corps d['’]armes|Lance|Groupe de maréchaux|Groupe)\s+de\s+(.+)$/i))
+      if (m = r.match(/^(Groupe de la gendarmerie de|Gruppe der Gendarmerie von)\s+(.+)$/i)) c.gruppi.push('Gruppo di marescialli di ' + m[2]);
+      else if (m = r.match(/^(Corps armé par|Bewaffnetes Korps von|Lanze von|Gruppe von)\s+(.+)$/i)) c.gruppi.push(({ c: 'Gruppo Armato', b: 'Gruppo Armato', l: 'Reggimento', g: 'Gruppo' })[m[1][0].toLowerCase()] + ' di ' + m[2]);
+      else if (m = r.match(/^(Corps d['’]armes|Lance|Groupe de maréchaux|Groupe)\s+de\s+(.+)$/i))
         c.gruppi.push(({ c: 'Gruppo Armato', l: 'Reggimento', g: /maréch/i.test(m[1]) ? 'Gruppo di marescialli' : 'Gruppo' })[m[1][0].toLowerCase()] + ' di ' + m[2]);
-      else if (/^Milice de la ville/i.test(r)) c.gruppi.push('Milizia della città');
+      else if (/^(Milice de la ville|Miliz der Stadt)/i.test(r)) c.gruppi.push('Milizia della città');
       else if (c.gruppi.length) {
-        const agg = /^Admission libre/i.test(r) ? 'ammissione libera' : /^Sur autorisation/i.test(r) ? 'con autorizzazione' : /^Fermé$/i.test(r) ? 'chiuso' : '';
+        const agg = /^(Admission|Enregistrement|Prise de vue) libre|^Freie Aufnahme/i.test(r) ? 'ammissione libera' : /^(Sur autorisation|Mit Erlaubnis)/i.test(r) ? 'con autorizzazione' : /^Fermé$/i.test(r) ? 'chiuso' : '';
         if (agg) c.gruppi[c.gruppi.length - 1] += ' - ' + agg;
       }
     }
@@ -2671,6 +2673,7 @@ function pulisciTitoli(testo, quando) {
     const q = bbInTesto(r).replace(/[\u00a0\t]+/g, ' ').trim();
     let t = /^([*°✦]{2,}|-\s.*\s-$)/.test(q) ? q.replace(/^[-*°✦\s]+|[-*°✦\s]+$/g, '') : q, m;
     if (t.length < 70) {
+      t = t.replace(/^(\d{1,2})[.\/](\d{1,2})[.\/](1[34]\d\d)\.?$/, (x, g, n, a) => MESI_RESOCONTO[n - 1] ? +g + ' ' + MESI_RESOCONTO[n - 1] + ' ' + a : x);   // "19.11.1470" da sola
       // "Rapporto del giorno 22/10/1474", "February 1, 1473", "Febbraio 3, 1473"
       if (/^(resoconto|rapporto|report|controllo)\s/i.test(t)) t = t.replace(/\b(\d{1,2})\/(\d{1,2})\/(1[34]\d\d)\s*$/, (x, g, n, a) => MESI_RESOCONTO[n - 1] ? +g + ' ' + MESI_RESOCONTO[n - 1] + ' ' + a : x);
       if (m = t.match(/^([a-z]+)\s+(\d{1,2})\s*,\s*(1[34]\d\d)$/i)) {
@@ -2887,7 +2890,9 @@ function leggiLibero(testo, autore) {
 // l'unica della provincia che manca tra quelle lette insieme. Se gli indizi non vanno d'accordo non si propone niente.
 // titolo: quello della discussione, quando si conosce ("Konstanz (Grafschaft von Augsburg)")
 async function deduciMancanti(letti, titolo) {
-  const delTitolo = titolo ? cittaDiRiga(titolo.replace(/^\s*(Re\s*:\s*)+/i, '').replace(/\(.*$/, '')) : null;
+  // solo la parte prima della parentesi o della virgola: dopo c'è il territorio, che può avere il nome di un'altra città
+  const inizio = String(titolo || '').replace(/^\s*(Re\s*:\s*)+/i, '').replace(/[(,].*$/, '').replace(/er Wache\s*$/i, '').trim(), delTitolo = cittaNote.get(chiaveNome(inizio)) || '';
+  letti.cittaTitolo = delTitolo;
   // anche i resoconti già nel formato del gioco si possono completare: nel testo ricostruito cambiano solo città e data
   letti.risultati.forEach(r => {
     if (r.rifai || r.parziale || !r.voci.length || (r.citta && r.data)) return;
@@ -2913,14 +2918,14 @@ async function deduciMancanti(letti, titolo) {
       const conto = new Map(); nomiDi(r).forEach(n => { if (casa.has(n)) conto.set(casa.get(n), (conto.get(casa.get(n)) || 0) + 1); });
       const [prima, seconda] = [...conto].sort((a, b) => b[1] - a[1]), forte = prima && prima[1] >= 3 && prima[1] > 2 * (seconda ? seconda[1] : 0) ? prima[0] : '';
       const sola = mancano.length === 1 ? mancano[0] : '', indizi = new Set([uguale && uguale.citta, forte, sola].filter(Boolean).map(chiaveNome));
-      if (indizi.size === 1) {
+      if (indizi.size === 1 && (!delTitolo || indizi.has(chiaveNome(delTitolo)))) {
         citta = (uguale && uguale.citta) || sola || forte;
         if (uguale) motivi.push(['🔎 Città ricavata: in un altro resoconto letto insieme {s} è sindaco di {c}.', { s: r.sindaco, c: citta }]);
         if (sola) motivi.push(['🔎 Città ricavata: nel testo ci sono già le altre città di {p}, manca solo {c}.', { p: cittaProvincia.get(sola), c: citta }]);
         const n = [...conto].filter(x => chiaveNome(x[0]) === chiaveNome(citta)).reduce((a, x) => a + x[1], 0);
         if (n) motivi.push(['🔎 Presenti che risultano residenti a {c}: {n}.', { c: citta, n }]);
       }
-      if (!indizi.size && delTitolo && delTitolo.nota) { citta = delTitolo.nome; motivi.push(['🔎 Città presa dal titolo della discussione: {c}.', { c: citta }]); }
+      if (!indizi.size && delTitolo) { citta = delTitolo; motivi.push(['🔎 Città presa dal titolo della discussione: {c}.', { c: citta }]); }
     }
     if (!data) {
       const vicine = [...new Set(tutti.filter(x => x !== r && x.messaggio === r.messaggio && x.data && !x.dataDedotta).map(x => x.data))];
@@ -2930,6 +2935,7 @@ async function deduciMancanti(letti, titolo) {
         if (prima && poi && prima.data === poi.data) vicine.splice(0, vicine.length, prima.data);
       }
       if (vicine.length === 1) { data = vicine[0]; motivi.push(['🔎 Data ricavata dagli altri resoconti dello stesso messaggio: {d}.', { d: data }]); }
+      else if (!vicine.length && r.giorno) { data = r.giorno; motivi.push(['🔎 Data presa dal giorno del messaggio: {d}.', { d: data }]); }
     }
     if (motivi.length) completa(r, citta, data, { motivi, dataDedotta: !r.data });
   });
@@ -2995,12 +3001,15 @@ async function leggiConCalma(messaggi, stato) {
   pausa.port1.close();
   return p.value;
 }
+// pagine tedesche con soli gruppi, arrivi o avvistamenti: non c'è niente da importare, ma va detto
+const SENZA_LISTA = /Anwesende Gruppen|begegneten Sie unterwegs|^\s*(Angekommen|Abgereist)\s*:|\d+ Anwesende, davon/im;
 function* leggiUnoAllaVolta(messaggi) {
+  const saltati = [];
   const tot = { risultati: [], note: [], vuoti: [], ignoti: [], senza: [] }, scritti = new Map();   // scritti: resoconto → data del messaggio
   const uno = ({ quando, messaggio, autore, testo }) => {
     if (DENUNCIA.test(testo)) return;
     const libero = /^~?\s*Rapport (de (défenses?\s*(&|et)\s*douane|(douane|maréchaussée)\b.*\sdu\s)|d[ue]s? mar[eé]ch\S+ d[e'’])/im.test(testo) ? null : leggiLibero(testo.replace(/\[\/?spoiler(=[^\]]*)?\]|\[quote="?spoiler:?"?\]|\[\/quote\]/gi, '\n'), autore);
-    if (libero) { scritti.set(libero, quando); tot.risultati.push(Object.assign(libero, { messaggio })); return; }
+    if (libero) { scritti.set(libero, quando); if (!autore && !libero.data) libero.giorno = dataDelMessaggio(quando); tot.risultati.push(Object.assign(libero, { messaggio })); return; }
     // gli spoiler si riconoscono dal codice [spoiler] oppure, nel testo copiato dalla pagina, dalla riga "Spoiler:"
     const righe = testo.replace(/(^|\n)[ \t]*Spoiler\s*:?\s*(?=\[spoiler)/gi, '$1').replace(/\[spoiler(?:=[^\]]*)?\]|\[quote="?spoiler:?"?\]/gi, '\nSpoiler:\n').replace(/\[\/spoiler\]/gi, '\n\u0001\n').split(/\r?\n/);
     const spoiler = [], aperti = [];
@@ -3048,11 +3057,13 @@ function* leggiUnoAllaVolta(messaggi) {
     });
   };
   for (let i = 0; i < messaggi.length; i++) {
-    const m = messaggi[i];
+    const m = messaggi[i], prima = tot.risultati.length;
     if (eTedesco(m.testo)) leggiTedesco(m.testo, m.quando).forEach(r => { scritti.set(r, m.quando); tot.risultati.push(Object.assign(r, { messaggio: i })); });
     else dividiCitazioni(pulisciTitoli(m.testo, m.quando)).forEach(p => uno({ quando: m.quando, messaggio: i, ...p }));
+    if (tot.risultati.length === prima && SENZA_LISTA.test(m.testo)) saltati.push(m.quando || '?');
     yield i + 1;
   }
+  if (saltati.length) tot.note.push(['➖ Messaggi senza la lista dei presenti, non importati: {n}. Del: {r}.', { n: saltati.length, r: saltati.slice(0, 30).join(' · ') + (saltati.length > 30 ? ' …' : '') }]);
   tot.risultati = tot.risultati.map(r => {
     const giusta = r.crea && r.citta && r.data ? annoGiusto(r.data, scritti.get(r)) : r.data;
     if (giusta === r.data) return r;
@@ -3115,7 +3126,7 @@ function mostraLetti(letti, daFile, senzaMessaggi) {
     const d = el('div'), c = el('input'), b = elT('button', 'btn', 'Usa per tutti'), riga = el('div', 'risultato');
     d.appendChild(elT('div', 'nome', '🏙️ Resoconti senza città: {n}', { n: senzaCitta }));
     d.appendChild(elT('div', 'meta', 'Se sono tutti della stessa città scrivila qui: vale per tutti quelli che non ce l\'hanno.'));
-    const note = new Set(resocontiLetti.map(r => r.citta).filter(Boolean)); if (note.size === 1) c.value = [...note][0];   // negli altri messaggi la città c'è: si propone quella
+    const note = new Set(resocontiLetti.map(r => r.citta).filter(Boolean)); if (letti.cittaTitolo || note.size === 1) c.value = letti.cittaTitolo || [...note][0];   // negli altri messaggi la città c'è: si propone quella
     c.type = 'text'; c.id = 'citta-per-tutti'; c.placeholder = t('Città'); c.setAttribute('aria-label', t('Città')); c.style.margin = '6px 0';
     b.onclick = () => { if (!c.value.trim()) return; campiCitta.forEach(x => { x.value = c.value.trim(); x.oninput(); }); };
     d.append(c, b); riga.appendChild(d); box.appendChild(riga);

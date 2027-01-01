@@ -32,7 +32,7 @@ function codiceForum(T) {
     for (let s = 0; s <= Math.max(...n); s += passo) out.push(location.origin + '/viewtopic.php?t=' + t + '&postdays=0&postorder=asc&start=' + s);
     return out;
   };
-  const qui = messaggi(document), altre = pagine(document);
+  const qui = messaggi(document), altre = pagine(document), titolo = (document.querySelector('a.maintitle') || { textContent: '' }).textContent.trim();
   if (!qui.length) { alert(m('Qui non trovo messaggi: apri una discussione del forum dei Regni, poi premi di nuovo il segnalibro.')); return; }
   const apri = () => {
     const g = window.open(SITO + '/?forum', '_blank');
@@ -41,7 +41,7 @@ function codiceForum(T) {
     let occupato = false;
     addEventListener('message', async e => {
       if (e.origin !== SITO || e.source !== g) return;
-      if (e.data === 'RK-PRONTO') manda({ messaggi: qui, pagine: altre.length });
+      if (e.data === 'RK-PRONTO') manda({ messaggi: qui, pagine: altre.length, titolo: titolo });
       if (e.data !== 'RK-TUTTE' || occupato) return;
       occupato = true;
       const tutti = [];
@@ -57,7 +57,7 @@ function codiceForum(T) {
           tutti.push(...l);
         } catch (x) { perse++; }
       }
-      manda({ messaggi: tutti, pagine: 0, perse: perse });
+      manda({ messaggi: tutti, pagine: 0, perse: perse, titolo: titolo });
       occupato = false;
     });
     return true;
