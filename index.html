@@ -127,14 +127,19 @@
     <p class="meta" style="margin-top:.4rem">Se usavi il file scaricato, porta i tuoi dati nell'app: nel file premi <b>Esporta backup</b>, nell'app scegli il personaggio e premi <b>Importa backup</b>. Ripeti per ogni personaggio.</p>
   </div>
 
-  <!-- ── IMPORTA VECCHI RESOCONTI (sempre visibile, per importare serve l'accesso) ── -->
+  <!-- ── IMPORTA VECCHI RESOCONTI (senza accesso si vede solo il pulsante per entrare) ── -->
   <div class="sezione solo-pubblica">
     <div class="sezione-title">📥 Importa vecchi resoconti</div>
     <p class="hint">Incolla uno o più vecchi resoconti: va bene sia il codice BBCode del generatore sia il testo copiato direttamente dal forum (anche da topic chiusi). Ogni resoconto viene archiviato con la sua data e non viene mai duplicato. Per importare serve l'accesso con Discord.</p>
+    <p class="meta"><span>⚡ Oppure senza copiare: con il segnalibro «Importa dal forum» premi una volta dentro la discussione e i resoconti si importano da soli, anche dagli spoiler chiusi.</span> <a href="/segnalibri.html#forum" style="color:var(--red)">Installa il segnalibro</a></p>
+    <div class="nascosto" id="accesso-import" style="text-align:center;margin:.8rem 0">
+      <p class="hint" id="nota-accesso">Per importare entra prima con Discord: si apre un'altra scheda, poi torna qui.</p>
+      <a class="btn" href="/amministrazione.html" target="_blank" rel="noopener">🔐 Accedi con Discord</a>
+    </div>
+    <div class="nascosto" id="strumenti-import">
     <p class="meta">Come fare: <b>1)</b> sul forum seleziona il resoconto, oppure un'intera pagina del topic con tutti i messaggi, e copialo; se puoi, puoi anche incollare il codice BBCode (da "cita" o "modifica"). <b>2)</b> Incollalo qui sotto e premi <b>Leggi</b>: vedrai l'elenco dei resoconti trovati, con città, data e numero di presenze. <b>3)</b> Togli la spunta a quelli che non vuoi e premi <b>Importa</b>. Le righe che non fanno parte dei resoconti (firme, nomi degli autori, orari dei messaggi) vengono ignorate.</p>
     <p class="meta">Si possono incollare anche i rapporti di dogana francesi ("Rapport de douane/maréchaussée du …"), con più città insieme.</p>
     <p class="meta">Si leggono anche i resoconti dentro gli spoiler. Nel testo copiato dalla pagina uno spoiler chiuso è vuoto: aprilo prima di copiare, oppure carica qui il file .json salvato dall'estensione del forum, che legge anche gli spoiler chiusi.</p>
-    <p class="meta"><span>⚡ Oppure senza copiare: con il segnalibro «Importa dal forum» premi una volta dentro la discussione e i resoconti si importano da soli, anche dagli spoiler chiusi.</span> <a href="/segnalibri.html#forum" style="color:var(--red)">Installa il segnalibro</a></p>
     <div class="campo-import"><textarea id="testo-import" rows="8" placeholder="Incolla qui i vecchi resoconti…"></textarea></div>
     <div class="riga-rapporto" style="margin-top:.6rem">
       <button class="btn" onclick="leggiIncollati()">🔍 Leggi</button>
@@ -143,8 +148,8 @@
       <button class="btn verde nascosto" id="btn-importa" onclick="importaScelti()">📥 Importa i resoconti selezionati</button>
       <button class="btn" onclick="svuotaImport()">🧹 Svuota</button>
     </div>
+    </div>
     <div class="stato" id="stato-import"></div>
-    <p class="nascosto" id="accesso-import" style="text-align:center;margin:.4rem 0 .8rem"><a class="btn" href="/amministrazione.html" target="_blank" rel="noopener">🔐 Accedi con Discord</a></p>
     <div id="anteprima-import"></div>
   </div>
 
@@ -285,6 +290,7 @@ Object.entries({"en": {"📋 censimento: {n} residenti": "📋 census: {n} resid
 Object.entries({"en": {"❔ Report del {d}, dati non pervenuti: {r}": "❔ Report of {d}, no data received: {r}", "➖ Report del {d}, niente da segnalare: {r}": "➖ Report of {d}, nothing to report: {r}", "➖ Report del {d}, città lasciate in bianco: {r}": "➖ Report of {d}, towns left blank: {r}", "⚠️ Report del {d}, nuovi nati senza città, non importati: {r}": "⚠️ Report of {d}, newborns without a town, not imported: {r}", "⚠️ Report del {d}, righe non capite e non importate: {r}": "⚠️ Report of {d}, lines not understood and not imported: {r}", "🔒 Spoiler vuoti: {n}. Erano chiusi quando il testo è stato copiato, quindi il contenuto manca. Messaggi del: {r}. Aprili e ricopia, oppure carica il file salvato dall'estensione del forum.": "🔒 Empty spoilers: {n}. They were closed when the text was copied, so their content is missing. Posts of: {r}. Open them and copy again, or load the file saved by the forum extension.", "🔒 Spoiler vuoti anche sul forum: {n}. Messaggi del: {r}.": "🔒 Spoilers empty on the forum too: {n}. Posts of: {r}.", "❓ Spoiler senza un resoconto riconosciuto: {n}. {r}": "❓ Spoilers without a recognised report: {n}. {r}", "📂 Carica un file": "📂 Load a file", "Si leggono anche i resoconti dentro gli spoiler. Nel testo copiato dalla pagina uno spoiler chiuso è vuoto: aprilo prima di copiare, oppure carica qui il file .json salvato dall'estensione del forum, che legge anche gli spoiler chiusi.": "Reports inside spoilers are read too. In text copied from the page a closed spoiler is empty: open it before copying, or load here the .json file saved by the forum extension, which also reads closed spoilers.", "Questo file non contiene messaggi del forum.": "This file contains no forum posts."}, "fr": {"❔ Report del {d}, dati non pervenuti: {r}": "❔ Rapport du {d}, données non parvenues : {r}", "➖ Report del {d}, niente da segnalare: {r}": "➖ Rapport du {d}, rien à signaler : {r}", "➖ Report del {d}, città lasciate in bianco: {r}": "➖ Rapport du {d}, villes laissées en blanc : {r}", "⚠️ Report del {d}, nuovi nati senza città, non importati: {r}": "⚠️ Rapport du {d}, nouveau-nés sans ville, non importés : {r}", "⚠️ Report del {d}, righe non capite e non importate: {r}": "⚠️ Rapport du {d}, lignes non comprises et non importées : {r}", "🔒 Spoiler vuoti: {n}. Erano chiusi quando il testo è stato copiato, quindi il contenuto manca. Messaggi del: {r}. Aprili e ricopia, oppure carica il file salvato dall'estensione del forum.": "🔒 Spoilers vides : {n}. Ils étaient fermés au moment de la copie, leur contenu manque. Messages du : {r}. Ouvrez-les et recopiez, ou chargez le fichier enregistré par l'extension du forum.", "🔒 Spoiler vuoti anche sul forum: {n}. Messaggi del: {r}.": "🔒 Spoilers vides aussi sur le forum : {n}. Messages du : {r}.", "❓ Spoiler senza un resoconto riconosciuto: {n}. {r}": "❓ Spoilers sans rapport reconnu : {n}. {r}", "📂 Carica un file": "📂 Charger un fichier", "Si leggono anche i resoconti dentro gli spoiler. Nel testo copiato dalla pagina uno spoiler chiuso è vuoto: aprilo prima di copiare, oppure carica qui il file .json salvato dall'estensione del forum, che legge anche gli spoiler chiusi.": "Les rapports placés dans des spoilers sont lus aussi. Dans le texte copié de la page, un spoiler fermé est vide : ouvrez-le avant de copier, ou chargez ici le fichier .json enregistré par l'extension du forum, qui lit aussi les spoilers fermés.", "Questo file non contiene messaggi del forum.": "Ce fichier ne contient aucun message du forum."}, "es": {"❔ Report del {d}, dati non pervenuti: {r}": "❔ Informe del {d}, datos no recibidos: {r}", "➖ Report del {d}, niente da segnalare: {r}": "➖ Informe del {d}, nada que señalar: {r}", "➖ Report del {d}, città lasciate in bianco: {r}": "➖ Informe del {d}, ciudades en blanco: {r}", "⚠️ Report del {d}, nuovi nati senza città, non importati: {r}": "⚠️ Informe del {d}, recién nacidos sin ciudad, no importados: {r}", "⚠️ Report del {d}, righe non capite e non importate: {r}": "⚠️ Informe del {d}, líneas no entendidas y no importadas: {r}", "🔒 Spoiler vuoti: {n}. Erano chiusi quando il testo è stato copiato, quindi il contenuto manca. Messaggi del: {r}. Aprili e ricopia, oppure carica il file salvato dall'estensione del forum.": "🔒 Spoilers vacíos: {n}. Estaban cerrados al copiar el texto y falta su contenido. Mensajes del: {r}. Ábrelos y copia de nuevo, o carga el archivo guardado por la extensión del foro.", "🔒 Spoiler vuoti anche sul forum: {n}. Messaggi del: {r}.": "🔒 Spoilers vacíos también en el foro: {n}. Mensajes del: {r}.", "❓ Spoiler senza un resoconto riconosciuto: {n}. {r}": "❓ Spoilers sin un informe reconocido: {n}. {r}", "📂 Carica un file": "📂 Cargar un archivo", "Si leggono anche i resoconti dentro gli spoiler. Nel testo copiato dalla pagina uno spoiler chiuso è vuoto: aprilo prima di copiare, oppure carica qui il file .json salvato dall'estensione del forum, che legge anche gli spoiler chiusi.": "También se leen los informes dentro de spoilers. En el texto copiado de la página un spoiler cerrado está vacío: ábrelo antes de copiar, o carga aquí el archivo .json guardado por la extensión del foro, que lee también los spoilers cerrados.", "Questo file non contiene messaggi del forum.": "Este archivo no contiene mensajes del foro."}, "de": {"❔ Report del {d}, dati non pervenuti: {r}": "❔ Bericht vom {d}, keine Daten eingegangen: {r}", "➖ Report del {d}, niente da segnalare: {r}": "➖ Bericht vom {d}, nichts zu melden: {r}", "➖ Report del {d}, città lasciate in bianco: {r}": "➖ Bericht vom {d}, leer gelassene Städte: {r}", "⚠️ Report del {d}, nuovi nati senza città, non importati: {r}": "⚠️ Bericht vom {d}, Neugeborene ohne Stadt, nicht importiert: {r}", "⚠️ Report del {d}, righe non capite e non importate: {r}": "⚠️ Bericht vom {d}, nicht verstandene und nicht importierte Zeilen: {r}", "🔒 Spoiler vuoti: {n}. Erano chiusi quando il testo è stato copiato, quindi il contenuto manca. Messaggi del: {r}. Aprili e ricopia, oppure carica il file salvato dall'estensione del forum.": "🔒 Leere Spoiler: {n}. Sie waren beim Kopieren geschlossen, ihr Inhalt fehlt. Beiträge vom: {r}. Öffne sie und kopiere erneut, oder lade die von der Forum-Erweiterung gespeicherte Datei.", "🔒 Spoiler vuoti anche sul forum: {n}. Messaggi del: {r}.": "🔒 Auch im Forum leere Spoiler: {n}. Beiträge vom: {r}.", "❓ Spoiler senza un resoconto riconosciuto: {n}. {r}": "❓ Spoiler ohne erkannten Bericht: {n}. {r}", "📂 Carica un file": "📂 Datei laden", "Si leggono anche i resoconti dentro gli spoiler. Nel testo copiato dalla pagina uno spoiler chiuso è vuoto: aprilo prima di copiare, oppure carica qui il file .json salvato dall'estensione del forum, che legge anche gli spoiler chiusi.": "Auch Berichte in Spoilern werden gelesen. Im kopierten Text ist ein geschlossener Spoiler leer: Öffne ihn vor dem Kopieren, oder lade hier die .json-Datei der Forum-Erweiterung, die auch geschlossene Spoiler liest.", "Questo file non contiene messaggi del forum.": "Diese Datei enthält keine Forumsbeiträge."}}).forEach(([l, v]) => { if (TRADUZIONI[l]) TRADUZIONI[l] = Object.assign(v, TRADUZIONI[l]); });
 Object.entries({"en": {"🔐 Per importare serve l'accesso: entra con Discord nella scheda che si apre, poi torna qui. L'importazione parte da sola: quello che è stato letto non si perde.": "🔐 You need to log in to import: log in with Discord in the tab that opens, then come back here. The import starts by itself: nothing that was read is lost.", "🔐 Accedi con Discord": "🔐 Log in with Discord"}, "es": {"🔐 Per importare serve l'accesso: entra con Discord nella scheda che si apre, poi torna qui. L'importazione parte da sola: quello che è stato letto non si perde.": "🔐 Para importar hay que acceder: entra con Discord en la pestaña que se abre, luego vuelve aquí. La importación empieza sola: lo que se ha leído no se pierde.", "🔐 Accedi con Discord": "🔐 Acceder con Discord"}, "fr": {"🔐 Per importare serve l'accesso: entra con Discord nella scheda che si apre, poi torna qui. L'importazione parte da sola: quello che è stato letto non si perde.": "🔐 Pour importer, il faut se connecter : connectez-vous avec Discord dans l'onglet qui s'ouvre, puis revenez ici. L'importation démarre toute seule : rien de ce qui a été lu n'est perdu.", "🔐 Accedi con Discord": "🔐 Se connecter avec Discord"}, "de": {"🔐 Per importare serve l'accesso: entra con Discord nella scheda che si apre, poi torna qui. L'importazione parte da sola: quello che è stato letto non si perde.": "🔐 Zum Importieren ist die Anmeldung nötig: Melde dich im neuen Tab mit Discord an, komm dann hierher zurück. Der Import startet von selbst: Nichts Gelesenes geht verloren.", "🔐 Accedi con Discord": "🔐 Mit Discord anmelden"}}).forEach(([l, x]) => Object.assign(TRADUZIONI[l], x));
 Object.entries({"en": {"⏳ Rapporto della milizia di {c} ricevuto: entrerà nel Registro dopo il controllo dell'amministratore.": "⏳ Militia report of {c} received: it will enter the Register after the administrator has checked it."}, "es": {"⏳ Rapporto della milizia di {c} ricevuto: entrerà nel Registro dopo il controllo dell'amministratore.": "⏳ Informe de la milicia de {c} recibido: entrará en el Registro después de que el administrador lo revise."}, "fr": {"⏳ Rapporto della milizia di {c} ricevuto: entrerà nel Registro dopo il controllo dell'amministratore.": "⏳ Rapport de la milice de {c} reçu : il entrera dans le Registre après vérification par l'administrateur."}, "de": {"⏳ Rapporto della milizia di {c} ricevuto: entrerà nel Registro dopo il controllo dell'amministratore.": "⏳ Milizbericht von {c} erhalten: Er kommt ins Register, sobald der Administrator ihn geprüft hat."}}).forEach(([l,x])=>Object.assign(TRADUZIONI[l],x));
+Object.entries({"en": {"Per importare entra prima con Discord: si apre un'altra scheda, poi torna qui.": "To import, first log in with Discord: another tab opens, then come back here."}, "es": {"Per importare entra prima con Discord: si apre un'altra scheda, poi torna qui.": "Para importar, primero entra con Discord: se abre otra pestaña, luego vuelve aquí."}, "fr": {"Per importare entra prima con Discord: si apre un'altra scheda, poi torna qui.": "Pour importer, connectez-vous d'abord avec Discord : un autre onglet s'ouvre, puis revenez ici."}, "de": {"Per importare entra prima con Discord: si apre un'altra scheda, poi torna qui.": "Melde dich zum Importieren zuerst mit Discord an: Ein neuer Tab öffnet sich, komm dann hierher zurück."}}).forEach(([l, x]) => Object.assign(TRADUZIONI[l], x));
 var lingua = 'it';
 const LOCALI = { it: 'it-IT', en: 'en-GB', es: 'es-ES', fr: 'fr-FR', de: 'de-DE' };
 
@@ -1651,28 +1657,35 @@ async function accessoPresente() {
   try { return !!(await db.auth.getSession()).data.session; } catch (e) { return false; }
 }
 
-// se non si è entrati si aspetta l'accesso fatto nell'altra scheda, poi si riprende con gli stessi resoconti
-let attesaAccesso = null, caselleInAttesa = [];
-async function riprendiDopoAccesso() {
-  if (!attesaAccesso || document.hidden || !(await accessoPresente()) || !attesaAccesso) return;
+// Senza accesso si vede solo il pulsante per entrare. L'accesso si fa in un'altra scheda: qui lo si aspetta, poi compare
+// la casella e riparte l'importazione rimasta in sospeso (per esempio quella del segnalibro), con gli stessi resoconti.
+let attesaAccesso = null, caselleInAttesa = null;
+function mostraAccesso(entrato) {
+  document.getElementById('accesso-import').classList.toggle('nascosto', entrato);
+  document.getElementById('strumenti-import').classList.toggle('nascosto', !entrato);
+  document.getElementById('nota-accesso').classList.toggle('nascosto', !!caselleInAttesa);   // lo dice già il messaggio sotto
+  if (entrato) { clearInterval(attesaAccesso); attesaAccesso = null; }
+  else if (!attesaAccesso) attesaAccesso = setInterval(controllaAccesso, 2000);
+}
+async function controllaAccesso() {
+  if (document.hidden) return;
+  const entrato = await accessoPresente();
+  mostraAccesso(entrato);
+  if (!entrato || !caselleInAttesa) return;
   const caselle = caselleInAttesa.filter(c => c.isConnected);
-  fermaAttesa();
+  caselleInAttesa = null;
   if (caselle.length) importaScelti(caselle);
 }
-function fermaAttesa() { clearInterval(attesaAccesso); attesaAccesso = null; caselleInAttesa = []; }
-document.addEventListener('visibilitychange', riprendiDopoAccesso);
 
 async function importaScelti(caselle = [...document.querySelectorAll('.scelta-import:checked')]) {
   const btn = document.getElementById('btn-importa');
   const entrato = await accessoPresente();
-  document.getElementById('accesso-import').classList.toggle('nascosto', entrato);
+  caselleInAttesa = entrato ? null : caselle;
+  mostraAccesso(entrato);
   if (!entrato) {
-    caselleInAttesa = caselle;
-    if (!attesaAccesso) attesaAccesso = setInterval(riprendiDopoAccesso, 2000);
     scrivi(document.getElementById('stato-import'), "🔐 Per importare serve l'accesso: entra con Discord nella scheda che si apre, poi torna qui. L'importazione parte da sola: quello che è stato letto non si perde.");
     return;
   }
-  fermaAttesa();
   btn.disabled = true;
   let ok = 0, gia = 0, err = 0;
   for (const cb of caselle) {
@@ -1775,9 +1788,8 @@ function svuotaImport() {
   document.getElementById('anteprima-import').innerHTML = '';
   scrivi(document.getElementById('stato-import'), '');
   document.getElementById('btn-importa').classList.add('nascosto');
-  document.getElementById('accesso-import').classList.add('nascosto');
   resocontiLetti = [];
-  fermaAttesa(); dimenticaForum();
+  caselleInAttesa = null; dimenticaForum();
   document.getElementById('testo-import').focus();
 }
 
@@ -1955,7 +1967,9 @@ try { applicaLingua(localStorage.getItem('registroPresenze.lingua') || 'it'); } 
 const PAGINA = document.body.classList.contains('pagina-pubblica') ? 'pubblica' : 'registro';
 
 if (PAGINA === 'pubblica') {
-  // pagina pubblica: niente login, solo generatore, importazioni e milizia
+  document.addEventListener('visibilitychange', controllaAccesso);
+  controllaAccesso();
+  // pagina pubblica: generatore e milizia senza accesso, importazioni solo a chi è entrato
   if (location.search === '?forum' && (window.opener || sessionStorage.getItem(FORUM_LETTO))) riceviDalForum();
 } else if (!db) {
   errore('Impossibile caricare il sistema di accesso. Controlla la connessione e ricarica la pagina.');
