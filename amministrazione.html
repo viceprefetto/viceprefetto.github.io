@@ -2357,13 +2357,20 @@ function leggiRapportiFrancesi(testo) {
   const SOLO_NOSTRE = [['nemici', /^PERSONNES SUR LA LISTE DES ENNEMIS/i], ['ritiro', /^EN RETRAITE SPIRITUELLE/i], ['nati', /^NOUVEAUX-NÉS/i], ['eserciti', /^Armées\s*:$/], ['gruppi', /^Groupes\s*:$/],
     ['annuario', /^ANNUAIRE DES PAYSANS/i], ['ritirati', /^EN RETRANCHEMENT/i], ['note', /^REMARQUE\(S\)$/]];
   const TUTTE = SOLO_NOSTRE.concat(SEZIONI);
+  // "Rapport du maréchal de Bourg de la nuit du 1 Janvier 1471 au 2 Janvier 1471": vale la seconda data, i nomi sono senza altro
+  const NOTTE = /^Rapport d[ue]s? mar[eé]ch\S+ d(?:e\s+|['’])(.+?)(?:\s+de la nuit du\s.*)?$/i;
+  const DI_NOTTE = [['arrivi', /^Entr[eé]es?\s*:?\s*(\(\d+\))?$/i], ['partenze', /^(Sorties?|D[eé]parts?)\s*:?\s*(\(\d+\))?$/i], ['eserciti', /^Armées présentes/i], ['gruppi', /^Groupes présents/i], ['eserciti', /^Groupes (et|&) arm[eé]es/i], ['', /^([eé]lections?$|Tentatives? de r[eé]volte|M[eé]moire (et|&) visions?)/i]].concat(SEZIONI);
   const nuova = (nome, data, nostra) => {
     c = { citta: nome, data, nostra, visioni: [], sindaco: '', avvisi: [], conti: [] };
     SEZIONI.concat(SOLO_NOSTRE).forEach(([k]) => { if (k) c[k] = []; });
     citta.push(c); sez = ''; conta = null;
   };
   let c = null, sez = '', conta = null, dataUnica = '';
+  // il nome della città sta sulla riga prima del suo titolo: non è l'ultimo della lista precedente
+  const nomiCitta = new Set();
+  righe.forEach((r, i) => { if (!TESTA.test(r)) return; let j = i - 1; while (j >= 0 && !righe[j]) j--; nomiCitta.add(j); });
   righe.forEach((r, i) => {
+    if (nomiCitta.has(i)) return;
     // una data sola in cima (titolo unico del rapporto) e poi solo i nomi delle città
     if (RAPPORTO_UNICO.test(r)) { dataUnica = dataDaFrancese(r.replace(/~\s*$/, '')); c = null; return; }
     if (dataUnica && /^M[EÉ]MOIRE ET VISION/i.test(r)) {
@@ -2374,16 +2381,24 @@ function leggiRapportiFrancesi(testo) {
       let j = i - 1; while (j >= 0 && !righe[j]) j--;
       nuova(j >= 0 ? righe[j] : '', dataDaFrancese(r), false); return;
     }
-    let v = r.match(/^Ville de (.+)$/i);
+    let v = r.match(NOTTE);
+    if (v) {   // la data può stare sulla riga sotto: "POUR LA NUIT DU 1 AU 2 JANVIER 1471"
+      const d = [r].concat(righe.slice(i + 1, i + 5)).map(x => x.match(/\bnuit du\s.*\bau\s+(\d{1,2}\S*\s+[a-zà-ÿ]+\s+\d{4})/i)).find(Boolean), senza = /^de la nuit/i.test(v[1]);
+      let j = i - 1; while (j >= 0 && (!righe[j] || /^citazione\s*:?$/i.test(righe[j]))) j--;
+      const n = cittaDiRiga(senza ? righe[j] || '' : v[1]);   // città dimenticata nel titolo: vale quella scritta sopra
+      if (d) { nuova(n && n.nota ? n.nome : senza ? '' : v[1].charAt(0).toUpperCase() + v[1].slice(1), dataDaFrancese(d[1]), false); c.notte = true; return; }
+    }
+    v = r.match(/^Ville de (.+)$/i);
     if (v && righe.slice(i + 1, i + 25).some(x => /^Rapport du \d{1,2}\/\d{1,2}\/\d{4}$/i.test(x))) { nuova(v[1], '', true); return; }
     if (c && c.nostra && (v = r.match(/^Rapport du (\d{1,2})\/(\d{1,2})\/(\d{4})$/i))) { c.data = +v[1] + ' ' + (MESI_RESOCONTO[+v[2] - 1] || '') + ' ' + v[3]; return; }
     if (!c || !r) return;
     if (c.nostra && /^_{17}$/.test(r)) { c = null; return; }
-    if (/^LÉGENDE\b|^\*\* NIVEAU|^Synthèse des suspects/i.test(r)) { c = null; return; }   // fine della città: poi c'è solo il riepilogo
+    if (/^LÉGENDE\b|^\*\* NIVEAU|^Synthèse\b|^\S.*:\s*\d+ chefs? maréch/i.test(r)) { c = null; return; }   // fine della città: poi c'è solo il riepilogo
     if (/vous avez (?:croisé|rencontré)\s/i.test(r)) { c.visioni.push(visioneInItaliano(r)); return; }
     let m = r.match(/^Maire\s*:\s*(\S+)/i);
     if (m) { c.sindaco = m[1]; return; }
-    const ra = conAccenti(r), s = (c.nostra ? TUTTE : SEZIONI).find(x => x[1].test(r) || (ra !== r && x[1].test(ra)));
+    const ra = conAccenti(r), s = (c.nostra ? TUTTE : c.notte ? DI_NOTTE : SEZIONI).find(x => x[1].test(r) || (ra !== r && x[1].test(ra)));
+    if (c.notte && sez === 'eserciti' && /^(Corps|Lance|Groupe)\s/i.test(r)) sez = 'gruppi';
     if (s) {
       sez = s[0]; conta = null;
       // il rapporto dichiara quante righe ci sono: serve a controllare di averle lette tutte
@@ -2393,9 +2408,9 @@ function leggiRapportiFrancesi(testo) {
     }
     if (c.nostra && /^Aucun(e)?\s/i.test(r)) return;
     let ok = false;
-    if (sez === 'lista') { if (/^\S+.*\d+\s*PR$/i.test(r) || (c.nostra && /^\S+$/.test(r))) { c.lista.push(r); ok = true; } }
+    if (sez === 'lista') { if (/^\S+.*\d+\s*PR$/i.test(r) || (/^[\p{Lu}\d._*-][\p{L}\d._*-]+$/u.test(r) && !/^(r\.?a\.?s\.?|manque|remarques?|visions?|aucune?|rien|non|n[ée]ant)$/i.test(r) && !(cittaDiRiga(r) || {}).nota) || ((!c.notte || (conta && conta.letti < conta.attesi)) && /^(?!(Pas|Rajouts?|Ajouts?|Corps|Groupe|Lance|Armée|Rapport|Liste|Pour|Merci)\s)[\p{Lu}\d._-][\p{L}\d._-]+\s+(de\s|du\s|d['’]|en\s|morte?$|,)/u.test(r))) { c.lista.push(r); ok = true; } }
     else if (sez === 'arrivi' || sez === 'partenze' || sez === 'presenze') {
-      m = c.nostra ? r.match(/^(\S+)(?:\s+-\s+(.+))?$/) : r.match(/^(\S+)\s*:\s*(.+?)(?:\s+-\s+\(([^()]*)\))?$/);
+      m = c.nostra || c.notte ? r.match(/^(\S+)(?:\s+-\s+(.+))?$/) : r.match(/^(\S+)\s*:\s*(.+?)(?:\s+-\s+\(([^()]*)\))?$/);
       if (m) { c[sez].push({ nome: m[1], casa: m[2] || '', nota: m[3] || '' }); ok = true; }
     }
     else if (sez === 'sorvegliati') { m = r.match(/^(\S+)\s*(.*)$/); c.sorvegliati.push({ nome: m[1], nota: m[2].replace(/^(☛|-)\s*/, '') }); ok = true; }
@@ -2882,7 +2897,7 @@ function* leggiUnoAllaVolta(messaggi) {
   const tot = { risultati: [], note: [], vuoti: [], ignoti: [], senza: [] }, scritti = new Map();   // scritti: resoconto → data del messaggio
   const uno = ({ quando, messaggio, autore, testo }) => {
     if (DENUNCIA.test(testo)) return;
-    const libero = /^~?\s*Rapport de (défenses?\s*(&|et)\s*douane|(douane|maréchaussée)\b.*\sdu\s)/im.test(testo) ? null : leggiLibero(testo.replace(/\[\/?spoiler(=[^\]]*)?\]|\[quote="?spoiler:?"?\]|\[\/quote\]/gi, '\n'), autore);
+    const libero = /^~?\s*Rapport (de (défenses?\s*(&|et)\s*douane|(douane|maréchaussée)\b.*\sdu\s)|d[ue]s? mar[eé]ch\S+ d[e'’])/im.test(testo) ? null : leggiLibero(testo.replace(/\[\/?spoiler(=[^\]]*)?\]|\[quote="?spoiler:?"?\]|\[\/quote\]/gi, '\n'), autore);
     if (libero) { scritti.set(libero, quando); tot.risultati.push(Object.assign(libero, { messaggio })); return; }
     // gli spoiler si riconoscono dal codice [spoiler] oppure, nel testo copiato dalla pagina, dalla riga "Spoiler:"
     const righe = testo.replace(/(^|\n)[ \t]*Spoiler\s*:?\s*(?=\[spoiler)/gi, '$1').replace(/\[spoiler(?:=[^\]]*)?\]|\[quote="?spoiler:?"?\]/gi, '\nSpoiler:\n').replace(/\[\/spoiler\]/gi, '\n\u0001\n').split(/\r?\n/);

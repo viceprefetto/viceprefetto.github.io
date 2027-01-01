@@ -167,6 +167,7 @@
     <button class="btn nascosto" id="btn-ferma" onclick="fermaImport = true">✋ Ferma l'importazione</button>
     <div class="stato" id="stato-import"></div>
     <button class="btn nascosto salva-letti" onclick="salvaLetti()">💾 Salva i messaggi letti</button>
+    <button class="btn nascosto" id="btn-rileggi" onclick="importaMessaggi(ultimaLettura)">🔁 Rileggi questi messaggi</button>
     <div id="anteprima-import"></div>
   </div>
 
@@ -316,7 +317,7 @@ Object.entries({"en": {"⚡ Copia le pagine del forum da solo": "⚡ Copy the fo
 Object.entries({"en": {"Leggo i messaggi… {a} di {n}": "Reading the posts… {a} of {n}", "✋ Ferma l'importazione": "✋ Stop the import", "Importazione… {a} di {n}": "Importing… {a} of {n}", "✋ Fermato: {a} importati, {n} ancora da importare. Per continuare premi Importa.": "✋ Stopped: {a} imported, {n} still to import. Press Import to continue.", "🔎 {n} resoconti letti, non ancora importati. Guarda il riepilogo, poi premi Importa.": "🔎 {n} reports read, not imported yet. Look at the summary, then press Import.", "🔎 {n} resoconti letti, non ancora importati. Entra con Discord, guarda il riepilogo, poi premi Importa.": "🔎 {n} reports read, not imported yet. Log in with Discord, look at the summary, then press Import.", "Riepilogo per città": "Summary by town", "{c}: {n} resoconti, dal {a} al {b}": "{c}: {n} reports, from {a} to {b}", "⚠️ Da controllare, lasciati senza spunta: {n}.": "⚠️ To check, left unticked: {n}.", "💾 Salva i messaggi non capiti ({n})": "💾 Save the messages not understood ({n})", "🔎 Avvistamenti letti, non ancora inviati: {n}. Guardali e premi Invia.": "🔎 Sightings read, not sent yet: {n}. Look at them and press Send.", "➖ {c}, {d}: nessun presente nel testo, non si importa.": "➖ {c}, {d}: nobody present in the text, not imported.", "⚠️ Nel messaggio c'era anche la lista di un'altra città: è stata letta solo la prima. Controlla prima di importare.": "⚠️ The message also had another town's list: only the first was read. Check before importing.", "⚠️ Questo nome non è nell'elenco delle città del gioco: controlla prima di importare.": "⚠️ This name is not in the game's list of towns: check before importing."}, "es": {"Leggo i messaggi… {a} di {n}": "Leyendo los mensajes… {a} de {n}", "✋ Ferma l'importazione": "✋ Detener la importación", "Importazione… {a} di {n}": "Importando… {a} de {n}", "✋ Fermato: {a} importati, {n} ancora da importare. Per continuare premi Importa.": "✋ Detenido: {a} importados, {n} por importar. Para seguir pulsa Importar.", "🔎 {n} resoconti letti, non ancora importati. Guarda il riepilogo, poi premi Importa.": "🔎 {n} informes leídos, aún no importados. Mira el resumen y pulsa Importar.", "🔎 {n} resoconti letti, non ancora importati. Entra con Discord, guarda il riepilogo, poi premi Importa.": "🔎 {n} informes leídos, aún no importados. Entra con Discord, mira el resumen y pulsa Importar.", "Riepilogo per città": "Resumen por ciudad", "{c}: {n} resoconti, dal {a} al {b}": "{c}: {n} informes, del {a} al {b}", "⚠️ Da controllare, lasciati senza spunta: {n}.": "⚠️ Por comprobar, sin marcar: {n}.", "💾 Salva i messaggi non capiti ({n})": "💾 Guardar los mensajes no entendidos ({n})", "🔎 Avvistamenti letti, non ancora inviati: {n}. Guardali e premi Invia.": "🔎 Avistamientos leídos, aún no enviados: {n}. Míralos y pulsa Enviar.", "➖ {c}, {d}: nessun presente nel testo, non si importa.": "➖ {c}, {d}: ningún presente en el texto, no se importa.", "⚠️ Nel messaggio c'era anche la lista di un'altra città: è stata letta solo la prima. Controlla prima di importare.": "⚠️ El mensaje tenía también la lista de otra ciudad: solo se leyó la primera. Comprueba antes de importar.", "⚠️ Questo nome non è nell'elenco delle città del gioco: controlla prima di importare.": "⚠️ Este nombre no está en la lista de ciudades del juego: comprueba antes de importar."}, "fr": {"Leggo i messaggi… {a} di {n}": "Lecture des messages… {a} sur {n}", "✋ Ferma l'importazione": "✋ Arrêter l'importation", "Importazione… {a} di {n}": "Importation… {a} sur {n}", "✋ Fermato: {a} importati, {n} ancora da importare. Per continuare premi Importa.": "✋ Arrêté : {a} importés, {n} encore à importer. Pour continuer, pressez Importer.", "🔎 {n} resoconti letti, non ancora importati. Guarda il riepilogo, poi premi Importa.": "🔎 {n} rapports lus, pas encore importés. Regardez le résumé, puis pressez Importer.", "🔎 {n} resoconti letti, non ancora importati. Entra con Discord, guarda il riepilogo, poi premi Importa.": "🔎 {n} rapports lus, pas encore importés. Connectez-vous avec Discord, regardez le résumé, puis pressez Importer.", "Riepilogo per città": "Résumé par ville", "{c}: {n} resoconti, dal {a} al {b}": "{c} : {n} rapports, du {a} au {b}", "⚠️ Da controllare, lasciati senza spunta: {n}.": "⚠️ À vérifier, laissés décochés : {n}.", "💾 Salva i messaggi non capiti ({n})": "💾 Enregistrer les messages non compris ({n})", "🔎 Avvistamenti letti, non ancora inviati: {n}. Guardali e premi Invia.": "🔎 Rencontres lues, pas encore envoyées : {n}. Regardez-les et pressez Envoyer.", "➖ {c}, {d}: nessun presente nel testo, non si importa.": "➖ {c}, {d} : aucun présent dans le texte, non importé.", "⚠️ Nel messaggio c'era anche la lista di un'altra città: è stata letta solo la prima. Controlla prima di importare.": "⚠️ Le message contenait aussi la liste d'une autre ville : seule la première a été lue. Vérifiez avant d'importer.", "⚠️ Questo nome non è nell'elenco delle città del gioco: controlla prima di importare.": "⚠️ Ce nom n'est pas dans la liste des villes du jeu : vérifiez avant d'importer."}, "de": {"Leggo i messaggi… {a} di {n}": "Lese die Beiträge… {a} von {n}", "✋ Ferma l'importazione": "✋ Import anhalten", "Importazione… {a} di {n}": "Import… {a} von {n}", "✋ Fermato: {a} importati, {n} ancora da importare. Per continuare premi Importa.": "✋ Angehalten: {a} importiert, {n} noch offen. Zum Fortsetzen Importieren drücken.", "🔎 {n} resoconti letti, non ancora importati. Guarda il riepilogo, poi premi Importa.": "🔎 {n} Berichte gelesen, noch nicht importiert. Sieh dir die Übersicht an und drücke Importieren.", "🔎 {n} resoconti letti, non ancora importati. Entra con Discord, guarda il riepilogo, poi premi Importa.": "🔎 {n} Berichte gelesen, noch nicht importiert. Melde dich mit Discord an, sieh dir die Übersicht an und drücke Importieren.", "Riepilogo per città": "Übersicht nach Stadt", "{c}: {n} resoconti, dal {a} al {b}": "{c}: {n} Berichte, vom {a} bis {b}", "⚠️ Da controllare, lasciati senza spunta: {n}.": "⚠️ Zu prüfen, nicht angehakt: {n}.", "💾 Salva i messaggi non capiti ({n})": "💾 Nicht verstandene Nachrichten speichern ({n})", "🔎 Avvistamenti letti, non ancora inviati: {n}. Guardali e premi Invia.": "🔎 Sichtungen gelesen, noch nicht gesendet: {n}. Sieh sie an und drücke Senden.", "➖ {c}, {d}: nessun presente nel testo, non si importa.": "➖ {c}, {d}: keine Anwesenden im Text, wird nicht importiert.", "⚠️ Nel messaggio c'era anche la lista di un'altra città: è stata letta solo la prima. Controlla prima di importare.": "⚠️ In der Nachricht stand auch die Liste einer anderen Stadt: Nur die erste wurde gelesen. Vor dem Import prüfen.", "⚠️ Questo nome non è nell'elenco delle città del gioco: controlla prima di importare.": "⚠️ Dieser Name steht nicht in der Städteliste des Spiels: Vor dem Import prüfen."}}).forEach(([l, x]) => Object.assign(TRADUZIONI[l], x));
 Object.entries({"en": {"⚠️ Ci sono due sindaci diversi: forse sono due città insieme. Controlla prima di importare.": "⚠️ There are two different mayors: maybe two towns together. Check before importing.", "⚠️ Quasi nessun residente risulta presente: la lista è incompleta o di un'altra città. Controlla prima di importare.": "⚠️ Almost no resident is present: the list is incomplete or from another town. Check before importing."}, "es": {"⚠️ Ci sono due sindaci diversi: forse sono due città insieme. Controlla prima di importare.": "⚠️ Hay dos alcaldes distintos: quizá son dos ciudades juntas. Comprueba antes de importar.", "⚠️ Quasi nessun residente risulta presente: la lista è incompleta o di un'altra città. Controlla prima di importare.": "⚠️ Casi ningún residente está presente: la lista está incompleta o es de otra ciudad. Comprueba antes de importar."}, "fr": {"⚠️ Ci sono due sindaci diversi: forse sono due città insieme. Controlla prima di importare.": "⚠️ Il y a deux maires différents : peut-être deux villes ensemble. Vérifiez avant d'importer.", "⚠️ Quasi nessun residente risulta presente: la lista è incompleta o di un'altra città. Controlla prima di importare.": "⚠️ Presque aucun résident n'est présent : la liste est incomplète ou d'une autre ville. Vérifiez avant d'importer."}, "de": {"⚠️ Ci sono due sindaci diversi: forse sono due città insieme. Controlla prima di importare.": "⚠️ Es gibt zwei verschiedene Bürgermeister: vielleicht zwei Städte zusammen. Vor dem Import prüfen.", "⚠️ Quasi nessun residente risulta presente: la lista è incompleta o di un'altra città. Controlla prima di importare.": "⚠️ Fast kein Einwohner ist anwesend: Die Liste ist unvollständig oder aus einer anderen Stadt. Vor dem Import prüfen."}}).forEach(([l, x]) => Object.assign(TRADUZIONI[l], x));
 Object.entries({"en": {"⚠️ La data è lontana da quella del messaggio: controllala prima di importare.": "⚠️ The date is far from the message's date: check it before importing."}, "es": {"⚠️ La data è lontana da quella del messaggio: controllala prima di importare.": "⚠️ La fecha está lejos de la del mensaje: compruébala antes de importar."}, "fr": {"⚠️ La data è lontana da quella del messaggio: controllala prima di importare.": "⚠️ La date est loin de celle du message : vérifiez-la avant d'importer."}, "de": {"⚠️ La data è lontana da quella del messaggio: controllala prima di importare.": "⚠️ Das Datum liegt weit vom Datum der Nachricht entfernt: Vor dem Import prüfen."}}).forEach(([l, x]) => Object.assign(TRADUZIONI[l], x));
-Object.entries({"en": {"💾 Salva i messaggi letti": "💾 Save the messages read", "💾 Salva i messaggi letti ({n})": "💾 Save the messages read ({n})", "🔎 La città non è scritta: è ricavata dai suoi difensori. Controllala.": "🔎 The town is not written: it is inferred from its defenders. Check it."}, "es": {"💾 Salva i messaggi letti": "💾 Guardar los mensajes leídos", "💾 Salva i messaggi letti ({n})": "💾 Guardar los mensajes leídos ({n})", "🔎 La città non è scritta: è ricavata dai suoi difensori. Controllala.": "🔎 La ciudad no está escrita: se deduce de sus defensores. Compruébala."}, "fr": {"💾 Salva i messaggi letti": "💾 Enregistrer les messages lus", "💾 Salva i messaggi letti ({n})": "💾 Enregistrer les messages lus ({n})", "🔎 La città non è scritta: è ricavata dai suoi difensori. Controllala.": "🔎 La ville n'est pas écrite : elle est déduite de ses défenseurs. Vérifiez-la."}, "de": {"💾 Salva i messaggi letti": "💾 Gelesene Nachrichten speichern", "💾 Salva i messaggi letti ({n})": "💾 Gelesene Nachrichten speichern ({n})", "🔎 La città non è scritta: è ricavata dai suoi difensori. Controllala.": "🔎 Die Stadt steht nicht da: Sie ist aus ihren Verteidigern abgeleitet. Bitte prüfen."}}).forEach(([l, x]) => Object.assign(TRADUZIONI[l], x));
+Object.entries({"en": {"🔁 Rileggi questi messaggi": "🔁 Read these posts again", "💾 Salva i messaggi letti": "💾 Save the messages read", "💾 Salva i messaggi letti ({n})": "💾 Save the messages read ({n})", "🔎 La città non è scritta: è ricavata dai suoi difensori. Controllala.": "🔎 The town is not written: it is inferred from its defenders. Check it."}, "es": {"🔁 Rileggi questi messaggi": "🔁 Releer estos mensajes", "💾 Salva i messaggi letti": "💾 Guardar los mensajes leídos", "💾 Salva i messaggi letti ({n})": "💾 Guardar los mensajes leídos ({n})", "🔎 La città non è scritta: è ricavata dai suoi difensori. Controllala.": "🔎 La ciudad no está escrita: se deduce de sus defensores. Compruébala."}, "fr": {"🔁 Rileggi questi messaggi": "🔁 Relire ces messages", "💾 Salva i messaggi letti": "💾 Enregistrer les messages lus", "💾 Salva i messaggi letti ({n})": "💾 Enregistrer les messages lus ({n})", "🔎 La città non è scritta: è ricavata dai suoi difensori. Controllala.": "🔎 La ville n'est pas écrite : elle est déduite de ses défenseurs. Vérifiez-la."}, "de": {"🔁 Rileggi questi messaggi": "🔁 Diese Beiträge erneut lesen", "💾 Salva i messaggi letti": "💾 Gelesene Nachrichten speichern", "💾 Salva i messaggi letti ({n})": "💾 Gelesene Nachrichten speichern ({n})", "🔎 La città non è scritta: è ricavata dai suoi difensori. Controllala.": "🔎 Die Stadt steht nicht da: Sie ist aus ihren Verteidigern abgeleitet. Bitte prüfen."}}).forEach(([l, x]) => Object.assign(TRADUZIONI[l], x));
 Object.entries({
   en: "⚠️ The same list of people also appears under another town: one of the two is wrong. Check before importing.",
   es: "⚠️ La misma lista de presentes aparece también en otra ciudad: una de las dos está equivocada. Revisa antes de importar.",
@@ -1152,13 +1153,20 @@ function leggiRapportiFrancesi(testo) {
   const SOLO_NOSTRE = [['nemici', /^PERSONNES SUR LA LISTE DES ENNEMIS/i], ['ritiro', /^EN RETRAITE SPIRITUELLE/i], ['nati', /^NOUVEAUX-NÉS/i], ['eserciti', /^Armées\s*:$/], ['gruppi', /^Groupes\s*:$/],
     ['annuario', /^ANNUAIRE DES PAYSANS/i], ['ritirati', /^EN RETRANCHEMENT/i], ['note', /^REMARQUE\(S\)$/]];
   const TUTTE = SOLO_NOSTRE.concat(SEZIONI);
+  // "Rapport du maréchal de Bourg de la nuit du 1 Janvier 1471 au 2 Janvier 1471": vale la seconda data, i nomi sono senza altro
+  const NOTTE = /^Rapport d[ue]s? mar[eé]ch\S+ d(?:e\s+|['’])(.+?)(?:\s+de la nuit du\s.*)?$/i;
+  const DI_NOTTE = [['arrivi', /^Entr[eé]es?\s*:?\s*(\(\d+\))?$/i], ['partenze', /^(Sorties?|D[eé]parts?)\s*:?\s*(\(\d+\))?$/i], ['eserciti', /^Armées présentes/i], ['gruppi', /^Groupes présents/i], ['eserciti', /^Groupes (et|&) arm[eé]es/i], ['', /^([eé]lections?$|Tentatives? de r[eé]volte|M[eé]moire (et|&) visions?)/i]].concat(SEZIONI);
   const nuova = (nome, data, nostra) => {
     c = { citta: nome, data, nostra, visioni: [], sindaco: '', avvisi: [], conti: [] };
     SEZIONI.concat(SOLO_NOSTRE).forEach(([k]) => { if (k) c[k] = []; });
     citta.push(c); sez = ''; conta = null;
   };
   let c = null, sez = '', conta = null, dataUnica = '';
+  // il nome della città sta sulla riga prima del suo titolo: non è l'ultimo della lista precedente
+  const nomiCitta = new Set();
+  righe.forEach((r, i) => { if (!TESTA.test(r)) return; let j = i - 1; while (j >= 0 && !righe[j]) j--; nomiCitta.add(j); });
   righe.forEach((r, i) => {
+    if (nomiCitta.has(i)) return;
     // una data sola in cima (titolo unico del rapporto) e poi solo i nomi delle città
     if (RAPPORTO_UNICO.test(r)) { dataUnica = dataDaFrancese(r.replace(/~\s*$/, '')); c = null; return; }
     if (dataUnica && /^M[EÉ]MOIRE ET VISION/i.test(r)) {
@@ -1169,16 +1177,24 @@ function leggiRapportiFrancesi(testo) {
       let j = i - 1; while (j >= 0 && !righe[j]) j--;
       nuova(j >= 0 ? righe[j] : '', dataDaFrancese(r), false); return;
     }
-    let v = r.match(/^Ville de (.+)$/i);
+    let v = r.match(NOTTE);
+    if (v) {   // la data può stare sulla riga sotto: "POUR LA NUIT DU 1 AU 2 JANVIER 1471"
+      const d = [r].concat(righe.slice(i + 1, i + 5)).map(x => x.match(/\bnuit du\s.*\bau\s+(\d{1,2}\S*\s+[a-zà-ÿ]+\s+\d{4})/i)).find(Boolean), senza = /^de la nuit/i.test(v[1]);
+      let j = i - 1; while (j >= 0 && (!righe[j] || /^citazione\s*:?$/i.test(righe[j]))) j--;
+      const n = cittaDiRiga(senza ? righe[j] || '' : v[1]);   // città dimenticata nel titolo: vale quella scritta sopra
+      if (d) { nuova(n && n.nota ? n.nome : senza ? '' : v[1].charAt(0).toUpperCase() + v[1].slice(1), dataDaFrancese(d[1]), false); c.notte = true; return; }
+    }
+    v = r.match(/^Ville de (.+)$/i);
     if (v && righe.slice(i + 1, i + 25).some(x => /^Rapport du \d{1,2}\/\d{1,2}\/\d{4}$/i.test(x))) { nuova(v[1], '', true); return; }
     if (c && c.nostra && (v = r.match(/^Rapport du (\d{1,2})\/(\d{1,2})\/(\d{4})$/i))) { c.data = +v[1] + ' ' + (MESI_RESOCONTO[+v[2] - 1] || '') + ' ' + v[3]; return; }
     if (!c || !r) return;
     if (c.nostra && /^_{17}$/.test(r)) { c = null; return; }
-    if (/^LÉGENDE\b|^\*\* NIVEAU|^Synthèse des suspects/i.test(r)) { c = null; return; }   // fine della città: poi c'è solo il riepilogo
+    if (/^LÉGENDE\b|^\*\* NIVEAU|^Synthèse\b|^\S.*:\s*\d+ chefs? maréch/i.test(r)) { c = null; return; }   // fine della città: poi c'è solo il riepilogo
     if (/vous avez (?:croisé|rencontré)\s/i.test(r)) { c.visioni.push(visioneInItaliano(r)); return; }
     let m = r.match(/^Maire\s*:\s*(\S+)/i);
     if (m) { c.sindaco = m[1]; return; }
-    const ra = conAccenti(r), s = (c.nostra ? TUTTE : SEZIONI).find(x => x[1].test(r) || (ra !== r && x[1].test(ra)));
+    const ra = conAccenti(r), s = (c.nostra ? TUTTE : c.notte ? DI_NOTTE : SEZIONI).find(x => x[1].test(r) || (ra !== r && x[1].test(ra)));
+    if (c.notte && sez === 'eserciti' && /^(Corps|Lance|Groupe)\s/i.test(r)) sez = 'gruppi';
     if (s) {
       sez = s[0]; conta = null;
       // il rapporto dichiara quante righe ci sono: serve a controllare di averle lette tutte
@@ -1188,9 +1204,9 @@ function leggiRapportiFrancesi(testo) {
     }
     if (c.nostra && /^Aucun(e)?\s/i.test(r)) return;
     let ok = false;
-    if (sez === 'lista') { if (/^\S+.*\d+\s*PR$/i.test(r) || (c.nostra && /^\S+$/.test(r))) { c.lista.push(r); ok = true; } }
+    if (sez === 'lista') { if (/^\S+.*\d+\s*PR$/i.test(r) || (/^[\p{Lu}\d._*-][\p{L}\d._*-]+$/u.test(r) && !/^(r\.?a\.?s\.?|manque|remarques?|visions?|aucune?|rien|non|n[ée]ant)$/i.test(r) && !(cittaDiRiga(r) || {}).nota) || ((!c.notte || (conta && conta.letti < conta.attesi)) && /^(?!(Pas|Rajouts?|Ajouts?|Corps|Groupe|Lance|Armée|Rapport|Liste|Pour|Merci)\s)[\p{Lu}\d._-][\p{L}\d._-]+\s+(de\s|du\s|d['’]|en\s|morte?$|,)/u.test(r))) { c.lista.push(r); ok = true; } }
     else if (sez === 'arrivi' || sez === 'partenze' || sez === 'presenze') {
-      m = c.nostra ? r.match(/^(\S+)(?:\s+-\s+(.+))?$/) : r.match(/^(\S+)\s*:\s*(.+?)(?:\s+-\s+\(([^()]*)\))?$/);
+      m = c.nostra || c.notte ? r.match(/^(\S+)(?:\s+-\s+(.+))?$/) : r.match(/^(\S+)\s*:\s*(.+?)(?:\s+-\s+\(([^()]*)\))?$/);
       if (m) { c[sez].push({ nome: m[1], casa: m[2] || '', nota: m[3] || '' }); ok = true; }
     }
     else if (sez === 'sorvegliati') { m = r.match(/^(\S+)\s*(.*)$/); c.sorvegliati.push({ nome: m[1], nota: m[2].replace(/^(☛|-)\s*/, '') }); ok = true; }
@@ -1677,7 +1693,7 @@ function* leggiUnoAllaVolta(messaggi) {
   const tot = { risultati: [], note: [], vuoti: [], ignoti: [], senza: [] }, scritti = new Map();   // scritti: resoconto → data del messaggio
   const uno = ({ quando, messaggio, autore, testo }) => {
     if (DENUNCIA.test(testo)) return;
-    const libero = /^~?\s*Rapport de (défenses?\s*(&|et)\s*douane|(douane|maréchaussée)\b.*\sdu\s)/im.test(testo) ? null : leggiLibero(testo.replace(/\[\/?spoiler(=[^\]]*)?\]|\[quote="?spoiler:?"?\]|\[\/quote\]/gi, '\n'), autore);
+    const libero = /^~?\s*Rapport (de (défenses?\s*(&|et)\s*douane|(douane|maréchaussée)\b.*\sdu\s)|d[ue]s? mar[eé]ch\S+ d[e'’])/im.test(testo) ? null : leggiLibero(testo.replace(/\[\/?spoiler(=[^\]]*)?\]|\[quote="?spoiler:?"?\]|\[\/quote\]/gi, '\n'), autore);
     if (libero) { scritti.set(libero, quando); tot.risultati.push(Object.assign(libero, { messaggio })); return; }
     // gli spoiler si riconoscono dal codice [spoiler] oppure, nel testo copiato dalla pagina, dalla riga "Spoiler:"
     const righe = testo.replace(/(^|\n)[ \t]*Spoiler\s*:?\s*(?=\[spoiler)/gi, '$1').replace(/\[spoiler(?:=[^\]]*)?\]|\[quote="?spoiler:?"?\]/gi, '\nSpoiler:\n').replace(/\[\/spoiler\]/gi, '\n\u0001\n').split(/\r?\n/);
@@ -2105,6 +2121,7 @@ function archivioForum(modo, fai) {
   });
 }
 function mostraSalva() {
+  document.getElementById('btn-rileggi').classList.toggle('nascosto', !ultimaLettura);
   document.querySelectorAll('.salva-letti').forEach(b => { b.classList.toggle('nascosto', !ultimaLettura); if (ultimaLettura) scrivi(b, '💾 Salva i messaggi letti ({n})', { n: ultimaLettura.messaggi.length }); });
 }
 async function riprendiLettura() {
@@ -2122,54 +2139,55 @@ function salvaLetti() {
   }
   const a = el('a'); a.href = URL.createObjectURL(new Blob([testo], { type: 'application/json' })); a.download = 'messaggi-forum.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }
-function riceviDalForum() {
+async function importaMessaggi(d) {
   const forum = window.opener, stato = document.getElementById('stato-import'), box = document.getElementById('anteprima-import');
+  scrivi(stato, 'Importo i resoconti della pagina del forum…');
+  await caricaCittaNote();
+  const messaggi = d.messaggi.map(m => ({ quando: String(m.quando || ''), testo: senzaFirma(String(m.testo || '').split('\n')).join('\n') }));
+  const letti = await deduciMancanti(await leggiConCalma(messaggi, stato)), milizie = trovaMilizie(messaggi, letti.risultati);
+  // uno spoiler con i soli avvistamenti è stato riconosciuto: non va segnalato come ignoto
+  letti.ignoti = letti.ignoti.filter(x => !(/^(il giorno|avvistament|memori|oggi, per strada|rapporto (della )?milizia)/i.test(x.inizio) && milizie.some(v => v.quandoMessaggio === x.quando)));
+  mostraLetti(letti, true); mostraMilizieForum(milizie);
+  // quelli con città o data ricavate non partono da soli: prima si controllano
+  const rivedi = [...box.querySelectorAll('[data-rivedi] .scelta-import')], scelti = rivedi.filter(c => c.checked);
+  rivedi.forEach(c => { c.checked = false; });
+  // pochi e senza dubbi partono da soli; altrimenti prima si guardano
+  const tanti = resocontiLetti.length > TANTI, dubbi = resocontiLetti.filter(r => r.dubbio).length, aspetta = tanti || dubbi || letti.note.length || letti.ignoti.length;
+  if (!aspetta && resocontiLetti.length > rivedi.length) await importaScelti();
+  scelti.forEach(c => { c.checked = true; });
+  if (aspetta && resocontiLetti.length) {
+    const entrato = await accessoPresente(); mostraAccesso(entrato);
+    scrivi(stato, entrato ? '🔎 {n} resoconti letti, non ancora importati. Guarda il riepilogo, poi premi Importa.' : '🔎 {n} resoconti letti, non ancora importati. Entra con Discord, guarda il riepilogo, poi premi Importa.', { n: resocontiLetti.length });
+    const perCitta = new Map(); resocontiLetti.forEach(r => { const c = r.citta || '?'; if (!perCitta.has(c)) perCitta.set(c, []); perCitta.get(c).push(r); });
+    const riep = el('div', 'risultato'), d = el('div'); riep.appendChild(d);
+    d.appendChild(elT('div', 'nome', 'Riepilogo per città'));
+    [...perCitta].sort((a, b) => b[1].length - a[1].length).forEach(([c, l]) => {
+      const g = l.filter(r => r.quando).sort((a, b) => a.quando < b.quando ? -1 : 1);
+      d.appendChild(elT('div', 'meta', '{c}: {n} resoconti, dal {a} al {b}', { c, n: l.length, a: g.length ? g[0].data : '?', b: g.length ? g[g.length - 1].data : '?' }));
+    });
+    if (dubbi) d.appendChild(elT('div', 'meta', '⚠️ Da controllare, lasciati senza spunta: {n}.', { n: dubbi }));
+    box.prepend(riep);
+  }
+  if (rivedi.length) box.prepend(elT('div', 'meta', '🔎 Resoconti con città o data ricavate, non ancora importati: {n}. Controllali qui sotto e premi Importa.', { n: rivedi.length }));
+  if (d.perse) box.prepend(elT('div', 'meta', '⚠️ Pagine del forum non lette: {n}. Premi di nuovo il segnalibro per riprovare.', { n: +d.perse }));
+  if (d.pagine > 1 && forum) {
+    const b = elT('button', 'btn', '📚 Importa tutta la discussione ({n} pagine)', { n: +d.pagine });
+    b.onclick = () => { b.disabled = true; stato.closest('.sezione').scrollIntoView(); forum.postMessage('RK-TUTTE', '*'); };   // non contiene dati
+    box.prepend(b);
+  }
+  if (milizie.length) {
+    if (!letti.risultati.length) scrivi(stato, 'In questa pagina non ci sono resoconti di città da importare.');
+    const s = elT('button', 'btn verde', '👁 Avvistamenti della milizia trovati: {n}. Guardali nel loro riquadro', { n: milizie.length });
+    s.onclick = () => document.getElementById('milizia-forum').closest('.sezione').scrollIntoView();
+    box.prepend(s);
+    if (aspetta || milizie.length > TANTI) scrivi(document.getElementById('stato-milizia-forum'), '🔎 Avvistamenti letti, non ancora inviati: {n}. Guardali e premi Invia.', { n: milizie.length });
+    else await inviaMilizieForum(milizie.filter(v => v.sicura));
+  }
+}
+function riceviDalForum() {
+  const forum = window.opener, stato = document.getElementById('stato-import');
   scrivi(stato, 'Aspetto la pagina del forum…');
   stato.closest('.sezione').scrollIntoView();
-  const importa = async d => {
-    scrivi(stato, 'Importo i resoconti della pagina del forum…');
-    await caricaCittaNote();
-    const messaggi = d.messaggi.map(m => ({ quando: String(m.quando || ''), testo: senzaFirma(String(m.testo || '').split('\n')).join('\n') }));
-    const letti = await deduciMancanti(await leggiConCalma(messaggi, stato)), milizie = trovaMilizie(messaggi, letti.risultati);
-    // uno spoiler con i soli avvistamenti è stato riconosciuto: non va segnalato come ignoto
-    letti.ignoti = letti.ignoti.filter(x => !(/^(il giorno|avvistament|memori|oggi, per strada|rapporto (della )?milizia)/i.test(x.inizio) && milizie.some(v => v.quandoMessaggio === x.quando)));
-    mostraLetti(letti, true); mostraMilizieForum(milizie);
-    // quelli con città o data ricavate non partono da soli: prima si controllano
-    const rivedi = [...box.querySelectorAll('[data-rivedi] .scelta-import')], scelti = rivedi.filter(c => c.checked);
-    rivedi.forEach(c => { c.checked = false; });
-    // pochi e senza dubbi partono da soli; altrimenti prima si guardano
-    const tanti = resocontiLetti.length > TANTI, dubbi = resocontiLetti.filter(r => r.dubbio).length, aspetta = tanti || dubbi || letti.note.length || letti.ignoti.length;
-    if (!aspetta && resocontiLetti.length > rivedi.length) await importaScelti();
-    scelti.forEach(c => { c.checked = true; });
-    if (aspetta && resocontiLetti.length) {
-      const entrato = await accessoPresente(); mostraAccesso(entrato);
-      scrivi(stato, entrato ? '🔎 {n} resoconti letti, non ancora importati. Guarda il riepilogo, poi premi Importa.' : '🔎 {n} resoconti letti, non ancora importati. Entra con Discord, guarda il riepilogo, poi premi Importa.', { n: resocontiLetti.length });
-      const perCitta = new Map(); resocontiLetti.forEach(r => { const c = r.citta || '?'; if (!perCitta.has(c)) perCitta.set(c, []); perCitta.get(c).push(r); });
-      const riep = el('div', 'risultato'), d = el('div'); riep.appendChild(d);
-      d.appendChild(elT('div', 'nome', 'Riepilogo per città'));
-      [...perCitta].sort((a, b) => b[1].length - a[1].length).forEach(([c, l]) => {
-        const g = l.filter(r => r.quando).sort((a, b) => a.quando < b.quando ? -1 : 1);
-        d.appendChild(elT('div', 'meta', '{c}: {n} resoconti, dal {a} al {b}', { c, n: l.length, a: g.length ? g[0].data : '?', b: g.length ? g[g.length - 1].data : '?' }));
-      });
-      if (dubbi) d.appendChild(elT('div', 'meta', '⚠️ Da controllare, lasciati senza spunta: {n}.', { n: dubbi }));
-      box.prepend(riep);
-    }
-    if (rivedi.length) box.prepend(elT('div', 'meta', '🔎 Resoconti con città o data ricavate, non ancora importati: {n}. Controllali qui sotto e premi Importa.', { n: rivedi.length }));
-    if (d.perse) box.prepend(elT('div', 'meta', '⚠️ Pagine del forum non lette: {n}. Premi di nuovo il segnalibro per riprovare.', { n: +d.perse }));
-    if (d.pagine > 1 && forum) {
-      const b = elT('button', 'btn', '📚 Importa tutta la discussione ({n} pagine)', { n: +d.pagine });
-      b.onclick = () => { b.disabled = true; stato.closest('.sezione').scrollIntoView(); forum.postMessage('RK-TUTTE', '*'); };   // non contiene dati
-      box.prepend(b);
-    }
-    if (milizie.length) {
-      if (!letti.risultati.length) scrivi(stato, 'In questa pagina non ci sono resoconti di città da importare.');
-      const s = elT('button', 'btn verde', '👁 Avvistamenti della milizia trovati: {n}. Guardali nel loro riquadro', { n: milizie.length });
-      s.onclick = () => document.getElementById('milizia-forum').closest('.sezione').scrollIntoView();
-      box.prepend(s);
-      if (aspetta || milizie.length > TANTI) scrivi(document.getElementById('stato-milizia-forum'), '🔎 Avvistamenti letti, non ancora inviati: {n}. Guardali e premi Invia.', { n: milizie.length });
-      else await inviaMilizieForum(milizie.filter(v => v.sicura));
-    }
-  };
   window.addEventListener('message', e => {
     if (!forum || e.source !== forum || !/^https:\/\/forum2?\.renaissancekingdoms\.com$/.test(e.origin) || !e.data || e.data.tipo !== 'RK-FORUM') return;
     const d = e.data;
@@ -2177,12 +2195,12 @@ function riceviDalForum() {
     ultimaLettura = { messaggi: d.messaggi, pagine: d.pagine, perse: d.perse, letta: Date.now() }; mostraSalva();
     archivioForum('readwrite', s => s.put(ultimaLettura, 'ultima'));
     try { sessionStorage.setItem(FORUM_LETTO, JSON.stringify({ messaggi: d.messaggi, pagine: d.pagine, perse: d.perse })); } catch (x) { try { sessionStorage.setItem(FORUM_LETTO, '"archivio"'); } catch (y) {} }
-    importa(d);
+    importaMessaggi(d);
   });
   let salvato = null;
   try { salvato = JSON.parse(sessionStorage.getItem(FORUM_LETTO)); } catch (x) {}
-  if (salvato && Array.isArray(salvato.messaggi)) importa(salvato);
-  else if (salvato === 'archivio') riprendiLettura().then(l => { if (l) importa(l); else if (forum) forum.postMessage('RK-PRONTO', '*'); });
+  if (salvato && Array.isArray(salvato.messaggi)) importaMessaggi(salvato);
+  else if (salvato === 'archivio') riprendiLettura().then(l => { if (l) importaMessaggi(l); else if (forum) forum.postMessage('RK-PRONTO', '*'); });
   else forum.postMessage('RK-PRONTO', '*');   // non contiene dati
 }
 
