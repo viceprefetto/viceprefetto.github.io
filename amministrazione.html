@@ -2532,6 +2532,7 @@ function leggiTedesco(testo, quando) {
       if (sez === 'lista') {
         const pr = r.match(/^(.*?)\s*,?\s*(\d+)\s*PR$/i), x = (pr ? pr[1] : r).replace(/[\s,]+$/, '');
         if (!pr && !/^[\p{L}\d._-]+(\s+,.*)?$/u.test(x)) return;
+        if (!pr && (cittaNote.has(chiaveNome(x)) || /^(Arbeiten|Landkarte|Beitreten|Mo|Di|Mi|Do|Fr|Sa|So)$/i.test(x)) && c.lista.some(y => /\dPR$/.test(y))) return;   // sotto una lista con i PR: il titolo "Konstanz" degli arrivi, voci di menu, giorni
         if (x) c.lista.push(x.replace(/^(\S+?)\s*,\s*|^(\S+)\s+/, (a, b, d) => (b || d) + ', ') + (pr ? ' ' + pr[2] + 'PR' : ''));
       } else if (sez === 'nobilta') { if (/^\S+ ?,\s/.test(r)) c.nobilta.push(r.replace(/\s+,/, ',').replace(/,$/, '')); }
       else if (sez === 'eserciti') {
