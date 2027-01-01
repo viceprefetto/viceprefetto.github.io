@@ -2102,7 +2102,8 @@ function dataRealeDa(dataGioco) {
   return new Date(Date.UTC(+m[3] + 552, mese, +m[1], 11)).toISOString();
 }
 function nomeCittadino(riga) {
-  let p = riga.replace(/\s*\d+\s*[Pp][Rr].*$/, '').trim();
+  // "Tizio --> in ritiro": dopo la freccia c'è una nota
+  let p = riga.replace(/\s*-+>.*$/, '').replace(/\s*\d+\s*[Pp][Rr].*$/, '').trim();
   if (!p) return null;
   const vi = p.indexOf(',');
   if (vi > 0) {
@@ -2155,7 +2156,9 @@ function leggiResoconti(testo) {
   inizi.sort((a, b) => a - b);
   return inizi.map((i, k) => {
     let j = i - 1; while (j >= 0 && !righe[j]) j--;
-    const citta = intest[i] ? intest[i].citta : (j >= 0 ? righe[j].replace(/\s+/g, ' ').replace(/^(città|municipio|comune)\s+di\s+/i, '') : '');
+    let citta = intest[i] ? intest[i].citta : (j >= 0 ? righe[j].replace(/\s+/g, ' ').replace(/^(città|municipio|comune)\s+di\s+/i, '') : '');
+    // "SIENA" e "Siena" sono la stessa città
+    if (citta.length > 2 && citta === citta.toUpperCase()) citta = citta.toLowerCase().replace(/(^|[\s'’-])([a-zà-ù])/g, (a, b, c) => b + c.toUpperCase());
     let fine = righe.length;
     if (k + 1 < inizi.length) { fine = inizi[k + 1] - 1; while (fine > i && !righe[fine]) fine--; }
     const data = intest[i] ? intest[i].data : righe[i].replace(/^Resoconto del giorno\s+/i, '').trim();
@@ -2169,9 +2172,9 @@ function leggiResoconti(testo) {
       if (altra) { attuale = altra[0]; aMano = true; (sez[attuale] = sez[attuale] || []).push(r); return; }
       if (titolo) aMano = false;
       if (titolo) { attuale = titolo; sez[titolo] = sez[titolo] || []; if (titolo === 'zona' || titolo === 'trasf') sez[titolo].push(r); return; }
-      if (!r || r === '-' || r === '//') return;
+      if (!r || r === '-' || r === '//' || /^citazione\s*:?$/i.test(r)) return;
       if (attuale === 'censimento') r = conTab[i + 1 + q];
-      if (/^(info|nobilta|lista|arrivi|partenze|furtivo|nati|censimento)$/.test(attuale)) r = senzaDoppio(r);
+      if (/^(info|nobilta|lista|arrivi|partenze|furtivo|nati|censimento)$/.test(attuale)) r = senzaDoppio(r.replace(/^\*+(?=\S)/, '').replace(/^([^\s*]+)\*+(?=[\s,]|$)/, '$1'));   // gli asterischi attorno al nome sono grassetto scritto a mano
       if (attuale) sez[attuale].push(r); else intro.push(r);
     });
     // la lista può essere divisa in gruppi: i titoletti non sono cittadini
@@ -2246,7 +2249,7 @@ function leggiReportDucali(testo) {
   const fineRep = righe.findIndex(r => /^RIEPILOGO\b/i.test(r));
   const titoloCitta = x => x.replace(/\s+Capitale$/i, '').trim().toLowerCase().replace(/(^|[\s'’-])([a-zà-ù])/g, (a, b, c) => b + c.toUpperCase());
   const SEZ = { nati: /^NUOVI NATI\b/i, arrivi: /^ARRIVI\b/i, partenze: /^PARTENZE\b/i, briganti: /^BRIGANTI\b/i };
-  const vuota = r => !r || r === '//' || /^[-_=]{5,}$/.test(r) || /^non pervenut/i.test(r);
+  const vuota = r => !r || r === '//' || /^(no|nessun[oai]*)$/i.test(r) || /^[-_=]{5,}$/.test(r) || /^non pervenut/i.test(r);
   // riepilogo finale: stranieri (nome - origine (città)) e da monitorare (nome (città))
   const extra = {};
   if (fineRep >= 0) {
@@ -2326,17 +2329,20 @@ function leggiReportDucali(testo) {
 const MESI_FRANCESI = ['janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout', 'septembre', 'octobre', 'novembre', 'decembre'];
 function dataDaFrancese(t) {
   const m = String(t || '').match(/(\d{1,2})(?:er)?\s+([a-zà-ÿ]+)\s+(\d{3,4})\s*$/i);
-  const i = m ? MESI_FRANCESI.indexOf(m[2].normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()) : -1;
+  const mese = m ? m[2].normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase() : '';
+  let i = MESI_FRANCESI.indexOf(mese);
+  if (i < 0) i = MESI_FRANCESI.findIndex(x => x.length > 5 && x.length === mese.length && [...x].filter((l, k) => l !== mese[k]).length === 1);   // una lettera sbagliata: "Szptembre"
   return i < 0 ? '' : m[1] + ' ' + MESI_RESOCONTO[i] + ' ' + m[3];
 }
 // "vous avez croisé un groupe composé de A , de B et de C, l'armée « X » dirigée par D" → frase italiana del gioco
 function visioneInItaliano(r) {
   const nomi = [];
-  let s = r.replace(/^.*?vous avez croisé\s+/i, '').replace(/«\s*(.+?)\s*»/g, (m, n) => { nomi.push(n); return '\u0000' + (nomi.length - 1) + '\u0000'; });
+  let s = r.replace(/^.*?vous avez (?:croisé|rencontré)\s+/i, '').replace(/«\s*(.+?)\s*»/g, (m, n) => { nomi.push(n); return '\u0000' + (nomi.length - 1) + '\u0000'; });
   s = s.replace(/un groupe composé d(?:e\s+|['’])/gi, 'un gruppo composto da ').replace(/\s*,\s*d(?:e\s+|['’])(?=\S)/g, ' e ').replace(/\s+et\s+d(?:e\s+|['’])(?=\S)/g, ' e ')
     .replace(/l['’]armée\s/gi, "l'esercito ").replace(/\s(?:dirigée|commandée) par\s/gi, ' comandato da ').replace(/\s+et\s+/g, ' e ');
   return 'Oggi, per strada, avete incontrato ' + s.replace(/\u0000(\d+)\u0000/g, (m, n) => "''" + nomi[+n] + "''");
 }
+const RAPPORTO_UNICO = /^~?\s*Rapport de défenses?\s*(&|et)\s*douane\b.*\sdu\s+\d/i;
 function leggiRapportiFrancesi(testo) {
   testo = senzaEntita(testo);
   const righe = (/\[(char|b|color|size|center|rp|quote)\b/i.test(testo) ? bbInTesto(testo) : testo).split(/\r?\n/).map(r => r.replace(/\u00a0/g, ' ').trim()), conTab = righe.slice();
@@ -2350,13 +2356,20 @@ function leggiRapportiFrancesi(testo) {
   // sezioni che ha solo il modello del generatore
   const SOLO_NOSTRE = [['nemici', /^PERSONNES SUR LA LISTE DES ENNEMIS/i], ['ritiro', /^EN RETRAITE SPIRITUELLE/i], ['nati', /^NOUVEAUX-NÉS/i], ['eserciti', /^Armées\s*:$/], ['gruppi', /^Groupes\s*:$/],
     ['annuario', /^ANNUAIRE DES PAYSANS/i], ['ritirati', /^EN RETRANCHEMENT/i], ['note', /^REMARQUE\(S\)$/]];
+  const TUTTE = SOLO_NOSTRE.concat(SEZIONI);
   const nuova = (nome, data, nostra) => {
     c = { citta: nome, data, nostra, visioni: [], sindaco: '', avvisi: [], conti: [] };
     SEZIONI.concat(SOLO_NOSTRE).forEach(([k]) => { if (k) c[k] = []; });
     citta.push(c); sez = ''; conta = null;
   };
-  let c = null, sez = '', conta = null;
+  let c = null, sez = '', conta = null, dataUnica = '';
   righe.forEach((r, i) => {
+    // una data sola in cima (titolo unico del rapporto) e poi solo i nomi delle città
+    if (RAPPORTO_UNICO.test(r)) { dataUnica = dataDaFrancese(r.replace(/~\s*$/, '')); c = null; return; }
+    if (dataUnica && /^M[EÉ]MOIRE ET VISION/i.test(r)) {
+      let j = i - 1; while (j >= 0 && (!righe[j] || /^citazione\s*:?$/i.test(righe[j]))) j--;
+      if (j >= 0 && !TESTA.test(righe[j]) && (cittaDiRiga(righe[j]) || {}).nota) { nuova(righe[j], dataUnica, false); return; }
+    }
     if (TESTA.test(r)) {
       let j = i - 1; while (j >= 0 && !righe[j]) j--;
       nuova(j >= 0 ? righe[j] : '', dataDaFrancese(r), false); return;
@@ -2367,10 +2380,10 @@ function leggiRapportiFrancesi(testo) {
     if (!c || !r) return;
     if (c.nostra && /^_{17}$/.test(r)) { c = null; return; }
     if (/^LÉGENDE\b|^\*\* NIVEAU|^Synthèse des suspects/i.test(r)) { c = null; return; }   // fine della città: poi c'è solo il riepilogo
-    if (/vous avez croisé\s/i.test(r)) { c.visioni.push(visioneInItaliano(r)); return; }
+    if (/vous avez (?:croisé|rencontré)\s/i.test(r)) { c.visioni.push(visioneInItaliano(r)); return; }
     let m = r.match(/^Maire\s*:\s*(\S+)/i);
     if (m) { c.sindaco = m[1]; return; }
-    const s = (c.nostra ? SOLO_NOSTRE.concat(SEZIONI) : SEZIONI).find(x => x[1].test(r) || x[1].test(conAccenti(r)));
+    const ra = conAccenti(r), s = (c.nostra ? TUTTE : SEZIONI).find(x => x[1].test(r) || (ra !== r && x[1].test(ra)));
     if (s) {
       sez = s[0]; conta = null;
       // il rapporto dichiara quante righe ci sono: serve a controllare di averle lette tutte
@@ -2395,6 +2408,7 @@ function leggiRapportiFrancesi(testo) {
       }
     }
     else if (sez === 'gruppi') {
+      r = r.replace(/^Marshal group of /i, 'Groupe de maréchaux de ');
       if (m = r.match(/^(Corps d['’]armes|Lance|Groupe de maréchaux|Groupe)\s+de\s+(.+)$/i))
         c.gruppi.push(({ c: 'Gruppo Armato', l: 'Reggimento', g: /maréch/i.test(m[1]) ? 'Gruppo di marescialli' : 'Gruppo' })[m[1][0].toLowerCase()] + ' di ' + m[2]);
       else if (/^Milice de la ville/i.test(r)) c.gruppi.push('Milizia della città');
@@ -2420,8 +2434,9 @@ function leggiRapportiFrancesi(testo) {
     c.sorvegliati.forEach(s => annota(s.nome, furtivi.has(k(s.nome)) ? 'presente con furtivo' : /\(brigand\)$/i.test(s.nota) ? 'segnalato come brigante' : 'sorvegliato'));
     const luogo = x => x.replace(/,\s*(.+)$/, ' ($1)');   // senza virgola: nella lista separa il nome dal resto
     const coda = n => (note.has(k(n)) ? ' · ' + note.get(k(n)).join(' · ') : '') + (casa.has(k(n)) ? ' — residente a ' + luogo(casa.get(k(n))) : '');
-    const lista = c.lista.map(r => r.replace(/\s+,/, ',') + coda(nomeDi(r)));
-    c.presenze.forEach(p => { if (!inLista.has(k(p.nome))) { inLista.add(k(p.nome)); lista.push(p.nome + coda(p.nome).replace(/^ · /, ' ')); } });
+    // il nome del gioco è sempre la prima parola: il titolo che segue si stacca con la virgola ("Tizio de Caio 255PR")
+    const lista = c.lista.map(r => r.replace(/^(\S+)\s+(?!,|\d+\s*PR\b)/, '$1, ').replace(/\s+,/, ',') + coda(nomeDi(r)));
+    c.presenze.forEach(p => { if (!inLista.has(k(p.nome))) { inLista.add(k(p.nome)); lista.push(p.nome + coda(p.nome).replace(/^ · /, ', ')); } });
     const mossa = p => p.nome + (p.casa ? ' — residente a ' + luogo(p.casa) : ' — residenza sconosciuta') + (notaDi(p) ? ' · ' + notaDi(p) : '');
     const righeIt = [c.citta, 'Resoconto del giorno ' + c.data,
       ...(c.sindaco ? ['Informazioni sul municipio:', 'Il sindaco è: ' + c.sindaco] : []),
@@ -2835,6 +2850,8 @@ function dividiMessaggi(testo) {
 // file dell'estensione del forum: { sezioni: [{ argomenti: [{ messaggi: [{ data, bbcode }] }] }] }
 function messaggiDaFile(testo) {
   let j; try { j = JSON.parse(testo); } catch (e) { return dividiMessaggi(testo); }
+  // il file di «Salva i messaggi letti»: [{ quando, testo }]
+  if (Array.isArray(j)) return j.filter(m => m && typeof m.testo === 'string').map(m => ({ quando: String(m.quando || ''), testo: senzaFirma(m.testo.split('\n')).join('\n') }));
   const via = /\[\/?(justify|hr|sub|sup|table|tr|td|code)(=[^\]]*)?\]/g;
   return (Array.isArray(j && j.sezioni) ? j.sezioni : []).flatMap(s => s.argomenti || []).flatMap(a => a.messaggi || [])
     .map(m => ({ quando: String(m.data || ''), testo: String(m.bbcode || '').replace(via, '') }));
@@ -2846,11 +2863,26 @@ function leggiPezzo(testo, note) {
 // → { risultati, note, vuoti: [quando], ignoti: [{ quando, inizio }] }
 // denunce e processi: contengono avvistamenti (li legge trovaMilizie), mai resoconti
 const DENUNCIA = /(^|\n)\s*(Segnalazione n\s*[°.]|Processo che vede oppost)[\s\S]*(Accus|Imputazione)/i;
-function leggiMessaggi(messaggi) {
+function leggiMessaggi(messaggi) { const g = leggiUnoAllaVolta(messaggi); let p; do p = g.next(); while (!p.done); return p.value; }
+// come leggiMessaggi, ma ogni tanto lascia respirare la pagina: con migliaia di messaggi il browser la darebbe per bloccata
+async function leggiConCalma(messaggi, stato) {
+  const g = leggiUnoAllaVolta(messaggi), pausa = new MessageChannel();
+  let p, da = performance.now(), n = 0;
+  while (!(p = g.next()).done) {
+    n = p.value;
+    if (performance.now() - da < 60) continue;
+    scrivi(stato, 'Leggo i messaggi… {a} di {n}', { a: n, n: messaggi.length });
+    await new Promise(ok => { pausa.port1.onmessage = ok; pausa.port2.postMessage(0); });   // setTimeout nelle schede in secondo piano va troppo piano
+    da = performance.now();
+  }
+  pausa.port1.close();
+  return p.value;
+}
+function* leggiUnoAllaVolta(messaggi) {
   const tot = { risultati: [], note: [], vuoti: [], ignoti: [], senza: [] }, scritti = new Map();   // scritti: resoconto → data del messaggio
-  messaggi.flatMap((m, messaggio) => dividiCitazioni(pulisciTitoli(m.testo, m.quando)).map(p => ({ quando: m.quando, messaggio, ...p }))).forEach(({ quando, messaggio, autore, testo }) => {
+  const uno = ({ quando, messaggio, autore, testo }) => {
     if (DENUNCIA.test(testo)) return;
-    const libero = leggiLibero(testo.replace(/\[\/?spoiler(=[^\]]*)?\]|\[quote="?spoiler:?"?\]|\[\/quote\]/gi, '\n'), autore);
+    const libero = /^~?\s*Rapport de (défenses?\s*(&|et)\s*douane|(douane|maréchaussée)\b.*\sdu\s)/im.test(testo) ? null : leggiLibero(testo.replace(/\[\/?spoiler(=[^\]]*)?\]|\[quote="?spoiler:?"?\]|\[\/quote\]/gi, '\n'), autore);
     if (libero) { scritti.set(libero, quando); tot.risultati.push(Object.assign(libero, { messaggio })); return; }
     // gli spoiler si riconoscono dal codice [spoiler] oppure, nel testo copiato dalla pagina, dalla riga "Spoiler:"
     const righe = testo.replace(/(^|\n)[ \t]*Spoiler\s*:?\s*(?=\[spoiler)/gi, '$1').replace(/\[spoiler(?:=[^\]]*)?\]|\[quote="?spoiler:?"?\]/gi, '\nSpoiler:\n').replace(/\[\/spoiler\]/gi, '\n\u0001\n').split(/\r?\n/);
@@ -2865,11 +2897,14 @@ function leggiMessaggi(messaggi) {
       else if (/^citazione\s*:?$/i.test(p)) righe[i] = '';
     });
     const accetta = (ris, note) => { ris.forEach(r => scritti.set(r, quando)); tot.risultati.push(...ris); tot.note.push(...note); };
+    // elenco o traslochi di un rapporto francese: fanno parte della città, anche quando lo spoiler non è stato chiuso e ne contiene altre
+    const francese = s => { let t = s.da - 1; while (t >= 0 && !righe[t].trim()) t--; return t >= 0 && /^(Liste des villageois|D[EÉ]M[EÉ]NAGEMENTS?)\b/i.test(bbInTesto(righe[t]).trim()); };
     const resto = [];
     spoiler.forEach(s => {
       const dentro = righe.slice(s.da, s.fine).join('\n');
       if (!bbInTesto(dentro).trim()) { if (!s.fatto) tot.vuoti.push(quando); return; }
       if (s.fatto) return;
+      if (francese(s)) { resto.push(s); return; }
       // nel testo copiato non si sa dove finisce: se sta dentro un resoconto già cominciato si legge con quello
       if (s.senzaFine && leggiPezzo(righe.slice(0, s.da).join('\n'), []).length) { resto.push(s); return; }
       const note = [], ris = leggiPezzo(dentro, note);
@@ -2887,13 +2922,19 @@ function leggiMessaggi(messaggi) {
       if (!dentro) return;
       if (ris.length || note.trovati) {   // parte di un resoconto: censimento, trasferimenti, oppure righe che cambiano la lettura
         if (/^(Numero di risultati|Nome\s+Mestiere|Trasferiment)/im.test(dentro)) return;
+        if (francese(s)) return;
         const senza = [];
         const altro = leggiPezzo(righe.filter((r, i) => i < s.da || i >= s.fine).join('\n'), senza);
         if (JSON.stringify([altro, senza]) !== JSON.stringify([ris, note])) return;
       }
       tot.ignoti.push({ quando, inizio: dentro.replace(/\s+/g, ' ').slice(0, 80) });
     });
-  });
+  };
+  for (let i = 0; i < messaggi.length; i++) {
+    const m = messaggi[i];
+    dividiCitazioni(pulisciTitoli(m.testo, m.quando)).forEach(p => uno({ quando: m.quando, messaggio: i, ...p }));
+    yield i + 1;
+  }
   tot.risultati = tot.risultati.map(r => {
     const giusta = r.crea && r.citta && r.data ? annoGiusto(r.data, scritti.get(r)) : r.data;
     if (giusta === r.data) return r;
@@ -2926,7 +2967,7 @@ function leggiMessaggi(messaggi) {
 let resocontiLetti = [];
 async function leggiIncollati() {
   await caricaCittaNote();
-  mostraLetti(await deduciMancanti(leggiMessaggi(dividiMessaggi(document.getElementById('testo-import').value))), false);
+  mostraLetti(await deduciMancanti(await leggiConCalma(dividiMessaggi(document.getElementById('testo-import').value), document.getElementById('stato-import'))), false);
 }
 async function leggiFileResoconti(campo) {
   const file = [...campo.files];
@@ -2934,7 +2975,7 @@ async function leggiFileResoconti(campo) {
   await caricaCittaNote();
   const messaggi = (await Promise.all(file.map(f => f.text()))).flatMap(messaggiDaFile);
   campo.value = '';
-  mostraLetti(await deduciMancanti(leggiMessaggi(messaggi)), true, !messaggi.some(m => m.testo.trim()));
+  mostraLetti(await deduciMancanti(await leggiConCalma(messaggi, document.getElementById('stato-import'))), true, !messaggi.some(m => m.testo.trim()));
 }
 function mostraLetti(letti, daFile, senzaMessaggi) {
   const box = document.getElementById('anteprima-import');
