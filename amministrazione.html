@@ -2754,7 +2754,8 @@ const NOMI_MAPPA = { mantova: 'mantua', ginevra: 'genf', novara: 'novaro', forno
 const PAROLE_TITOLO = /^(resoconto|rapporto|report|cronaca|bollettino|giornale|registro|censimento|situazione|quotidiano|giornaliero|ducale|comunale|municipale|cittadino|prefettizio|controllo|municipio|comune|città|citta'?|prefettura|viceprefettura|aggiornamento|aggiornato|di|del|della|dell|dei|delle|all|giorno|data|oggi|lì|li|addì|il|in|a|da|al|lunedì|martedì|mercoledì|giovedì|venerdì|sabato|domenica)$/i;
 // città scritta in una riga di intestazione: { nome, nota: è nell'elenco delle città del gioco } oppure null
 function cittaDiRiga(r) {
-  const nota = x => { const k = chiaveNome(x), v = cittaNote.get(k); return v ? v : NOMI_MAPPA[k] ? x : ''; };
+  const nota = x => { const k = chiaveNome(x), v = k === 'die' && !/é/i.test(x) ? '' : cittaNote.get(k);   // "Die" è un articolo tedesco
+    return v ? v : NOMI_MAPPA[k] ? x : ''; };
   let t = r.replace(DATA_IN_RIGA, ' ').replace(/[,;:·–—|()\[\]*"«»]|\s-|-\s/g, ' ').replace(/\b(d|dell|all|nell)['’`]\s*/gi, ' ').replace(/\s+/g, ' ').trim();
   if (nota(t)) return { nome: nota(t), nota: true };
   const parole = t.split(' ');
@@ -3109,6 +3110,17 @@ async function leggiFileResoconti(campo) {
   const titoli = new Set(messaggi.map(m => m.titolo).filter(Boolean));
   mostraLetti(await deduciMancanti(await leggiConCalma(messaggi, document.getElementById('stato-import')), titoli.size === 1 ? [...titoli][0] : ''), true, !messaggi.some(m => m.testo.trim()));
 }
+// Il tasto Importa dice sempre perché non si può premere: niente da importare, niente di spuntato, importazione in corso.
+let importando = false;
+function aggiornaTasto() {
+  const btn = document.getElementById('btn-importa'), caselle = [...document.querySelectorAll('.scelta-import')], n = caselle.filter(c => c.checked && !c.disabled).length, liberi = caselle.filter(c => !c.disabled).length, incompleti = caselle.filter(c => c.disabled && !c.dataset.fatto).length;
+  btn.disabled = importando || !n;
+  if (importando) scrivi(btn, '⏳ Importazione in corso…');
+  else if (n) scrivi(btn, '📥 Importa i resoconti selezionati ({n})', { n });
+  else if (liberi) scrivi(btn, '☑️ Spunta i resoconti da importare');
+  else if (incompleti) scrivi(btn, '✏️ Scrivi la città o la data che manca');
+  else scrivi(btn, '✅ Già importati, non serve altro');
+}
 function mostraLetti(letti, daFile, senzaMessaggi) {
   const box = document.getElementById('anteprima-import');
   const stato = document.getElementById('stato-import');
@@ -3176,24 +3188,26 @@ function mostraLetti(letti, daFile, senzaMessaggi) {
     riga.appendChild(testo);
     box.appendChild(riga);
   });
+  box.onchange = box.oninput = box.onclick = aggiornaTasto;
+  aggiornaTasto();
 }
 
 async function importaScelti() {
-  const btn = document.getElementById('btn-importa');
-  btn.disabled = true;
+  if (importando) return;
+  const elenco = resocontiLetti, righe = [...document.querySelectorAll('.scelta-import:checked')].map(c => ({ cb: c, r: elenco[+c.dataset.i], esito: document.getElementById('esito-import-' + c.dataset.i) }));
+  importando = true; aggiornaTasto();
   let ok = 0, gia = 0, err = 0;
-  for (const cb of [...document.querySelectorAll('.scelta-import:checked')]) {
-    const r = resocontiLetti[+cb.dataset.i];
-    const esito = document.getElementById('esito-import-' + cb.dataset.i);
+  for (const { cb, r, esito } of righe) {
     scrivi(esito, 'Importazione…');
-    const { data, error } = await db.rpc(r.parziale ? 'importa_rapporto_parziale' : 'importa_rapporto', { p_citta: r.citta, p_data: r.data, p_quando: r.quando, p_voci: r.voci, p_bbcode: r.bbcode, ...(r.parziale ? { p_intero: r.intero || null } : {}) });
-    if (error) { err++; scrivi(esito, '⚠️ non importato: {e}', { e: error.message }); }
+    let data, error;
+    try { ({ data, error } = await db.rpc(r.parziale ? 'importa_rapporto_parziale' : 'importa_rapporto', { p_citta: r.citta, p_data: r.data, p_quando: r.quando, p_voci: r.voci, p_bbcode: r.bbcode, ...(r.parziale ? { p_intero: r.intero || null } : {}) })); } catch (e) { error = e; }
+    if (error) { err++; scrivi(esito, '⚠️ non importato: {e}', { e: error.message }); continue; }   // resta selezionato: si può riprovare
     else if (data === -1) { gia++; scrivi(esito, '⏭️ già presente nel registro'); }
     else { ok++; scrivi(esito, '✅ importato: {n} voci', { n: data }); }
-    cb.checked = false; cb.disabled = true;
+    cb.checked = false; cb.disabled = true; cb.dataset.fatto = '1';
   }
-  scrivi(document.getElementById('stato-import'), '{a} importati · {b} già presenti · {c} errori', { a: ok, b: gia, c: err });
-  btn.disabled = false;
+  importando = false; aggiornaTasto();
+  if (elenco === resocontiLetti) scrivi(document.getElementById('stato-import'), '{a} importati · {b} già presenti · {c} errori', { a: ok, b: gia, c: err });
   if (avviato) { caricaCitta(); caricaInvii(); }   // aggiorna le liste solo se si è dentro il registro
 }
 
