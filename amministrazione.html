@@ -352,7 +352,7 @@
       <p class="hint">Mappa degli abitanti delle città censite: mestieri, campi, livelli e confronto fra un censimento e l'altro.</p>
       <a class="btn" href="/censimento.html" style="display:inline-block;text-decoration:none">👥 Apri il censimento</a>
     </div>
-    <div class="sezione">
+    <div class="sezione" id="box-botteghe">
       <div class="sezione-title">⚒️ Botteghe</div>
       <p class="hint">Materiali, energia e costo di ogni produzione, con i prezzi del mercato.</p>
       <a class="btn" href="/botteghe/" style="display:inline-block;text-decoration:none">⚒️ Apri le botteghe</a>
@@ -413,7 +413,7 @@
       <p class="hint solo-vista nascosto">Chi ha chiesto l'accesso e chi può consultare il registro.</p>
       <details class="solo-admin nascosto" style="margin:.2rem 0 .8rem">
         <summary style="cursor:pointer;font-family:'Cinzel',serif;font-size:.85rem;letter-spacing:.05em">📋 Cosa può fare ogni profilo</summary>
-        <div style="margin-top:.5rem;overflow-x:auto"><table><thead><tr><th>Cosa</th><th>Informatore</th><th>Agente</th><th>Prefetto</th><th>Reggente</th><th>Admin</th></tr></thead><tbody><tr><td>🔎 Ricerca (solo nelle sue zone)</td><td class="num">✅</td><td class="num">✅</td><td class="num">✅</td><td class="num">✅</td><td class="num">✅</td></tr><tr><td>🧭 Traccia (senza milizia)</td><td class="num">—</td><td class="num">✅</td><td class="num">✅</td><td class="num">✅</td><td class="num">✅</td></tr><tr><td>🕵️ Pedinamento</td><td class="num">—</td><td class="num">—</td><td class="num">✅</td><td class="num">✅</td><td class="num">✅</td></tr><tr><td>👁 Avvistamenti della milizia</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">✅</td><td class="num">✅</td></tr><tr><td>🏙️ Città, città con resoconti, presenze delle città</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">✅</td><td class="num">✅</td></tr><tr><td>📅 Resoconti di oggi</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">✅</td><td class="num">✅</td></tr><tr><td>📜 Rapporti completi e copia BBCode</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">✅</td><td class="num">✅</td></tr><tr><td>📨 Rapporti inviati (senza dispositivi e IP)</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">✅</td><td class="num">✅</td></tr><tr><td>📖 Ultime ricerche (non le tue)</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">✅</td><td class="num">✅</td></tr><tr><td>👑 Elenco utenti (sola lettura)</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">✅</td><td class="num">✅</td></tr><tr><td>🕵️ Pedinamenti di tutti (sola lettura, non i tuoi)</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">✅</td><td class="num">✅</td></tr><tr><td>Approvare, revocare, dare permessi</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">✅</td></tr><tr><td>Dispositivi, IP, connessioni in comune</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">✅</td></tr><tr><td>Canale Discord, città senza zona, chi è online</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">✅</td></tr><tr><td>⚫ Black List (si assegna a parte)</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">✅</td></tr></tbody></table></div>
+        <div style="margin-top:.5rem;overflow-x:auto"><table><thead><tr><th>Cosa</th><th>Informatore</th><th>Agente</th><th>Prefetto</th><th>Reggente</th><th>Admin</th></tr></thead><tbody><tr><td>🔎 Ricerca (solo nelle sue zone)</td><td class="num">✅</td><td class="num">✅</td><td class="num">✅</td><td class="num">✅</td><td class="num">✅</td></tr><tr><td>🧭 Traccia (senza milizia)</td><td class="num">—</td><td class="num">✅</td><td class="num">✅</td><td class="num">✅</td><td class="num">✅</td></tr><tr><td>🕵️ Pedinamento</td><td class="num">—</td><td class="num">—</td><td class="num">✅</td><td class="num">✅</td><td class="num">✅</td></tr><tr><td>👁 Avvistamenti della milizia</td><td class="num">—</td><td class="num">—</td><td class="num">✅</td><td class="num">✅</td><td class="num">✅</td></tr><tr><td>🏙️ Città, città con resoconti, presenze delle città</td><td class="num">—</td><td class="num">—</td><td class="num">✅</td><td class="num">✅</td><td class="num">✅</td></tr><tr><td>📅 Resoconti di oggi</td><td class="num">—</td><td class="num">—</td><td class="num">✅</td><td class="num">✅</td><td class="num">✅</td></tr><tr><td>📜 Rapporti completi e copia BBCode</td><td class="num">—</td><td class="num">—</td><td class="num">✅ (senza copia)</td><td class="num">✅</td><td class="num">✅</td></tr><tr><td>📨 Rapporti inviati (senza dispositivi e IP)</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">✅</td><td class="num">✅</td></tr><tr><td>📖 Ultime ricerche (non le tue)</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">✅</td><td class="num">✅</td></tr><tr><td>👑 Elenco utenti (sola lettura)</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">✅</td><td class="num">✅</td></tr><tr><td>🕵️ Pedinamenti di tutti (sola lettura, non i tuoi)</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">✅</td><td class="num">✅</td></tr><tr><td>Approvare, revocare, dare permessi</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">✅</td></tr><tr><td>Dispositivi, IP, connessioni in comune</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">✅</td></tr><tr><td>Canale Discord, città senza zona, chi è online</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">✅</td></tr><tr><td>⚫ Black List (elenchi e nomi in rosso)</td><td class="num">—</td><td class="num">—</td><td class="num">✅</td><td class="num">—</td><td class="num">✅</td></tr></tbody></table></div>
         <p class="hint" style="margin-top:.4rem">Zone e scadenza si scelgono per ogni utente e valgono per tutti i profili, tranne l'admin.</p>
       </details>
       <div id="admin-utenti" class="scorri"><div class="stato">Caricamento…</div></div>
@@ -622,7 +622,7 @@ const COLORI_PROV = ['#c9a66b', '#9fb07a', '#c98f7a', '#8fa8b5', '#b59bb8', '#d1
 function coloreProvincia(p) { let h = 0; for (const c of p) h = (h * 31 + c.charCodeAt(0)) >>> 0; return COLORI_PROV[h % COLORI_PROV.length]; }
 const NS = 'http://www.w3.org/2000/svg';
 function sv(tag, attr) { const e = document.createElementNS(NS, tag); for (const k in attr || {}) e.setAttribute(k, attr[k]); return e; }
-function zonaVisibile(p) { return ioAdmin || !mieZone.length || mieZone.includes(p); }
+function zonaVisibile(p) { return ioAdmin || mieZone.includes('*') || mieZone.includes(p); }
 
 // il disegno usa i nomi giusti, il Registro a volte i suoi: queste funzioni fanno da ponte
 const provChiave = p => (CARTINA.dati.alias || {})[p] || p;
@@ -737,7 +737,7 @@ function disegnaCartina() {
 function cartinaInizio() {
   const d = CARTINA.dati;
   const pts = d.citta.filter(c => CARTINA.stato[c[0]]).map(c => [c[2], c[3]]);
-  if (ioAdmin || !mieZone.length || !pts.length) { CARTINA.vb = { x: 0, y: 0, w: d.w, h: d.h }; }
+  if (ioAdmin || mieZone.includes('*') || !pts.length) { CARTINA.vb = { x: 0, y: 0, w: d.w, h: d.h }; }
   else {
     const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
     const x0 = Math.min(...xs) - 4, x1 = Math.max(...xs) + 4, y0 = Math.min(...ys) - 4, y1 = Math.max(...ys) + 4;
@@ -881,10 +881,10 @@ async function mostraProvincia(p) {
   b.onclick = async () => {
     const u = utenti.find(x => x.id === sel.value);
     if (!u) return;
-    const zone = u.zone || [];
+    const zone = (u.zone || []).filter(x => x !== '*');
     const aggiunte = provGruppo(p).filter(x => !zone.includes(x));
     if (!aggiunte.length) { scrivi(esito, '{u} ha già questa zona.', { u: u.nome }); return; }
-    if (!zone.length && !confirm(t('{u} ora vede tutte le zone: dopo vedrà solo {p}. Continuare?', { u: u.nome, p: provNome(p) }))) return;
+    if ((u.zone || []).includes('*') && !confirm(t('{u} ora vede tutte le zone: dopo vedrà solo {p}. Continuare?', { u: u.nome, p: provNome(p) }))) return;
     const r = await db.rpc('admin_imposta_permessi', { p_id: u.id, p_permessi: u.permessi || [], p_zone: zone.concat(aggiunte), p_scadenza: u.scadenza });
     if (r.error) { scrivi(esito, /Zona non valida/.test(r.error.message) ? 'Questa provincia non si può ancora assegnare: manca nel Registro.' : 'Operazione non riuscita: {e}', { e: r.error.message }); return; }
     u.zone = zone.concat(aggiunte);
@@ -3353,8 +3353,8 @@ const PERMESSI = [
 const PROFILI = {
   'Informatore': [],
   'Agente': ['traccia'],
-  'Prefetto': ['traccia', 'pedinamento', 'milizia', 'citta'],
-  'Ufficiale': ['traccia', 'pedinamento', 'milizia', 'citta', 'rapporti', 'copia', 'cartina', 'invii', 'censimento'],
+  'Prefetto': ['traccia', 'pedinamento', 'milizia', 'citta', 'rapporti', 'blacklist', 'censimento'],
+  'Ufficiale': ['traccia', 'pedinamento', 'milizia', 'citta', 'rapporti', 'copia', 'cartina', 'invii', 'censimento', 'blacklist'],
   'Stato maggiore': ['traccia', 'pedinamento', 'milizia', 'citta', 'rapporti', 'copia', 'cartina', 'invii', 'censimento', 'censimento_carica', 'blacklist'],
   'Reggente': ['traccia', 'pedinamento', 'milizia', 'citta', 'rapporti', 'copia', 'cartina', 'invii', 'censimento', 'censimento_carica', 'blacklist', 'utenti', 'ricerche', 'ped_tutti'],
 };
@@ -3386,7 +3386,7 @@ async function caricaUtenti() {
     else if (u.stato === 'approvato') {
       tdP.appendChild(elT('b', null, nomeProfilo(u.permessi)));
       tdP.appendChild(el('br'));
-      tdP.appendChild(u.zone && u.zone.length ? elT('span', null, 'Zone: {z}', { z: u.zone.join(', ') }) : elT('span', null, 'Tutte le zone'));
+      tdP.appendChild((u.zone || []).includes('*') ? elT('span', null, 'Tutte le zone') : u.zone && u.zone.length ? elT('span', null, 'Zone: {z}', { z: u.zone.join(', ') }) : elT('span', 'etichetta', '⚠️ Nessuna zona: assegnala'));
       const giorniVia = u.ultimo_accesso ? Math.floor((Date.now() - Date.parse(u.ultimo_accesso)) / 864e5) : null;
       if (giorniVia !== null && giorniVia > 14 && (u.permessi || []).some(k => PERM_ALTI.includes(k))) {
         tdP.appendChild(el('br'));
@@ -3421,11 +3421,14 @@ async function cambiaStato(id, stato, u) {
   if (error) { alert(t('Operazione non riuscita: {e}', { e: error.message })); return; }
   await caricaUtenti();
   // appena approvato: si sceglie subito cosa può fare (all'inizio è Informatore)
-  if (stato === 'approvato' && u) apriEditorPermessi(utentiCaricati.find(x => x.id === id) || u);
+  if (stato === 'approvato' && u) {
+    await apriEditorPermessi(utentiCaricati.find(x => x.id === id) || u, true);
+    alert(t('⚠️ Assegna le zone a {n} e salva.', { n: u.nome }));
+  }
 }
 
 let zoneMappa = null;
-async function apriEditorPermessi(u) {
+async function apriEditorPermessi(u, nuovo) {
   const ed = document.getElementById('editor-permessi');
   ed.innerHTML = '';
   ed.classList.remove('nascosto');
@@ -3444,7 +3447,7 @@ async function apriEditorPermessi(u) {
   Object.entries(PROFILI).forEach(([n, v]) => {
     const b = elT('button', 'btn piccolo grigio', n);
     b.style.marginRight = '.4rem';
-    b.onclick = () => { Object.entries(spunte).forEach(([k, c]) => { if (!FUORI_PROFILO.includes(k)) c.checked = v.includes(k); }); aggiornaNomeProfilo(); };
+    b.onclick = () => { Object.entries(spunte).forEach(([k, c]) => { if (!FUORI_PROFILO.includes(k)) c.checked = v.includes(k); }); aggiornaNomeProfilo(); chiediZona(); };
     rp.appendChild(b);
   });
   const np = el('span', 'meta'); np.style.marginLeft = '.4rem';
@@ -3472,7 +3475,7 @@ async function apriEditorPermessi(u) {
   // zone
   ed.appendChild(elT('h4', null, 'Zone della mappa'));
   const lt = el('label'); lt.style.cssText = 'display:flex;gap:.4rem;align-items:center;margin-bottom:.4rem;cursor:pointer';
-  const tutte = el('input'); tutte.type = 'checkbox'; tutte.checked = zone.size === 0;
+  const tutte = el('input'); tutte.type = 'checkbox'; tutte.checked = zone.has('*');
   lt.appendChild(tutte); lt.appendChild(elT('b', null, 'Tutte le zone (nessun limite)'));
   ed.appendChild(lt);
   const filtro = el('input'); filtro.type = 'search'; filtro.placeholder = t('Filtra le zone o le città…');
@@ -3518,6 +3521,10 @@ async function apriEditorPermessi(u) {
     lz.style.opacity = tutte.checked ? '.45' : '1';
     scrivi(contaZone, tutte.checked ? 'Vede tutte le zone.' : (n ? 'Vede solo {n} zone.' : '⚠️ Nessuna zona scelta: non vedrà nessuna città.'), { n });
   };
+  const chiediZona = () => {
+    if (tutte.checked) { tutte.checked = false; aggiornaZone(); }
+    if (!spunteZone.some(([c]) => c.checked)) { scrivi(esito, '⚠️ Scegli la zona prima di salvare.'); filtro.scrollIntoView({ behavior: 'smooth', block: 'center' }); filtro.focus({ preventScroll: true }); }
+  };
   tutte.onchange = () => { if (tutte.checked) spunteZone.forEach(([c]) => { c.checked = false; }); aggiornaZone(); };
   filtro.oninput = () => { const q = filtro.value.trim().toLowerCase(); spunteZone.forEach(([, l, testo]) => { l.style.display = !q || testo.includes(q) ? '' : 'none'; }); };
   aggiornaZone();
@@ -3549,8 +3556,8 @@ async function apriEditorPermessi(u) {
       if (!dataIn.value) { scrivi(esito, '⚠️ Scegli la data di scadenza.'); return; }
       scadenza = new Date(dataIn.value + 'T23:59:59').toISOString();
     }
-    const zs = tutte.checked ? [] : spunteZone.filter(([c]) => c.checked).map(([c]) => c.value);
-    if (!tutte.checked && !zs.length && !confirm(t('Nessuna zona scelta: {n} non vedrà nessuna città. Salvare lo stesso?', { n: u.nome }))) return;
+    const zs = tutte.checked ? ['*'] : spunteZone.filter(([c]) => c.checked).map(([c]) => c.value);
+    if (!tutte.checked && !zs.length) { scrivi(esito, '⚠️ Scegli la zona prima di salvare.'); alert(t('⚠️ Assegna le zone a {n} e salva.', { n: u.nome })); return; }
     const perm = Object.keys(spunte).filter(k => spunte[k].checked);
     scrivi(esito, 'Salvataggio…');
     const { error } = await db.rpc('admin_imposta_permessi', { p_id: u.id, p_permessi: perm, p_zone: zs, p_scadenza: scadenza });
@@ -3607,6 +3614,7 @@ function applicaPermessi(io) {
   vedi('box-ricerche', puo('ricerche'));
   vedi('box-cartina', puo('cartina'));
   vedi('box-blacklist', puo('blacklist'));
+  vedi('box-botteghe', ioAdmin || nomeProfilo([...mieiPermessi]) !== 'Prefetto');
   vedi('box-censimento', puo('censimento'));
   vedi('box-multi', puo('multi') || puo('multi_segnala'));
   vedi('multi-apri-modulo', puo('multi_segnala'));
